@@ -100,6 +100,7 @@
     "all": "Todas",
     "noCategory": "Sem categoria",
     "filter": "Categoria",
+    "editCategories": "Editar categorias",
     "historyNotice": "Tarefas concluídas saem desta lista e ficam no histórico, em Perfil."
   },
   "habits": {

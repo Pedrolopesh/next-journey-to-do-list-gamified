@@ -1,5 +1,5 @@
 import type { Category, Item, ItemType } from '@nextjourney/contracts';
-import type { Icon } from '@tabler/icons-react-native';
+import { type Icon, IconPencil } from '@tabler/icons-react-native';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +27,7 @@ import { StoryProgressCard } from '@/components/story-progress-card';
 import { TabScreen } from '@/components/tab-screen';
 import { useCheckFlow } from '@/features/check/use-check-flow';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
-import { colors, fontSize, space } from '@/theme';
+import { colors, fontSize, size, space } from '@/theme';
 
 type Props = {
   type: ItemType;
@@ -114,9 +114,24 @@ export function ItemListScreen({
       <View onLayout={onCardLayout}>
         <StoryProgressCard showCoins />
       </View>
-      <Text style={styles.heading} accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={styles.headingRow}>
+        <Text style={styles.heading} accessibilityRole="header">
+          {title}
+        </Text>
+        {groupByCategory ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('todos.editCategories')}
+            onPress={() => {
+              router.push('/settings/categories');
+            }}
+            hitSlop={8}
+            style={styles.editCategories}
+          >
+            <IconPencil size={18} color={colors.text.secondary} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+      </View>
 
       {groupByCategory && (categories.data?.length ?? 0) > 0 ? (
         <Pills
@@ -263,11 +278,18 @@ const styles = StyleSheet.create({
   headerFlat: { paddingBottom: space[12] },
   // flush with the banner: the screen has a 16 margin around it, the summary takes the full width
   mini: { position: 'absolute', top: 0, left: 0, right: 0 },
-  heading: {
-    color: colors.text.primary,
-    fontSize: fontSize[20],
-    fontWeight: '600',
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: space[8],
+  },
+  heading: { color: colors.text.primary, fontSize: fontSize[20], fontWeight: '600' },
+  editCategories: {
+    width: size.touchTarget,
+    height: size.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   error: { color: colors.status.danger, fontSize: fontSize[13] },
   section: {
