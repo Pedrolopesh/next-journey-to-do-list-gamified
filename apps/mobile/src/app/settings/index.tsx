@@ -16,6 +16,7 @@ import { toast } from '@/features/feedback/toast-store';
 import { parseNotifyTime } from '@/features/settings/notify-time';
 import { syncDailyReminder } from '@/features/settings/reminder';
 import { timezoneOptions } from '@/features/settings/timezones';
+import { useTourStore } from '@/features/tour/tour-store';
 import { colors, fontSize, space } from '@/theme';
 
 /** Settings (RF-38): time zone, reminder, categories and about. */
@@ -115,6 +116,14 @@ export default function SettingsScreen() {
         variant="secondary"
         onPress={() => {
           router.push('/settings/categories');
+        }}
+      />
+      <Button
+        label={t('tour.replay')}
+        variant="secondary"
+        onPress={() => {
+          useTourStore.getState().replay();
+          router.navigate('/');
         }}
       />
       <Button

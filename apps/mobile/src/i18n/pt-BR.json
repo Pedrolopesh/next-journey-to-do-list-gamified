@@ -162,6 +162,33 @@
     "error": "Algo deu errado.",
     "close": "Fechar"
   },
+  "tour": {
+    "counter": "{{current}} de {{total}}",
+    "next": "Próximo",
+    "skip": "Pular tutorial",
+    "start": "Começar a jornada",
+    "replay": "Rever o tutorial",
+    "home": {
+      "title": "Este é o seu QG",
+      "text": "Aqui você vê o que falta fazer hoje, a sua sequência e o ponto da sua história. Volte sempre que quiser saber por onde começar."
+    },
+    "create": {
+      "title": "Crie o que importa pra você",
+      "text": "Diárias se repetem nos dias que você escolher, tarefas valem uma vez só e hábitos são para o que você quer manter. Toque no + de cada aba para criar."
+    },
+    "check": {
+      "title": "Marque e ganhe EXP",
+      "text": "Cada check dá EXP e moedas, mais quanto mais difícil for o item. Errou o toque? Dá para desmarcar, mas as moedas voltam e o EXP fica."
+    },
+    "story": {
+      "title": "A barra de EXP move a sua história",
+      "text": "Quando a barra enche, você conclui a fase e abre o próximo capítulo. Cada cenário guarda o seu próprio caminho, e você pode trocar quando quiser. Em Perfil > Minha história, leia os capítulos que já abriu."
+    },
+    "achievements": {
+      "title": "Conquistas e novidades",
+      "text": "Cumprir o dia a dia também desbloqueia conquistas, com algumas surpresas escondidas. Veja todas no seu Perfil. Bom caminho!"
+    }
+  },
   "timeline": {
     "chapter": "Capítulo {{number}}",
     "state": {

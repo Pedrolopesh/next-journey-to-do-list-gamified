@@ -5,11 +5,13 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 
 import { useHome, useMe } from '@/api/queries';
 import { ActionButton } from '@/components/action-button';
+import { GuidedTour } from '@/components/guided-tour';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { StatCard } from '@/components/stat-card';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { StoryProgressCard } from '@/components/story-progress-card';
 import { TabScreen } from '@/components/tab-screen';
+import { shouldShowTour, useTourStore } from '@/features/tour/tour-store';
 import { colors, fontSize, space } from '@/theme';
 
 export default function HomeScreen() {
@@ -18,6 +20,10 @@ export default function HomeScreen() {
   const home = useHome();
   const { data: me } = useMe();
   const [coinsOpen, setCoinsOpen] = useState(false);
+  const tour = useTourStore();
+  // After the intro, the character and the story are done, the app shows its guided tour once
+  const ready = Boolean(me?.onboarding.hasCharacter && me.onboarding.hasStory);
+  const showTour = ready && me ? shouldShowTour(tour, me.user.id) : false;
 
   return (
     <TabScreen
@@ -97,6 +103,12 @@ export default function HomeScreen() {
           </>
         )}
 
+        <GuidedTour
+          visible={showTour}
+          onFinish={() => {
+            if (me) tour.complete(me.user.id);
+          }}
+        />
         <CoinsInfoModal
           visible={coinsOpen}
           coins={me?.player.coins ?? 0}
