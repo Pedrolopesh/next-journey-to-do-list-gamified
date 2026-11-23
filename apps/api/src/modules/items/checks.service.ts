@@ -15,6 +15,7 @@ import {
 } from '../progression/domain/index.js';
 import { GameConfigService } from '../progression/game-config.service.js';
 import { NO_STORY, statsColumns, toPlayerState } from '../progression/player-state.js';
+import { grantUnlocks } from '../progression/unlocks.js';
 import { StoriesService } from '../stories/stories.service.js';
 
 const notFound = (): AppError => new AppError(404, ERROR_CODES.NOT_FOUND, 'Item não encontrado');
@@ -109,6 +110,14 @@ export class ChecksService {
             create: { userId, chapterId: chapter.id, completedAt: now },
             update: {},
           });
+        }
+        if (summary.storyCompleted) {
+          await grantUnlocks(
+            tx,
+            userId,
+            { type: 'story_completed', story: active.story.slug },
+            now,
+          );
         }
         const last = chapters.at(-1);
         if (last) {

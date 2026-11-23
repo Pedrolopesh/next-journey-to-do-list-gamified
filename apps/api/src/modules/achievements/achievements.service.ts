@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type Achievement,
   ACHIEVEMENT_CATALOG,
+  type AchievementSlug,
   type AchievementUnlocked,
   type AppEvent,
   type LocalDate,
@@ -11,8 +12,10 @@ import { Clock } from '../../common/clock.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
+  ACHIEVEMENT_SCOPES,
   type AchievementContext,
   achievementProgress,
+  type AchievementScope,
   addDays,
   type CheckRow,
   checkStats,
@@ -23,6 +26,7 @@ import {
   metAchievements,
   todaySummary,
 } from '../progression/domain/index.js';
+import { grantUnlocks } from '../progression/unlocks.js';
 
 type EvaluateInput = {
   userId: string;
@@ -52,6 +56,8 @@ export class AchievementsService {
     tx: Prisma.TransactionClient,
     input: EvaluateInput,
     unlocked: ReadonlySet<string>,
+    /** Only the checks made inside this story (and chapter); the rest of the context is global. */
+    scope?: { storyId: string; chapter?: number },
   ): Promise<AchievementContext> {
     const { userId, timezone, now, hoje } = input;
     const stats = await tx.userStats.findUniqueOrThrow({ where: { userId } });
@@ -69,7 +75,16 @@ export class AchievementsService {
       tx.chapterCompletion.count({ where: { userId } }),
       tx.storyProgress.count({ where: { userId, completed: true } }),
       tx.itemCheck.findMany({
-        where: { userId, revertedAt: null },
+        where: {
+          userId,
+          revertedAt: null,
+          ...(scope
+            ? {
+                storyId: scope.storyId,
+                ...(scope.chapter === undefined ? {} : { chapterAtCheck: scope.chapter }),
+              }
+            : {}),
+        },
         select: {
           checkedOn: true,
           itemId: true,
@@ -135,7 +150,8 @@ export class AchievementsService {
     for (const group of createdByType) created[group.type] = group._count._all;
 
     return {
-      totalChecks: stats.totalChecks,
+      // Scoped: only the checks of the story (the stats row counts every story)
+      totalChecks: scope ? rows.length : stats.totalChecks,
       level: stats.level,
       itemsCreated: stats.itemsCreated,
       coins: stats.coins,
@@ -172,6 +188,42 @@ export class AchievementsService {
   }
 
   /**
+   * The context of each scoped achievement (see `ACHIEVEMENT_SCOPES`), shared by the ones with the
+   * same scope. Empty while no achievement is scoped.
+   */
+  private async scopedContexts(
+    tx: Prisma.TransactionClient,
+    input: EvaluateInput,
+    unlocked: ReadonlySet<string>,
+  ): Promise<Map<string, AchievementContext>> {
+    const bySlug = new Map<string, AchievementContext>();
+    const byScope = new Map<string, AchievementContext | null>();
+    for (const [slug, scope] of Object.entries<AchievementScope>(
+      ACHIEVEMENT_SCOPES as Record<string, AchievementScope>,
+    )) {
+      const key = `${scope.story}:${String(scope.chapter ?? '')}`;
+      if (!byScope.has(key)) {
+        const story = await tx.story.findUnique({
+          where: { slug: scope.story },
+          select: { id: true },
+        });
+        byScope.set(
+          key,
+          story
+            ? await this.context(tx, input, unlocked, {
+                storyId: story.id,
+                ...(scope.chapter === undefined ? {} : { chapter: scope.chapter }),
+              })
+            : null,
+        );
+      }
+      const ctx = byScope.get(key);
+      if (ctx) bySlug.set(slug, ctx);
+    }
+    return bySlug;
+  }
+
+  /**
    * Evaluates the achievements in the action's transaction. Rules (one modal per action, collection
    * rounds): docs/api/progression-and-game.md.
    */
@@ -189,6 +241,11 @@ export class AchievementsService {
     for (let pass = 0; pass < MAX_PASSES; pass += 1) {
       const ctx = await this.context(tx, input, have);
       const fresh = metAchievements(ctx).filter((slug) => !have.has(slug));
+      for (const [slug, scoped] of await this.scopedContexts(tx, input, have)) {
+        const only = [slug as AchievementSlug];
+        if (!have.has(slug) && metAchievements(scoped, only).length > 0)
+          fresh.push(only[0] as AchievementSlug);
+      }
       if (fresh.length === 0) break;
       for (const slug of fresh) {
         await tx.userAchievement.create({
@@ -200,6 +257,7 @@ export class AchievementsService {
           },
         });
         have.add(slug);
+        await grantUnlocks(tx, input.userId, { type: 'achievement', slug }, input.now);
         const entry = ACHIEVEMENT_CATALOG.find((achievement) => achievement.slug === slug);
         if (entry) created.push({ slug, name: entry.name, tier: entry.tier, glyph: entry.glyph });
       }
@@ -292,11 +350,13 @@ export class AchievementsService {
    * Catalog with progress and state for the user (RF-32). A locked surprise does not show its text.
    */
   async list(userId: string, timezone: string, now: Date, hoje: LocalDate): Promise<Achievement[]> {
-    const { ctx, rows } = await this.prisma.$transaction(async (tx) => {
+    const { ctx, scoped, rows } = await this.prisma.$transaction(async (tx) => {
       const found = await tx.userAchievement.findMany({ where: { userId } });
       const unlockedSet = new Set(found.map((row) => row.achievementSlug));
+      const input = { userId, timezone, now, hoje };
       return {
-        ctx: await this.context(tx, { userId, timezone, now, hoje }, unlockedSet),
+        ctx: await this.context(tx, input, unlockedSet),
+        scoped: await this.scopedContexts(tx, input, unlockedSet),
         rows: found,
       };
     });
@@ -316,7 +376,7 @@ export class AchievementsService {
         unlocked: Boolean(row),
         unlockedAt: row ? row.unlockedAt.toISOString() : null,
         pending: Boolean(row) && row?.notifiedAt === null,
-        progress: achievementProgress(achievement.slug, ctx),
+        progress: achievementProgress(achievement.slug, scoped.get(achievement.slug) ?? ctx),
       };
     });
   }

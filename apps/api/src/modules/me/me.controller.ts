@@ -235,14 +235,25 @@ export class MeController {
     await this.achievements.registerEvent(userId, body);
   }
 
-  /** Cosmetics unlocked by achievements. */
+  /** Items unlocked (by achievements, finished stories and, later, purchases). */
   @Get('cosmetics')
-  async cosmetics(@CurrentUserId() userId: string): Promise<{ cosmetics: string[] }> {
+  async cosmetics(@CurrentUserId() userId: string): Promise<{
+    cosmetics: string[];
+    items: { key: string; kind: string; sourceType: string; source: string }[];
+  }> {
     const rows = await this.prisma.userCosmetic.findMany({
       where: { userId },
-      select: { cosmeticKey: true },
+      select: { cosmeticKey: true, kind: true, sourceType: true, source: true },
       orderBy: { unlockedAt: 'asc' },
     });
-    return { cosmetics: rows.map((row) => row.cosmeticKey) };
+    return {
+      cosmetics: rows.map((row) => row.cosmeticKey),
+      items: rows.map((row) => ({
+        key: row.cosmeticKey,
+        kind: row.kind,
+        sourceType: row.sourceType,
+        source: row.source,
+      })),
+    };
   }
 }

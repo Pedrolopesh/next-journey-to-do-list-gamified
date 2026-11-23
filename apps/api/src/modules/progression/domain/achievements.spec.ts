@@ -1,7 +1,8 @@
 import { ACHIEVEMENT_CATALOG } from '@nextjourney/contracts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  ACHIEVEMENT_SCOPES,
   type AchievementContext,
   achievementProgress,
   type AchievementSlug,
@@ -331,5 +332,24 @@ describe('localHour', () => {
     expect(localHour('2026-10-09T09:59:00Z', 'America/Sao_Paulo')).toBe(6);
     expect(localHour('2026-10-09T03:00:00Z', 'America/Sao_Paulo')).toBe(0);
     expect(() => localHour('x', 'UTC')).toThrow(RangeError);
+  });
+});
+
+describe('metAchievements with scopes', () => {
+  afterEach(() => {
+    delete ACHIEVEMENT_SCOPES['primeiro-passo'];
+  });
+  const oneCheck: AchievementContext = { ...base, totalChecks: 1 };
+
+  it('a scoped achievement is left out of the global evaluation', () => {
+    expect(metAchievements(oneCheck)).toContain('primeiro-passo');
+    ACHIEVEMENT_SCOPES['primeiro-passo'] = { story: 'beach' };
+    expect(metAchievements(oneCheck)).not.toContain('primeiro-passo');
+  });
+
+  it('with `only`, it is evaluated against the context given (the scoped one)', () => {
+    ACHIEVEMENT_SCOPES['primeiro-passo'] = { story: 'beach' };
+    expect(metAchievements(oneCheck, ['primeiro-passo'])).toEqual(['primeiro-passo']);
+    expect(metAchievements(base, ['primeiro-passo'])).toEqual([]);
   });
 });

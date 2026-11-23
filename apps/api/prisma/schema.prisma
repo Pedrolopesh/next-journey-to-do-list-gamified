@@ -355,7 +355,11 @@ model UserAchievement {
 model UserCosmetic {
   userId      String   @map("user_id") @db.Uuid
   cosmeticKey String   @map("cosmetic_key")
-  /// Slug of the achievement that was unlocked
+  /// What the item is: outfit, accessory, patch, modifier or story
+  kind        String   @default("outfit")
+  /// How it was obtained: achievement, story_completed or purchase
+  sourceType  String   @default("achievement") @map("source_type")
+  /// What gave it: achievement slug, story slug or purchase id
   source      String
   unlockedAt  DateTime @default(now()) @map("unlocked_at") @db.Timestamptz
 

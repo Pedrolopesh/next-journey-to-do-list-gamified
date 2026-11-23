@@ -52,6 +52,15 @@ export type AchievementContext = {
   unlocked: ReadonlySet<string>;
 };
 
+/** Where an achievement counts: only the checks made inside this story (and, if given, chapter). */
+export type AchievementScope = { story: string; chapter?: number };
+
+/**
+ * Achievements that only count what happened inside one story, or one chapter of it. The others
+ * count everything. None is scoped yet: add `slug: { story: 'beach' }` here to scope one.
+ */
+export const ACHIEVEMENT_SCOPES: Partial<Record<AchievementSlug, AchievementScope>> = {};
+
 export const FULL_DAYS_FOR_FLAME = 10;
 export const TOTAL_CHECKS_FOR_MARATHON = 250;
 export const ITEMS_FOR_ORGANIZED = 15;
@@ -163,8 +172,16 @@ const RULES: Record<AchievementSlug, Rule> = {
 };
 
 /** Every achievement whose criterion is met now. The caller decides what is new. */
-export function metAchievements(ctx: AchievementContext): AchievementSlug[] {
-  return ACHIEVEMENT_CATALOG.filter((a) => RULES[a.slug].met(ctx)).map((a) => a.slug);
+export function metAchievements(
+  ctx: AchievementContext,
+  /** Only these slugs (the scoped ones, with a context of their own); default: the unscoped ones. */
+  only?: readonly AchievementSlug[],
+): AchievementSlug[] {
+  return ACHIEVEMENT_CATALOG.filter(
+    (a) =>
+      (only ? only.includes(a.slug) : ACHIEVEMENT_SCOPES[a.slug] === undefined) &&
+      RULES[a.slug].met(ctx),
+  ).map((a) => a.slug);
 }
 
 /** Numeric progress for the gallery (null when the criterion is an event). */

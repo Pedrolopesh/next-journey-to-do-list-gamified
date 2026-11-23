@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { ACHIEVEMENT_SCOPES } from '../src/modules/progression/domain/achievements.js';
+import { UNLOCK_RULES } from '../src/modules/progression/domain/unlocks.js';
 import {
   bearer,
   check,
@@ -282,6 +284,80 @@ describe('stories, character and profile', () => {
     expect(stories.body.find((s: { slug: string }) => s.slug === 'beach').chaptersCompleted).toBe(
       1,
     );
+  });
+
+  it('a scoped achievement only counts the checks made inside its story', async () => {
+    ACHIEVEMENT_SCOPES['primeiro-passo'] = { story: 'zombie' };
+    try {
+      const auth = await registerUser(ctx, undefined, { story: 'beach' });
+      const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+      const unlocked = async (): Promise<boolean> => {
+        const gallery = await ctx
+          .http()
+          .get('/v1/achievements')
+          .set('authorization', bearer(auth))
+          .expect(200);
+        return gallery.body.find((a: { slug: string }) => a.slug === 'primeiro-passo').unlocked;
+      };
+      await check(ctx, auth, item.id).expect(200);
+      expect(await unlocked()).toBe(false); // checked in the beach, not in the zombie story
+
+      await activate(auth, 'zombie');
+      const other = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+      await check(ctx, auth, other.id).expect(200);
+      expect(await unlocked()).toBe(true);
+    } finally {
+      delete ACHIEVEMENT_SCOPES['primeiro-passo'];
+    }
+  });
+
+  it('an achievement and a finished story give the items of the unlock rules, once', async () => {
+    UNLOCK_RULES.push(
+      {
+        trigger: { type: 'achievement', slug: 'primeiro-passo' },
+        item: { key: 'patch-estrela', kind: 'patch' },
+      },
+      {
+        trigger: { type: 'story_completed', story: 'beach' },
+        item: { key: 'modificador-onda', kind: 'modifier' },
+      },
+    );
+    try {
+      const auth = await registerUser(ctx, undefined, { story: 'beach' });
+      await ctx.prisma.storyProgress.updateMany({
+        where: { userId: auth.user.id },
+        data: { chapter: 5, expInChapter: 995 },
+      });
+      const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+      await check(ctx, auth, item.id).expect(200); // first check and the end of the story
+      await check(ctx, auth, item.id).expect(200); // nothing more to give
+
+      const res = await ctx
+        .http()
+        .get('/v1/me/cosmetics')
+        .set('authorization', bearer(auth))
+        .expect(200);
+      expect(res.body.items).toEqual(
+        expect.arrayContaining([
+          {
+            key: 'patch-estrela',
+            kind: 'patch',
+            sourceType: 'achievement',
+            source: 'primeiro-passo',
+          },
+          {
+            key: 'modificador-onda',
+            kind: 'modifier',
+            sourceType: 'story_completed',
+            source: 'beach',
+          },
+        ]),
+      );
+      expect(res.body.items).toHaveLength(2);
+      expect(res.body.cosmetics).toHaveLength(2);
+    } finally {
+      UNLOCK_RULES.length = 0;
+    }
   });
 
   it('PATCH /me: profile time zone and reminder; an invalid time zone is 400', async () => {

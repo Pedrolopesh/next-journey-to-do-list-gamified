@@ -51,3 +51,9 @@ The catalog (slugs, classes, icons) is in `packages/contracts`; each criterion i
 - Dailies are evaluated in a 90-day window (it covers the 30-day Flame and the recent perfect days); whoever has used the app for longer only sees that window.
 - A slug that left the catalog does not block the queue of valid ones. The gallery shows numeric progress (null when the criterion is an event); a locked surprise does not show the text.
 - **Starter items do not count** as creation (nor as an active item or a note), but checking or completing an example counts normally. Details in `openspec/specs/starter-items/spec.md`.
+
+## Scoped achievements and unlocks
+
+- An achievement can be **scoped** to one story, or to one chapter of it (`ACHIEVEMENT_SCOPES`, in `progression/domain/achievements.ts`). A scoped one only counts the checks made inside that story (and chapter), by `item_checks.story_id` and `chapter_at_check`; the rest of its criterion is the same. No achievement is scoped yet.
+- **Unlocks** are the base of the future market (clothes, accessories, patches, modifiers, stories). `user_cosmetics` records the item (`cosmetic_key`), what it is (`kind`) and how it was obtained (`source_type`: achievement, story_completed, later purchase; `source`: the slug or id). `UNLOCK_RULES` (`progression/domain/unlocks.ts`) says which achievement or finished story gives which item; it is empty now, so nothing visual is unlocked. Granting is idempotent and happens in the same transaction as the achievement or the check. `GET /v1/me/cosmetics` lists them.
+
