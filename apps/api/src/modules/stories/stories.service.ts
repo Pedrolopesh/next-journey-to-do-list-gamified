@@ -125,6 +125,7 @@ export class StoriesService {
           expInLevel: showProgress ? (progress?.expInChapter ?? 0) : null,
           expForNextLevel: showProgress ? expForLevel(chapter.number, config) : null,
           text: completed ? chapter.text : null,
+          hook: completed ? chapter.hook : null,
         };
       }),
     };

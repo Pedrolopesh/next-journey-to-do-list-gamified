@@ -9,6 +9,7 @@ import { chooseStory } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
 import { refreshGameData, useMe, useStories, useStoryTimeline } from '@/api/queries';
 import { Button } from '@/components/button';
+import { ChapterReader } from '@/components/chapter-reader';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { TabScreen } from '@/components/tab-screen';
 import { useAction } from '@/features/feedback/use-action';
@@ -27,9 +28,14 @@ export default function TimelineScreen() {
   const stories = useStories();
   const activeSlug = me?.story?.slug ?? null;
   const [picked, setPicked] = useState<string | null>(null);
+  // Chapter being read: takes the place of the list until the person goes back
+  const [reading, setReading] = useState<number | null>(null);
   const slug = picked ?? activeSlug ?? stories.data?.[0]?.slug ?? null;
   const timeline = useStoryTimeline(slug);
   const selected = stories.data?.find((story) => story.slug === slug);
+  const chapters = timeline.data?.chapters ?? [];
+  const openChapter = chapters.find((chapter) => chapter.number === reading);
+  const nextChapter = chapters.find((chapter) => chapter.number === (reading ?? 0) + 1);
 
   const { run, loading } = useAction({
     name: 'story.choose',
@@ -84,6 +90,7 @@ export default function TimelineScreen() {
                   accessibilityLabel={`${t('timeline.storyTab', { name: story.name })}. ${t('timeline.chaptersDone', { done: story.chaptersCompleted, total: story.chapterCount })}${story.isActive ? `. ${t('timeline.activeBadge')}` : ''}`}
                   onPress={() => {
                     setPicked(story.slug);
+                    setReading(null);
                   }}
                   style={[
                     styles.storyCard,
@@ -124,10 +131,27 @@ export default function TimelineScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.heading} accessibilityRole="header">
-          {t('timeline.chapters')}
-        </Text>
-        {timeline.isPending ? (
+        {openChapter?.text ? (
+          <ChapterReader
+            number={openChapter.number}
+            title={openChapter.title}
+            text={openChapter.text}
+            hook={openChapter.hook}
+            hasNext={nextChapter?.state === 'completed'}
+            accent={selected?.themeColor ?? colors.brand.primary}
+            onNext={() => {
+              if (nextChapter) setReading(nextChapter.number);
+            }}
+            onClose={() => {
+              setReading(null);
+            }}
+          />
+        ) : (
+          <Text style={styles.heading} accessibilityRole="header">
+            {t('timeline.chapters')}
+          </Text>
+        )}
+        {openChapter?.text ? null : timeline.isPending ? (
           <SkeletonList />
         ) : timeline.isError ? (
           <ErrorState
@@ -143,15 +167,25 @@ export default function TimelineScreen() {
               chapter.expInLevel !== null && chapter.expForNextLevel
                 ? Math.round(Math.min(1, chapter.expInLevel / chapter.expForNextLevel) * 100)
                 : null;
+            const readable = chapter.state === 'completed' && chapter.text !== null;
             return (
-              <View
+              <Pressable
                 key={chapter.number}
+                disabled={!readable}
+                accessibilityRole={readable ? 'button' : undefined}
+                onPress={() => {
+                  setReading(chapter.number);
+                }}
                 style={[
                   styles.chapter,
                   chapter.state === 'current' && styles.current,
                   chapter.state === 'locked' && styles.locked,
                 ]}
-                accessibilityLabel={`${t('timeline.chapter', { number: chapter.number })}: ${chapter.title}. ${t(`timeline.state.${chapter.state}`)}`}
+                accessibilityLabel={
+                  readable
+                    ? t('timeline.readChapter', { number: chapter.number, title: chapter.title })
+                    : `${t('timeline.chapter', { number: chapter.number })}: ${chapter.title}. ${t(`timeline.state.${chapter.state}`)}`
+                }
               >
                 <View style={styles.titleRow}>
                   <View
@@ -185,11 +219,11 @@ export default function TimelineScreen() {
                     </Text>
                   </View>
                 ) : null}
-                {chapter.text ? <Text style={styles.text}>{chapter.text}</Text> : null}
+                {readable ? <Text style={styles.readLink}>{t('timeline.read')}</Text> : null}
                 {chapter.state === 'locked' ? (
                   <Text style={styles.hint}>{t('timeline.lockedHint')}</Text>
                 ) : null}
-              </View>
+              </Pressable>
             );
           })
         )}
@@ -249,6 +283,6 @@ const styles = StyleSheet.create({
   },
   fill: { height: '100%', backgroundColor: colors.brand.primary, borderRadius: radius.pill },
   condition: { color: colors.brand.primaryLight, fontSize: fontSize[12] },
-  text: { color: colors.text.secondary, fontSize: fontSize[13] },
+  readLink: { color: colors.brand.primaryLight, fontSize: fontSize[13], fontWeight: '600' },
   hint: { color: colors.text.muted, fontSize: fontSize[12] },
 });

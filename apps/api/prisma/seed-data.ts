@@ -2,8 +2,9 @@ import { ACHIEVEMENT_CATALOG } from '@nextjourney/contracts';
 
 /**
  * Versioned story content: one per banner scene (slug = scene id), 5 chapters
- * each. Each level gained completes a chapter of the active story. The texts are short and provisional:
- * the final script arrives in Phase 6. No content typed straight into the production database.
+ * each. A full EXP bar completes a chapter of the active story. Optional third item of a chapter: the
+ * hook that leads to the next one. Only `beach` has the final script so far; the other stories still
+ * have short provisional texts without a hook. No content typed straight into the production database.
  */
 export const STORIES = [
   {
@@ -12,14 +13,31 @@ export const STORIES = [
     themeColor: '#0ea5e9',
     description: 'Sol, areia e mar: uma viagem tranquila em que cada passo deixa o dia mais leve.',
     chapters: [
-      ['A chegada', 'O mar aparece no fim da trilha. Você tira os sapatos e sente a areia morna.'],
-      ['A canga vermelha', 'Entre cadeiras e coolers, você escolhe o melhor canto para recomeçar.'],
+      [
+        'A chegada',
+        'O mar aparece no fim da trilha, azul de um jeito que você já tinha esquecido. Você tira os sapatos e a areia morna sobe pelos pés. Tem pouca gente: um senhor consertando uma rede, duas crianças atrás de uma bola. Ninguém pergunta de onde você vem. Você senta, respira fundo e percebe que chegou até aqui sem pressa nenhuma, um passo de cada vez. Hoje, basta isso.',
+        'Na ponta da praia, uma canga vermelha balança no vento. Parece que alguém a deixou ali de propósito.',
+      ],
+      [
+        'A canga vermelha',
+        'A canga está presa entre uma cadeira e um cooler esquecido. Dona nenhuma por perto, só um bilhete na areia: "Pode usar. Só devolve o lugar bonito." Você estende o tecido, ajeita o canto contra o vento e, pela primeira vez em dias, tudo parece no lugar. Um cantinho seu, pequeno e firme. É assim que se recomeça: arrumando um pedaço de cada vez.',
+        'Lá longe, um barco pequeno cruza o mar bem devagar. Alguém a bordo parece estar acenando para você.',
+      ],
       [
         'O barco no horizonte',
-        'Um barco pequeno cruza o mar. Alguém acena, e você acena de volta.',
+        'O barco corta o mar tão devagar que dá para ver cada onda que ele atravessa. Uma pessoa no convés levanta o braço e acena. Você hesita, olha para os lados e acena de volta. O grito que vem de lá o vento desmancha, mas o sorriso chega inteiro. Seguir em frente também é isso: saber que, mesmo longe, tem gente no mesmo mar.',
+        'O sol começa a descer. Na areia, alguém empilha gravetos e risca um fósforo. A noite vai pedir fogo.',
       ],
-      ['A fogueira', 'O sol desce e a primeira fogueira da noite acende. A conversa fica longa.'],
-      ['A maré alta', 'A água sobe, a trilha continua. O que parecia fim era só o começo.'],
+      [
+        'A fogueira',
+        'O sol desce vermelho e a primeira fogueira da noite acende. As faíscas sobem como se quisessem alcançar estrelas que ainda nem apareceram. Alguém passa um cobertor, alguém divide milho assado. A conversa vai ficando longa, sem assunto certo, e você ri de algo de que nem lembra mais. Cada hábito pequeno que você cumpriu foi um graveto jogado nesse fogo.',
+        'No fim da noite, o barulho do mar muda. A água está subindo mais rápido do que deveria.',
+      ],
+      [
+        'A maré alta',
+        'A água sobe e a trilha por onde você veio some debaixo da espuma. Você pensa em recuar, mas a canga, a fogueira e o barco te trouxeram até aqui. Respira. A maré sobe, e também desce: o que parecia o fim da estrada era só o mar tomando fôlego. Quando a água volta, a areia está nova, lisa, sem uma única pegada. Tudo por escrever.',
+        'Do outro lado da praia, uma trilha desconhecida se abre entre os pinheiros. A próxima jornada espera por você.',
+      ],
     ],
   },
   {

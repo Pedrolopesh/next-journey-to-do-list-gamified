@@ -177,7 +177,12 @@
     "pickStory": "Escolha o cenário da sua jornada",
     "chapters": "Capítulos",
     "progress": "{{exp}} de {{next}} EXP para o próximo capítulo",
-    "lockedHint": "Suba de nível nesta história para desbloquear.",
+    "lockedHint": "Encha a barra de EXP desta história para desbloquear.",
+    "read": "Ler",
+    "readChapter": "Ler o capítulo {{number}}: {{title}}",
+    "nextChapter": "Próximo capítulo",
+    "backToChapters": "Voltar aos capítulos",
+    "hookLabel": "A SEGUIR",
     "storyTab": "História {{name}}"
   },
   "achievements": {

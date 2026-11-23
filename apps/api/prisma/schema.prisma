@@ -278,7 +278,9 @@ model Chapter {
   number   Int
   title    String
   text     String
-  sceneKey String @map("scene_key")
+  /// Closing line that leads to the next chapter; shown with the text, only once it is completed
+  hook     String?
+  sceneKey String  @map("scene_key")
 
   story       Story               @relation(fields: [storyId], references: [id], onDelete: Cascade)
   completions ChapterCompletion[]

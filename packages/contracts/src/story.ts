@@ -4,6 +4,8 @@ export const chapterSchema = z.object({
   number: z.number().int().positive(),
   title: z.string().min(1),
   text: z.string().min(1),
+  /** Fecho que puxa o próximo capítulo; opcional enquanto o roteiro da história não ficou pronto. */
+  hook: z.string().min(1).nullish(),
   sceneKey: z.string().min(1),
 });
 export type Chapter = z.infer<typeof chapterSchema>;
@@ -45,6 +47,8 @@ export const timelineChapterSchema = z.object({
   expForNextLevel: z.number().int().positive().nullable(),
   /** O texto só é revelado nos capítulos já concluídos. */
   text: z.string().nullable(),
+  /** O gancho para o próximo capítulo, revelado junto com o texto (null se a história não tem). */
+  hook: z.string().nullable(),
 });
 
 export const timelineSchema = z.object({

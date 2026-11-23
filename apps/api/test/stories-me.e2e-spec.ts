@@ -219,6 +219,9 @@ describe('stories, character and profile', () => {
     // text only on completed chapters; the current one shows progress (EXP of the level)
     expect(timeline.body.chapters[0].text).toBeTruthy();
     expect(timeline.body.chapters[1].text).toBeNull();
+    // the hook to the next chapter is revealed with the text, never before
+    expect(timeline.body.chapters[0].hook).toBeTruthy();
+    expect(timeline.body.chapters[1].hook).toBeNull();
     expect(timeline.body.chapters[1]).toMatchObject({ expInLevel: 0, expForNextLevel: 400 });
   });
 

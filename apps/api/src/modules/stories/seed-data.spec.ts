@@ -23,12 +23,10 @@ describe('versioned content (seed)', () => {
         name: story.name,
         themeColor: story.themeColor,
         description: story.description,
-        chapters: story.chapters.map(([title, text], index) => ({
-          number: index + 1,
-          title,
-          text,
-          sceneKey: story.slug,
-        })),
+        chapters: story.chapters.map((chapter, index) => {
+          const [title, text, hook] = chapter as readonly [string, string, string?];
+          return { number: index + 1, title, text, hook, sceneKey: story.slug };
+        }),
       });
       expect(parsed.success, story.slug).toBe(true);
     }
@@ -37,10 +35,19 @@ describe('versioned content (seed)', () => {
   it('unique slugs and texts short enough for the chapter card', () => {
     expect(new Set(STORIES.map((story) => story.slug)).size).toBe(STORIES.length);
     for (const story of STORIES) {
-      for (const [title, text] of story.chapters) {
+      for (const chapter of story.chapters) {
+        const [title, text, hook] = chapter as readonly [string, string, string?];
         expect(title.length).toBeLessThanOrEqual(60);
-        expect(text.length).toBeLessThanOrEqual(600);
+        expect(text.length).toBeLessThanOrEqual(700);
+        expect((hook ?? '').length).toBeLessThanOrEqual(160);
       }
+    }
+  });
+
+  it('the story with the final script has a hook in every chapter', () => {
+    const beach = STORIES.find((story) => story.slug === 'beach');
+    for (const chapter of beach?.chapters ?? []) {
+      expect((chapter as readonly string[])[2]?.length ?? 0).toBeGreaterThan(20);
     }
   });
 
