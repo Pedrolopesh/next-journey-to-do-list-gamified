@@ -88,7 +88,11 @@ export class MeController {
     const config = await this.gameConfig.load();
     const active = await this.stories.active(this.prisma, userId);
     const progress = active
-      ? { chapter: active.progress.chapter, completed: active.progress.completed }
+      ? {
+          chapter: active.progress.chapter,
+          completed: active.progress.completed,
+          expInChapter: active.progress.expInChapter,
+        }
       : NO_STORY;
     const player = toPlayerState(user.stats, progress);
 
@@ -113,10 +117,14 @@ export class MeController {
         gender: user.gender as Gender | null,
         remindersOptIn: user.remindersOptIn,
       },
-      player: {
-        ...player,
-        expForNextLevel: expForLevel(player.level, config),
-      },
+      // The bar is the one of the active story's chapter; the level stays the general one
+      player: progress.completed
+        ? { ...player, expForNextLevel: expForLevel(player.level, config) }
+        : {
+            ...player,
+            expInLevel: progress.expInChapter,
+            expForNextLevel: expForLevel(progress.chapter, config),
+          },
       character: user.character
         ? {
             name: user.character.name,

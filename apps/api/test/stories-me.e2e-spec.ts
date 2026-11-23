@@ -142,11 +142,16 @@ describe('stories, character and profile', () => {
       .expect(400);
   });
 
-  const levelUpNext = (auth: Awaited<ReturnType<typeof registerUser>>) =>
-    ctx.prisma.userStats.update({
+  const levelUpNext = async (auth: Awaited<ReturnType<typeof registerUser>>) => {
+    await ctx.prisma.userStats.update({
       where: { userId: auth.user.id },
       data: { expInLevel: 195, expTotal: 195 },
     });
+    await ctx.prisma.storyProgress.updateMany({
+      where: { userId: auth.user.id, isActive: true },
+      data: { expInChapter: 195 },
+    });
+  };
   const activate = (auth: Awaited<ReturnType<typeof registerUser>>, slug: string) =>
     ctx.http().put('/v1/me/story').set('authorization', bearer(auth)).send({ slug }).expect(200);
 
@@ -158,12 +163,15 @@ describe('stories, character and profile', () => {
 
     await activate(auth, 'zombie');
     const other = await ctx.http().get('/v1/me').set('authorization', bearer(auth)).expect(200);
-    expect(other.body.player.story).toEqual({ chapter: 1, completed: false });
+    expect(other.body.player.story).toEqual({ chapter: 1, completed: false, expInChapter: 0 });
+    // the new story does not inherit the bar of the other one; the general level stays
+    expect(other.body.player).toMatchObject({ level: 2, expInLevel: 0, expForNextLevel: 200 });
 
     await activate(auth, 'beach');
     const back = await ctx.http().get('/v1/me').set('authorization', bearer(auth)).expect(200);
-    expect(back.body.player.story).toEqual({ chapter: 2, completed: false }); // resumed from where it stopped
-    // EXP, level and coins are global
+    // resumed from where it stopped
+    expect(back.body.player.story).toEqual({ chapter: 2, completed: false, expInChapter: 0 });
+    // coins, total EXP and the general level are global
     expect(back.body.player).toMatchObject({ level: 2, totalChecks: 1 });
   });
 
@@ -181,8 +189,8 @@ describe('stories, character and profile', () => {
 
     await activate(auth, 'beach');
     const me = await ctx.http().get('/v1/me').set('authorization', bearer(auth)).expect(200);
-    expect(me.body.player).toMatchObject({ expInLevel: 5, totalChecks: 0 });
-    expect(me.body.player.story).toEqual({ chapter: 1, completed: false });
+    expect(me.body.player).toMatchObject({ expInLevel: 5, expTotal: 5, totalChecks: 0 });
+    expect(me.body.player.story).toEqual({ chapter: 1, completed: false, expInChapter: 5 });
   });
 
   it('leveling up completes the chapter, returns the modal and records the completion', async () => {
@@ -255,7 +263,7 @@ describe('stories, character and profile', () => {
     const auth = await registerUser(ctx);
     await ctx.prisma.storyProgress.updateMany({
       where: { userId: auth.user.id },
-      data: { chapter: 5 },
+      data: { chapter: 5, expInChapter: 995 },
     });
     await ctx.prisma.userStats.update({
       where: { userId: auth.user.id },

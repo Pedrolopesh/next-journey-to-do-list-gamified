@@ -80,7 +80,7 @@ export class StoriesService {
 
   /**
    * My story (RF-29). Without `slug`, the active story; with `slug`, any story in the catalog. The
-   * text only shows in the finished chapters; the progress (EXP of the level) only in the current
+   * text only shows in the finished chapters; the progress (EXP of the chapter) only in the current
    * chapter of the active story.
    */
   async timeline(userId: string, slug?: string): Promise<Timeline> {
@@ -99,9 +99,8 @@ export class StoriesService {
     const progress = await this.prisma.storyProgress.findUnique({
       where: { userId_storyId: { userId, storyId: story.id } },
     });
-    const [chapters, stats, config, summaries] = await Promise.all([
+    const [chapters, config, summaries] = await Promise.all([
       this.prisma.chapter.findMany({ where: { storyId: story.id }, orderBy: { number: 'asc' } }),
-      this.prisma.userStats.findUniqueOrThrow({ where: { userId } }),
       this.gameConfig.load(),
       this.list(userId),
     ]);
@@ -123,8 +122,8 @@ export class StoriesService {
             : current
               ? ('current' as const)
               : ('locked' as const),
-          expInLevel: showProgress ? stats.expInLevel : null,
-          expForNextLevel: showProgress ? expForLevel(stats.level, config) : null,
+          expInLevel: showProgress ? (progress?.expInChapter ?? 0) : null,
+          expForNextLevel: showProgress ? expForLevel(chapter.number, config) : null,
           text: completed ? chapter.text : null,
         };
       }),

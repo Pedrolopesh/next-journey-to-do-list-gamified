@@ -15,13 +15,13 @@ const initial: PlayerState = {
   expTotal: 100,
   coins: 20,
   totalChecks: 10,
-  story: { chapter: 1, completed: false },
+  story: { chapter: 1, completed: false, expInChapter: 100 },
 };
 
 const noCapitulo = (chapter: number, coins: number): PlayerState => ({
   ...initial,
   coins,
-  story: { chapter, completed: false },
+  story: { chapter, completed: false, expInChapter: 0 },
 });
 
 describe('undoCheck', () => {
@@ -49,7 +49,7 @@ describe('undoCheck', () => {
       ...initial,
       level: 7,
       coins: 50,
-      story: { chapter: 5, completed: true },
+      story: { chapter: 5, completed: true, expInChapter: 0 },
     };
     expect(undoCheck(concluida, config).summary.coinsLost).toBe(20);
   });

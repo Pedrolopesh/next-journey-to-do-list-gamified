@@ -25,7 +25,7 @@ const me = (exp: number, next: number): MeResponse => ({
     expTotal: 0,
     coins: 0,
     totalChecks: 0,
-    story: { chapter: 1, completed: false },
+    story: { chapter: 1, completed: false, expInChapter: 0 },
     expForNextLevel: next,
   },
   character: null,

@@ -55,8 +55,11 @@ export class HomeController {
         name: active.story.name,
         chapter: active.progress.chapter,
         chapterTitle: chapter?.title ?? '',
-        expInLevel: stats.expInLevel,
-        expForNextLevel: expForLevel(stats.level, config),
+        expInLevel: active.progress.completed ? stats.expInLevel : active.progress.expInChapter,
+        expForNextLevel: expForLevel(
+          active.progress.completed ? stats.level : active.progress.chapter,
+          config,
+        ),
         completed: active.progress.completed,
       };
     }

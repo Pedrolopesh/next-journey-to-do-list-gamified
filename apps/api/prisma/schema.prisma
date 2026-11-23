@@ -293,6 +293,8 @@ model StoryProgress {
   storyId         String   @map("story_id") @db.Uuid
   chapter         Int      @default(1)
   checksInChapter Int      @default(0) @map("checks_in_chapter")
+  /// EXP earned inside the current chapter of this story; each story keeps its own bar
+  expInChapter    Int      @default(0) @map("exp_in_chapter")
   completed       Boolean  @default(false)
   isActive        Boolean  @default(false) @map("is_active")
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz

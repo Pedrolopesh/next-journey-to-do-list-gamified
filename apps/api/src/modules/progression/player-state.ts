@@ -6,7 +6,7 @@ import type { UserStats } from '../../generated/prisma/client.js';
  * Without an active story (onboarding incomplete) a check still earns EXP and coins but counts no
  * chapter.
  */
-export const NO_STORY: StoryProgress = { chapter: 1, completed: true };
+export const NO_STORY: StoryProgress = { chapter: 1, completed: true, expInChapter: 0 };
 
 export function toPlayerState(stats: UserStats, story: StoryProgress = NO_STORY): PlayerState {
   return {

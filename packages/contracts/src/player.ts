@@ -4,19 +4,21 @@ import { characterSchema } from './character';
 import { timezoneSchema } from './common';
 import { ageRangeSchema, genderSchema, goalsSchema } from './profile';
 
-/** Capítulo da história ativa. Cada nível ganho conclui um capítulo; o progresso é separado por história. */
+/** Capítulo da história ativa. Cada história guarda o próprio progresso (capítulo e EXP da fase). */
 export const storyProgressSchema = z.object({
   /** Capítulo atual, a partir de 1. */
   chapter: z.number().int().positive(),
   /** True quando o último capítulo da história foi concluído. */
   completed: z.boolean(),
+  /** EXP já ganha dentro do capítulo atual desta história. */
+  expInChapter: z.number().int().nonnegative(),
 });
 export type StoryProgress = z.infer<typeof storyProgressSchema>;
 
-/** Estado de jogo do usuário. EXP, nível e moedas são globais. */
+/** Estado de jogo do usuário. Moedas, EXP total e nível geral são globais; o mapa avança por história. */
 export const playerStateSchema = z.object({
   level: z.number().int().positive(),
-  /** EXP dentro do nível atual (0 até o necessário para subir). */
+  /** EXP dentro do nível geral (0 até o necessário para subir). */
   expInLevel: z.number().int().nonnegative(),
   expTotal: z.number().int().nonnegative(),
   coins: z.number().int().nonnegative(),
