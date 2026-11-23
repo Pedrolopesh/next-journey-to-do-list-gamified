@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, radius, size, softGlow, softGlowOutline } from '@/theme';
+import { colors, fontSize, mix, radius, size } from '@/theme';
 
 type Props = {
   label: string;
@@ -12,6 +12,13 @@ type Props = {
   backdrop?: string;
 };
 
+/** Thickness of the "ledge" under the button; it sinks into it when pressed. */
+const LEDGE = 4;
+
+/**
+ * Quest-style button of the app: square corners, a darker ledge under it and a pixel font. Pressing
+ * sinks it onto the ledge, like a physical key. Ghost is text only, in the same font.
+ */
 export function Button({
   label,
   onPress,
@@ -21,6 +28,8 @@ export function Button({
   backdrop = colors.bg.base,
 }: Props) {
   const inactive = disabled || loading;
+  const filled = variant === 'primary' || variant === 'danger';
+  const face = variant === 'danger' ? colors.status.danger : colors.brand.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,35 +39,28 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        styles[variant],
-        // Soft glow: filled primary, outlined secondary; ghost (text only) does not glow.
-        // Disabled or loading loses the glow (the outline stays).
-        !inactive && variant === 'primary' && softGlow(colors.brand.primary, { pressed }),
-        variant === 'secondary' &&
-          (inactive
-            ? styles.secondaryInactive
-            : softGlowOutline(colors.brand.primary, { pressed })),
-        // Sign out and destructive actions: filled in red, like the primary
-        !inactive && variant === 'danger' && softGlow(colors.status.danger, { pressed }),
-        variant === 'secondary' && { backgroundColor: backdrop },
-        pressed && styles.pressed,
+        variant === 'ghost' && styles.ghost,
+        filled && {
+          backgroundColor: face,
+          borderBottomWidth: pressed ? 1 : LEDGE,
+          borderBottomColor: mix(face, '#000000', 0.45),
+          marginTop: pressed ? LEDGE - 1 : 0,
+        },
+        variant === 'secondary' && {
+          backgroundColor: backdrop,
+          borderWidth: 2,
+          borderBottomWidth: pressed ? 2 : LEDGE,
+          borderColor: colors.brand.primary,
+          borderBottomColor: mix(colors.brand.primary, '#000000', 0.35),
+          marginTop: pressed ? LEDGE - 2 : 0,
+        },
         inactive && styles.disabled,
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          color={
-            variant === 'primary' || variant === 'danger'
-              ? colors.text.onPrimary
-              : colors.brand.primaryLight
-          }
-        />
+        <ActivityIndicator color={filled ? colors.text.onPrimary : colors.brand.primaryLight} />
       ) : (
-        <Text
-          style={[styles.label, variant !== 'primary' && variant !== 'danger' && styles.ghostLabel]}
-        >
-          {label}
-        </Text>
+        <Text style={[styles.label, !filled && styles.ghostLabel]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -69,19 +71,16 @@ const styles = StyleSheet.create({
     minHeight: size.touchTarget + 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.button,
+    borderRadius: radius.sm,
     paddingHorizontal: 16,
   },
-  primary: { backgroundColor: colors.brand.primary },
-  secondary: { backgroundColor: colors.bg.base },
-  secondaryInactive: {
-    borderWidth: 1.5,
-    borderColor: 'rgba(124, 58, 237, 0.4)',
-  },
   ghost: { backgroundColor: 'transparent' },
-  danger: { backgroundColor: colors.status.danger },
-  pressed: { transform: [{ scale: 0.98 }] },
   disabled: { opacity: 0.45 },
-  label: { color: colors.text.onPrimary, fontSize: fontSize[15], fontWeight: '600' },
+  label: {
+    color: colors.text.onPrimary,
+    fontSize: fontSize[16],
+    fontFamily: 'PixelifySans_700Bold',
+    letterSpacing: 0.5,
+  },
   ghostLabel: { color: colors.brand.primaryLight },
 });

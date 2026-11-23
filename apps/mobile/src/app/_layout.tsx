@@ -1,5 +1,6 @@
 import '@/i18n';
 
+import { PixelifySans_700Bold, useFonts } from '@expo-google-fonts/pixelify-sans';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -101,6 +102,9 @@ function Gate() {
 
 export default function RootLayout() {
   const { t } = useTranslation();
+  // Pixel font of the buttons and titles; it loads in the background and the text falls back to the
+  // system font for an instant, so the app never waits for it
+  useFonts({ PixelifySans_700Bold });
   const status = useSessionStore((state) => state.status);
   const pathname = usePathname();
   const [queryClient] = useState(
