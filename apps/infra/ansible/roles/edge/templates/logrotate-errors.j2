@@ -1,0 +1,16 @@
+# Managed by Ansible. Error logs keep the full client address: at most 7 days.
+# "ifempty" rotates every day even without traffic, so the count of rotations is also the age in days.
+{{ edge_error_log_dir }}/*.error.log {
+    daily
+    rotate 5
+    maxage 6
+    ifempty
+    missingok
+    compress
+    delaycompress
+    create 0640 www-data adm
+    sharedscripts
+    postrotate
+        invoke-rc.d nginx rotate >/dev/null 2>&1
+    endscript
+}
