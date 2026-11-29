@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/copy-to-mobile.mjs && node scripts/validate-assets.mjs",
-    "build:lab": "vite build --config vite.lab.config.ts && node scripts/copy-lab-assets.mjs",
+    "build:lab": "vite build --config vite.lab.config.ts && vite build --config vite.site.config.ts && node scripts/copy-lab-assets.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -14,6 +14,7 @@
     "validate:assets": "node scripts/validate-assets.mjs"
   },
   "devDependencies": {
+    "@expo-google-fonts/pixelify-sans": "0.4.2",
     "@nextjourney/eslint-config": "workspace:*",
     "@nextjourney/tsconfig": "workspace:*",
     "@types/node": "^24.19.2",
@@ -26,6 +27,7 @@
   },
   "dependencies": {
     "@nextjourney/contracts": "workspace:*",
-    "@nextjourney/insignias": "workspace:*"
+    "@nextjourney/insignias": "workspace:*",
+    "@vercel/functions": "3.11.3"
   }
 }

@@ -5,5 +5,14 @@
     "types": ["vite/client", "node"],
     "noEmit": true
   },
-  "include": ["src", "vite.config.ts", "vite.lab.config.ts", "legal-pages.ts", "eslint.config.js"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "vite.lab.config.ts",
+    "legal-pages.ts",
+    "vite.site.config.ts",
+    "admin",
+    "middleware.ts",
+    "eslint.config.js"
+  ]
 }
