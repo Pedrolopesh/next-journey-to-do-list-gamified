@@ -12,7 +12,11 @@ export class LegalService {
   /** Public contact for data and support requests; only set through the environment. */
   readonly contactEmail: string | undefined;
 
+  /** Days between an account deletion request and the permanent removal. */
+  readonly accountPurgeDays: number;
+
   constructor(@Inject(ENV) env: Env) {
+    this.accountPurgeDays = env.ACCOUNT_PURGE_DAYS;
     this.contactEmail = env.LEGAL_CONTACT_EMAIL;
     this.documents = buildLegalDocuments({ contactEmail: env.LEGAL_CONTACT_EMAIL });
   }

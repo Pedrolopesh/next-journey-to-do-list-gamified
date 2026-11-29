@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import {
+  AccountDeletionPageController,
   LegalDocumentsController,
   LegalPageController,
   SupportPageController,
@@ -8,7 +9,12 @@ import {
 import { LegalService } from './legal.service.js';
 
 @Module({
-  controllers: [LegalDocumentsController, LegalPageController, SupportPageController],
+  controllers: [
+    LegalDocumentsController,
+    LegalPageController,
+    SupportPageController,
+    AccountDeletionPageController,
+  ],
   providers: [LegalService],
 })
 export class LegalModule {}
