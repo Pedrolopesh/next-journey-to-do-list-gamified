@@ -1,16 +1,24 @@
 import './site.css';
 
-import font from '@expo-google-fonts/pixelify-sans/700Bold/PixelifySans_700Bold.ttf?url';
+import medium from '@expo-google-fonts/pixelify-sans/500Medium/PixelifySans_500Medium.ttf?url';
+import bold from '@expo-google-fonts/pixelify-sans/700Bold/PixelifySans_700Bold.ttf?url';
 import { INSIGNIA_PALETTE, INSIGNIAS } from '@nextjourney/insignias';
 
-import { PIXEL_PALETTE } from '../../../mobile/src/components/pixel-art-data';
+import { PIXEL_PALETTE, type PixelArtName } from '../../../mobile/src/components/pixel-art-data';
 import type { Catalog, Selection } from '../qg/compose';
 import { createQgEngine, loadImage, type QgEngine, type QgState } from '../qg/engine';
-import { art, BADGES, ITEM_TYPES, REWARDS, STORIES, type Story, taglineOf } from './content';
+import { art, BADGES, ITEM_TYPES, LOOT, REWARDS, STORIES, type Story, taglineOf } from './content';
+import { burst, replay, startHud, startReveals, startSky } from './effects';
 
-void new FontFace('Pixelify Sans', `url(${font})`).load().then((face) => {
-  document.fonts.add(face);
-});
+// Bold for the big titles; in small sizes it closes the "c", so buttons and labels use the medium
+for (const [weight, file] of [
+  ['500', medium],
+  ['700', bold],
+] as const) {
+  void new FontFace('Pixelify Sans', `url(${file})`, { weight }).load().then((face) => {
+    document.fonts.add(face);
+  });
+}
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string): T =>
   document.getElementById(id) as T;
@@ -68,6 +76,10 @@ for (const [id, list] of [
   );
 }
 byId('badges').append(...BADGES.map((name) => pixels(INSIGNIAS[name], INSIGNIA_PALETTE, 48)));
+byId('loot').append(...LOOT.map((name) => pixels(art(name), PIXEL_PALETTE, 32)));
+for (const button of document.querySelectorAll<HTMLElement>('[data-art]')) {
+  button.prepend(pixels(art(button.dataset.art as PixelArtName), PIXEL_PALETTE, 18));
+}
 
 // ---- Story picker: the chips, the cards and the hero scene follow the same choice ----
 
@@ -78,9 +90,21 @@ function choose(story: Story): void {
   chosen = story;
   if (hero) hero.state.sceneId = story.slug;
   byId('tagline').textContent = taglineOf(story);
-  for (const chip of byId('chips').querySelectorAll('button')) {
-    chip.setAttribute('aria-pressed', String(chip.dataset.story === story.slug));
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-story]')) {
+    const picked = button.dataset.story === story.slug;
+    button.setAttribute('aria-pressed', String(picked));
+    const see = button.querySelector('.see');
+    if (see) see.textContent = picked ? 'Cenário escolhido' : 'Ver o cenário';
   }
+}
+
+/** A choice made by the visitor: the scene changes with a flash and the button sparks. */
+function travel(story: Story, from: HTMLElement): void {
+  if (story === chosen) return;
+  choose(story);
+  burst(from, story.color);
+  replay(byId('hero-stage'), 'swap');
+  replay(byId('tagline'), 'swap');
 }
 
 function storyButton(story: Story, className: string, ...children: Node[]): HTMLButtonElement {
@@ -93,9 +117,13 @@ function storyButton(story: Story, className: string, ...children: Node[]): HTML
 
 byId('chips').append(
   ...STORIES.map((story) => {
-    const chip = storyButton(story, 'chip', document.createTextNode(story.name));
+    const chip = storyButton(
+      story,
+      'button outline small chip',
+      document.createTextNode(story.name),
+    );
     chip.onclick = () => {
-      choose(story);
+      travel(story, chip);
     };
     return chip;
   }),
@@ -110,13 +138,16 @@ byId('stories').append(
       element('span', 'see', 'Ver o cenário'),
     );
     card.onclick = () => {
-      choose(story);
+      travel(story, card);
       byId('inicio').scrollIntoView({ behavior: 'smooth' });
     };
     return card;
   }),
 );
 choose(chosen);
+startSky(byId('sky'));
+startHud(byId('xp'));
+startReveals();
 
 // ---- The scenes: the same engine the app uses ----
 
@@ -205,6 +236,8 @@ async function startScenes(): Promise<void> {
   });
   byId('shuffle').onclick = () => {
     hq.state.selection = shuffled();
+    burst(byId('shuffle'), '#f59e0b');
+    replay(byId('hq-stage'), 'swap');
   };
 }
 
