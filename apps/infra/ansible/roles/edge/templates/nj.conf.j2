@@ -3,6 +3,7 @@ server {
     listen 80 default_server;
     listen [::]:80 default_server;
     server_name _;
+    access_log /var/log/nginx/nj-default.access.log nj_main;
     return 444;
 }
 
@@ -20,6 +21,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name {{ cfg.host }};
+    access_log /var/log/nginx/nj-{{ name }}.access.log nj_main;
 
     location /.well-known/acme-challenge/ {
         root {{ edge_webroot }};
