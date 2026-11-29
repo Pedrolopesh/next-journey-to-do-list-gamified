@@ -15,7 +15,8 @@ Revisar a cada funcionalidade nova que colete dado. O repositório é público: 
 | Aceite dos Termos (data e versão)                                         | Registro de consentimento                                                          | Sim                                                | Não                                    |
 | Código de confirmação do e-mail                                           | Provar a posse do e-mail                                                           | Sim (guardado só como hash)                        | Não                                    |
 | Contadores de tentativas (pedido e confirmação do código)                 | Frear abuso                                                                        | Não (só hash do e-mail)                            | Não                                    |
-| Registros técnicos (requestId, erros, eventos de segurança)               | Diagnóstico e detecção de abuso                                                    | Sem e-mail ou token; IP com o último número oculto | Sentry (quando ligado)                 |
+| Registros técnicos (requestId, erros, eventos de segurança)               | Diagnóstico e detecção de abuso                                                    | Sem e-mail ou token; IP com o último número oculto | Não                                    |
+| Registro de erros do servidor web (IP completo, apagado em até 7 dias)    | Segurança                                                                          | Não                                                | Não                                    |
 
 ## O que o app **não** coleta
 
@@ -43,6 +44,7 @@ A página web pública de pedido de exclusão (a URL que as lojas pedem) é `/de
 | Refresh token e código de confirmação expirados | Apagados 7 dias depois de expirar                                                  |
 | Contadores de limite de tentativas              | Até 1 dia                                                                          |
 | Backup do banco e do cofre de segredos          | Cópias criptografadas, mantidas por 7 dias e apagadas automaticamente até o 8º dia |
+| Registro de erros do servidor com IP completo   | Apagado em até 7 dias                                                              |
 
 ## Incidente de segurança
 
@@ -59,4 +61,3 @@ A faixa etária informada no app é um dado estatístico e opcional: a classific
 ## Pendente antes das lojas
 
 - Definir `LEGAL_CONTACT_EMAIL` nos ambientes hospedados (a seção de contato dos textos só aparece com ele) e conferir os textos com quem responde pelo produto.
-- Confirmar a lista final de terceiros quando Sentry e Resend entrarem em produção.

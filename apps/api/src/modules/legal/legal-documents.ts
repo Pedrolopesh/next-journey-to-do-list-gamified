@@ -5,7 +5,7 @@ export const CONTROLLER = 'WE TECH HUB TECHNOLOGIES LTDA';
 const CONTROLLER_ID = '57.129.981/0001-99';
 
 /** Date of the last change of the texts below. Bump it together with `LEGAL_VERSION`. */
-const UPDATED_AT = '2026-11-09';
+const UPDATED_AT = '2026-11-29';
 
 type Options = {
   /** Contact for data requests. The "Contact" section only exists when it is set. */
@@ -148,7 +148,7 @@ function privacy({ contactEmail }: Options): LegalDocument {
         'Uso do aplicativo: itens, categorias, marcações, EXP, moedas, nível, conquistas, personagem e história. Finalidade: fazer o jogo funcionar e guardar o seu progresso.',
         'Aparelhos conectados: nome do aparelho e datas de entrada e de último uso. Finalidade: mostrar onde a conta está aberta e permitir encerrar sessões.',
         'Registro de aceite: data e versão dos Termos aceitos. Finalidade: comprovar o consentimento.',
-        'Registros técnicos: identificador da requisição, erros e eventos de segurança, com o endereço IP sem o último número. Nunca registramos e-mail, senha nem token. Finalidade: segurança, prevenção de abuso e diagnóstico.',
+        'Registros técnicos: identificador da requisição, erros e eventos de segurança, com o endereço IP sem o último número. A exceção é o registro de erros do servidor: em caso de erro ou de bloqueio por excesso de requisições, ele pode guardar o endereço IP completo por até 7 dias, apenas para segurança. Nunca registramos e-mail, senha nem token. Finalidade: segurança, prevenção de abuso e diagnóstico.',
       ],
     },
     {
@@ -166,7 +166,6 @@ function privacy({ contactEmail }: Options): LegalDocument {
       bullets: [
         'Envio de e-mail: um provedor de e-mail transacional envia o código de entrada e os avisos da conta.',
         'Google e Apple: somente na validação do login social, quando você escolhe entrar por eles.',
-        'Monitoramento de erros: um serviço de diagnóstico, quando ativado, pode receber registros técnicos sem e-mail, senha ou token.',
         'Provedores de infraestrutura: hospedagem e armazenamento do servidor e do banco de dados.',
         'Autoridades públicas: para cumprir ordem judicial ou obrigação legal.',
       ],
@@ -222,12 +221,13 @@ function privacy({ contactEmail }: Options): LegalDocument {
         'Contadores de tentativas de acesso: mantidos por até 1 dia.',
         'Cópias de segurança do banco de dados: mantidas por 7 dias.',
         'Registros técnicos: mantidos pelo tempo necessário para segurança e diagnóstico, respeitados os prazos legais.',
+        'Registro de erros do servidor com o endereço IP completo: apagado em até 7 dias.',
       ],
     },
     {
       heading: '9. Transferência internacional',
       paragraphs: [
-        'Parte dos prestadores de serviço, como e-mail, login social e monitoramento, pode operar servidores fora do Brasil. Nesses casos, a transferência ocorre para prestadores que apresentem nível de proteção compatível com a LGPD.',
+        'Parte dos prestadores de serviço, como e-mail e login social, pode operar servidores fora do Brasil. Nesses casos, a transferência ocorre para prestadores que apresentem nível de proteção compatível com a LGPD.',
       ],
       bullets: [],
     },
