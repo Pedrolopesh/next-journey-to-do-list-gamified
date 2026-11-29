@@ -17,17 +17,17 @@
     "@expo-google-fonts/pixelify-sans": "0.4.2",
     "@nextjourney/eslint-config": "workspace:*",
     "@nextjourney/tsconfig": "workspace:*",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "eslint": "^9",
     "jsdom": "^30.1.3",
     "typescript": "~6.0.2",
-    "vite": "^8.3.6",
+    "vite": "^8.4.0",
     "vite-plugin-singlefile": "*",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@nextjourney/contracts": "workspace:*",
     "@nextjourney/insignias": "workspace:*",
-    "@vercel/functions": "3.11.3"
+    "@vercel/functions": "3.11.4"
   }
 }
