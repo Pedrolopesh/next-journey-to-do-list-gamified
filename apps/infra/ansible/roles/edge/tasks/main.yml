@@ -7,6 +7,35 @@
     owner: root
     group: root
 
+# Error logs keep the full client address (fixed format), so they live apart from the distribution logs and
+# are removed by age. Every server block must point its error_log here.
+- name: Directory of the web server error logs
+  ansible.builtin.file:
+    path: '{{ edge_error_log_dir }}'
+    state: directory
+    mode: '0755'
+    owner: root
+    group: adm
+
+- name: Error log files readable only by the web server and the log readers
+  ansible.builtin.file:
+    path: '{{ edge_error_log_dir }}/nj-{{ item }}.error.log'
+    state: touch
+    mode: '0640'
+    owner: www-data
+    group: adm
+    access_time: preserve
+    modification_time: preserve
+  loop: "{{ ['default'] + (app_envs.keys() | list) }}"
+
+- name: Error logs removed within 7 days, with or without traffic
+  ansible.builtin.template:
+    src: logrotate-errors.j2
+    dest: /etc/logrotate.d/nj-nginx-errors
+    mode: '0644'
+    owner: root
+    group: root
+
 - name: Default nginx site removed
   ansible.builtin.file:
     path: /etc/nginx/sites-enabled/default
