@@ -32,7 +32,7 @@ Localização, contatos, fotos, identificador de publicidade, rastreamento entre
 
 `DELETE /v1/me` (Configurações › Excluir conta): pede o código recebido por e-mail (ou um novo login com Google/Apple). Nome, e-mail e identidades sociais são
 apagados na hora, as sessões são encerradas e o restante é removido de vez em até 30 dias.
-A página web pública de pedido de exclusão (exigida pelas lojas) depende da hospedagem.
+A página web pública de pedido de exclusão (a URL que as lojas pedem) é `/delete-account`, publicada no site do produto e também servida pela API (`GET /delete-account`): explica o caminho pelo app e, para quem está sem ele, o pedido por e-mail ao `LEGAL_CONTACT_EMAIL`. Pedido que chega por e-mail é atendido manualmente: confirmar que veio do e-mail da conta antes de excluir. Se um prazo ou um dado apagado mudar, a página muda junto (`apps/api/src/modules/legal/legal-page.ts`).
 
 ## Prazos de retenção
 
@@ -51,6 +51,8 @@ Se houver incidente com dados pessoais, o responsável avisa as pessoas afetadas
 ## Onde os textos ficam
 
 Os Termos de Uso e a Política de Privacidade são servidos pela própria API, em português: `GET /v1/legal/documents/:slug` (texto estruturado, que o app mostra) e `GET /legal/terms` e `GET /legal/privacy` (páginas HTML públicas; a segunda é a URL da política que as lojas pedem) e `GET /support` (página pública de suporte, a URL de suporte das lojas; o e-mail vem de `LEGAL_CONTACT_EMAIL`). O código dos textos está em `apps/api/src/modules/legal/`; mudou o texto, sobe `LEGAL_VERSION` em `packages/contracts`.
+
+O site do produto publica as mesmas páginas (`/delete-account`, `/support`, `/legal/privacy` e `/legal/terms`) como arquivos estáticos gerados no build, a partir do mesmo código (`apps/web/legal-pages.ts`). Mudou o texto, o site é publicado de novo.
 
 A faixa etária informada no app é um dado estatístico e opcional: a classificação etária de uso é a configurada na loja de aplicativos.
 

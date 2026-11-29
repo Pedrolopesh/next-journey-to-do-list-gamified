@@ -36,9 +36,14 @@ export function setupApp(app: INestApplication, options: { swagger: boolean }): 
     .map((origin) => origin.trim())
     .filter(Boolean);
   if (origins.length > 0) app.enableCors({ origin: origins, credentials: false });
-  // Versioning: /v1, with health and the public legal page (the store URL) at the root
+  // Versioning: /v1, with health and the public pages (the store URLs) at the root
   app.setGlobalPrefix('v1', {
-    exclude: ['health', 'support', { path: 'legal/:slug', method: RequestMethod.GET }],
+    exclude: [
+      'health',
+      'support',
+      'delete-account',
+      { path: 'legal/:slug', method: RequestMethod.GET },
+    ],
   });
 
   if (options.swagger) {

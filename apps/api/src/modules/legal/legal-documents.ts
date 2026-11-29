@@ -1,7 +1,7 @@
 import { LEGAL_VERSION, type LegalDocument, type LegalSection } from '@nextjourney/contracts';
 
 /** Controller of the personal data, as named in the source documents of the product owner. */
-const CONTROLLER = 'WE TECH HUB TECHNOLOGIES LTDA';
+export const CONTROLLER = 'WE TECH HUB TECHNOLOGIES LTDA';
 const CONTROLLER_ID = '57.129.981/0001-99';
 
 /** Date of the last change of the texts below. Bump it together with `LEGAL_VERSION`. */

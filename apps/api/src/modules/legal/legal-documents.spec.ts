@@ -2,7 +2,7 @@ import { LEGAL_SLUGS, LEGAL_VERSION, legalDocumentSchema } from '@nextjourney/co
 import { describe, expect, it } from 'vitest';
 
 import { buildLegalDocuments } from './legal-documents.js';
-import { escapeHtml, renderLegalPage } from './legal-page.js';
+import { escapeHtml, renderAccountDeletionPage, renderLegalPage } from './legal-page.js';
 
 describe('legal documents', () => {
   const documents = buildLegalDocuments();
@@ -72,5 +72,21 @@ describe('legal page', () => {
     expect(html).toContain('<p>Texto &lt;i&gt;</p>');
     expect(html).toContain('<li>Item &quot;um&quot;</li>');
     expect(html).not.toMatch(/<script|<link|<img|src=/i);
+  });
+});
+
+describe('account deletion page', () => {
+  it('shows how to ask without the app only when there is a contact, escaped', () => {
+    const html = renderAccountDeletionPage({ contactEmail: 'a"b@exemplo.com', purgeDays: 30 });
+    expect(html).toContain('mailto:a&quot;b@exemplo.com?subject=Excluir%20minha%20conta');
+    expect(html).not.toContain('a"b@');
+    const without = renderAccountDeletionPage({ contactEmail: undefined, purgeDays: 30 });
+    expect(without).not.toContain('mailto:');
+    expect(without).toContain('Em breve este canal terá um e-mail de contato.');
+  });
+
+  it('states the retention period the server is configured with', () => {
+    const html = renderAccountDeletionPage({ contactEmail: undefined, purgeDays: 12 });
+    expect(html).toContain('Em até 12 dias');
   });
 });

@@ -1,5 +1,26 @@
 {
   "buildCommand": "pnpm exec turbo run build --filter=@nextjourney/web^... && pnpm run build:lab",
   "outputDirectory": "dist-lab",
-  "rewrites": [{ "source": "/", "destination": "/lab.html" }]
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/lab.html"
+    },
+    {
+      "source": "/delete-account",
+      "destination": "/delete-account/index.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support/index.html"
+    },
+    {
+      "source": "/legal/privacy",
+      "destination": "/legal/privacy/index.html"
+    },
+    {
+      "source": "/legal/terms",
+      "destination": "/legal/terms/index.html"
+    }
+  ]
 }

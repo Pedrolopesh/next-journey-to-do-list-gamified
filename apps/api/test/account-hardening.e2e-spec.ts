@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountService } from '../src/modules/account/account.service.js';
 import {
   bearer,
+  check,
   createItem,
   createTestApp,
   deleteWithCode,
@@ -83,6 +84,25 @@ describe('account deletion', () => {
     expect(await ctx.prisma.user.findUnique({ where: { id: old.user.id } })).toBeNull();
     expect(await ctx.prisma.item.count({ where: { userId: old.user.id } })).toBe(0);
     expect(await ctx.prisma.user.findUnique({ where: { id: recent.user.id } })).not.toBeNull();
+  });
+
+  it('the purge removes an account that has checked items, checks included', async () => {
+    const used = await registerUser(ctx);
+    const item = await createItem(ctx, used, { type: 'habit', difficulty: 'easy' });
+    await check(ctx, used, item.id).expect(200);
+    await deleteWithCode(ctx, used);
+    await ctx.prisma.user.update({
+      where: { id: used.user.id },
+      data: { deletedAt: new Date(ctx.clock.now().getTime() - 31 * 24 * 3600 * 1000) },
+    });
+
+    await ctx.app.get(AccountService).purgeExpired();
+
+    const where = { userId: used.user.id };
+    expect(await ctx.prisma.user.findUnique({ where: { id: used.user.id } })).toBeNull();
+    expect(await ctx.prisma.item.count({ where })).toBe(0);
+    expect(await ctx.prisma.itemCheck.count({ where })).toBe(0);
+    expect(await ctx.prisma.category.count({ where })).toBe(0);
   });
 
   it('requires authentication', async () => {
