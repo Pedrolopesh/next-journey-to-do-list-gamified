@@ -7,14 +7,18 @@
   --primary-light: #a78bfa;
   --primary-dark: #5b21b6;
   --gold: #f59e0b;
+  --danger: #ef4444;
   --text: #f1f5f9;
   --muted: #94a3b8;
   --line: #334155;
   --pixel: 'Pixelify Sans', system-ui, sans-serif;
+  --pop: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 * {
   box-sizing: border-box;
+  /* the pixel font joins "f" and "i" into a shape that reads as another letter */
+  font-variant-ligatures: none;
 }
 
 html {
@@ -23,6 +27,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: hidden;
   background:
     radial-gradient(900px 500px at 15% -10%, rgb(124 58 237 / 0.22), transparent 60%), var(--base);
   color: var(--text);
@@ -37,21 +42,51 @@ a {
   color: var(--primary-light);
 }
 
-header,
 main,
-footer {
+.bar,
+footer .inner {
   max-width: 1040px;
   margin: 0 auto;
   padding: 0 20px;
 }
 
-.top {
+/* ---- Heads-up display: reading bar, stars and menu ---- */
+
+.xp {
+  position: fixed;
+  z-index: 30;
+  inset: 0 0 auto;
+  height: 6px;
+}
+.xp i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--gold) 0 14px, #b45309 14px 16px);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.sky {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.sky i {
+  position: absolute;
+  background: var(--primary-light);
+  opacity: 0.15;
+  animation: twinkle 5s steps(5) infinite alternate;
+}
+
+.top .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   padding-top: 20px;
+  padding-bottom: 8px;
 }
 .brand {
   display: flex;
@@ -64,23 +99,127 @@ footer {
 }
 .brand img {
   image-rendering: pixelated;
+  transition: transform 0.25s var(--pop);
+}
+.brand:hover img {
+  transform: rotate(-8deg) scale(1.15);
 }
 .top nav,
 footer nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 12px;
 }
-.top nav a,
-footer nav a {
-  color: var(--muted);
-  font-size: 14px;
+
+/* On phones the menu stays in one row */
+@media (max-width: 519px) {
+  .top nav {
+    justify-content: center;
+    width: 100%;
+    gap: 8px;
+  }
+  .top nav .button.small {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .top nav svg {
+    display: none;
+  }
+}
+
+@media (min-width: 720px) {
+  html {
+    scroll-padding-top: 76px;
+  }
+  .top {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    border-bottom: 2px solid rgb(124 58 237 / 0.35);
+    background: rgb(26 26 46 / 0.86);
+    backdrop-filter: blur(8px);
+  }
+  .top .bar {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+}
+
+/* ---- The app's button: a solid face over a ledge, with the pixel font; pressing sinks it ---- */
+
+.button {
+  --face: var(--primary);
+  --ledge: #44189a;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  border: 2px solid var(--face);
+  border-radius: 8px;
+  background: var(--face);
+  box-shadow: 0 4px 0 var(--ledge);
+  padding: 10px 22px;
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
   text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.15s ease,
+    filter 0.15s ease;
 }
-.top nav a:hover,
-footer nav a:hover {
-  color: var(--text);
+.button:hover {
+  box-shadow:
+    0 6px 0 var(--ledge),
+    0 0 22px color-mix(in srgb, var(--face) 55%, transparent);
+  filter: brightness(1.12);
+  transform: translateY(-2px);
 }
+.button:active {
+  box-shadow: 0 1px 0 var(--ledge);
+  transform: translateY(3px);
+}
+.button svg {
+  flex: none;
+}
+.button.big {
+  padding: 13px 28px;
+  font-size: 19px;
+}
+.button.small {
+  padding: 7px 14px;
+  font-size: 15px;
+}
+.button.outline {
+  background: var(--base);
+}
+.button.outline:hover,
+.button.outline[aria-current] {
+  background: color-mix(in srgb, var(--face) 55%, var(--sunken));
+}
+.button.danger {
+  --face: var(--danger);
+  --ledge: #7f1d1d;
+}
+/* A glint that crosses the main buttons now and then */
+.shine::after {
+  position: absolute;
+  inset: -50% auto -50% -40%;
+  width: 22%;
+  background: rgb(255 255 255 / 0.35);
+  content: '';
+  transform: rotate(18deg);
+  animation: glint 4.5s ease-in-out infinite;
+}
+
+/* ---- Sections ---- */
 
 section {
   padding-top: 72px;
@@ -98,18 +237,38 @@ h1 {
   font-size: clamp(36px, 6vw, 56px);
 }
 h1 span {
-  color: var(--gold);
+  background: linear-gradient(100deg, var(--gold) 35%, #fde68a 50%, var(--gold) 65%) 0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 5s linear infinite;
 }
 h2 {
   font-size: clamp(26px, 4vw, 34px);
   text-align: center;
 }
+/* Three pixel blocks under each title */
+h2::after {
+  display: block;
+  width: 56px;
+  height: 6px;
+  margin: 10px auto 0;
+  background: linear-gradient(
+    90deg,
+    var(--primary) 0 16px,
+    transparent 16px 20px,
+    var(--gold) 20px 36px,
+    transparent 36px 40px,
+    var(--primary) 40px
+  );
+  content: '';
+}
 h3 {
   font-size: 20px;
+  font-weight: 500;
 }
 .sub {
-  margin: 8px auto 28px;
   max-width: 52ch;
+  margin: 8px auto 28px;
   color: var(--muted);
   text-align: center;
 }
@@ -121,15 +280,36 @@ h3 {
   align-items: center;
   padding-top: 48px;
 }
+.pitch > *,
+.stage-box {
+  animation: arrive 0.6s ease both;
+}
+.pitch > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.pitch > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.pitch > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.pitch > :nth-child(5) {
+  animation-delay: 0.32s;
+}
+.stage-box {
+  animation-delay: 0.2s;
+}
 .kicker {
   display: inline-block;
   margin: 0 0 16px;
-  border: 1px solid var(--gold);
-  border-radius: 999px;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 #92400e;
   padding: 2px 12px;
   color: var(--gold);
-  font-size: 13px;
-  font-weight: 700;
+  font-family: var(--pixel);
+  font-weight: 500;
+  font-size: 14px;
 }
 .lead {
   max-width: 46ch;
@@ -137,35 +317,34 @@ h3 {
   font-size: 18px;
 }
 .soon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 20px 0;
-  font-weight: 700;
+  font-family: var(--pixel);
+  font-weight: 500;
+  font-size: 18px;
+}
+.soon::before {
+  width: 10px;
+  height: 10px;
+  background: #22c55e;
+  box-shadow: 0 0 12px #22c55e;
+  content: '';
+  animation: blink 1.4s steps(1) infinite;
 }
 
-/* The app's button: a solid face over a ledge, with the pixel font */
-.button {
-  display: inline-block;
-  border: 0;
-  border-radius: 12px;
-  background: var(--primary);
-  box-shadow: 0 5px 0 var(--primary-dark);
-  padding: 12px 24px;
-  color: #fff;
-  font-family: var(--pixel);
-  font-size: 17px;
-  text-decoration: none;
-  cursor: pointer;
-}
-.button:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 var(--primary-dark);
-}
+/* ---- Scenes ---- */
 
 .stage {
+  position: relative;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: 3px solid var(--primary-dark);
+  border-radius: 12px;
   background: var(--sunken);
-  box-shadow: 0 0 40px rgb(124 58 237 / 0.28);
+  box-shadow:
+    0 6px 0 #2e1065,
+    0 0 40px rgb(124 58 237 / 0.28);
 }
 .stage canvas {
   display: block;
@@ -173,49 +352,81 @@ h3 {
   aspect-ratio: 390 / 220;
   image-rendering: pixelated;
 }
+/* Change of scene or of look: the new picture opens from the middle under a flash */
+.stage.swap canvas {
+  animation: portal 0.55s ease-out;
+}
+.stage.swap::after {
+  position: absolute;
+  inset: 0;
+  background: #ede9fe;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.45s ease-out;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 22px;
 }
 .chip {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  padding: 5px 10px;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+  --face: var(--story);
+  --ledge: color-mix(in srgb, var(--story) 45%, #000);
+  border-color: color-mix(in srgb, var(--story) 70%, var(--base));
 }
 .chip[aria-pressed='true'] {
   border-color: var(--story);
-  background: color-mix(in srgb, var(--story) 22%, transparent);
-  color: var(--text);
+  background: color-mix(in srgb, var(--story) 55%, var(--sunken));
+  box-shadow:
+    0 1px 0 var(--ledge),
+    0 0 18px color-mix(in srgb, var(--story) 60%, transparent);
+  transform: translateY(3px);
 }
 .tagline {
   min-height: 3.2em;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: var(--muted);
   font-size: 14px;
   text-align: center;
 }
+.tagline.swap {
+  animation: arrive 0.4s ease;
+}
+
+/* ---- Cards: game panels with the same ledge as the buttons ---- */
 
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 .cards.four {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 .card {
-  border: 1px solid rgb(124 58 237 / 0.45);
-  border-radius: 16px;
+  --edge: var(--primary);
+  border: 2px solid color-mix(in srgb, var(--edge) 55%, var(--base));
+  border-radius: 10px;
   background: var(--surface);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--edge) 35%, #000);
   padding: 20px;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+.card:hover {
+  border-color: var(--edge);
+  box-shadow:
+    0 9px 0 color-mix(in srgb, var(--edge) 35%, #000),
+    0 0 28px color-mix(in srgb, var(--edge) 35%, transparent);
+  transform: translateY(-4px);
+}
+.card:hover svg {
+  animation: hop 0.6s steps(6) infinite;
 }
 .card h3 {
   margin-top: 8px;
@@ -226,26 +437,38 @@ h3 {
   font-size: 15px;
 }
 .story {
+  --edge: var(--story);
   display: block;
-  border-color: color-mix(in srgb, var(--story) 55%, transparent);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
+.story:active {
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--story) 35%, #000);
+  transform: translateY(2px);
+}
 .story h3 {
   margin-top: 0;
   color: var(--story);
 }
-.story:hover {
+.story[aria-pressed='true'] {
   border-color: var(--story);
+  background: color-mix(in srgb, var(--story) 14%, var(--surface));
 }
 .see {
-  display: block;
-  margin-top: 12px;
-  color: var(--primary-light);
-  font-size: 13px;
-  font-weight: 700;
+  display: inline-block;
+  margin-top: 14px;
+  border: 2px solid var(--story);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--story) 45%, #000);
+  padding: 3px 12px;
+  font-family: var(--pixel);
+  font-weight: 500;
+  font-size: 14px;
+}
+.story[aria-pressed='true'] .see {
+  background: color-mix(in srgb, var(--story) 55%, var(--sunken));
 }
 
 .badges {
@@ -253,7 +476,10 @@ h3 {
   flex-wrap: wrap;
   justify-content: center;
   gap: 16px;
-  margin-top: 24px;
+  margin-top: 32px;
+}
+.badges svg:hover {
+  animation: wiggle 0.5s steps(5);
 }
 
 .hq {
@@ -261,26 +487,171 @@ h3 {
 }
 .hq .stage {
   max-width: 640px;
-  margin: 0 auto 24px;
+  margin: 0 auto 28px;
 }
+
+/* ---- Footer: the ground where the page ends ---- */
 
 footer {
   margin-top: 88px;
-  border-top: 1px solid var(--line);
-  padding-top: 28px;
-  padding-bottom: 40px;
+  background: linear-gradient(var(--sunken), #0b0b1c);
   color: var(--muted);
   font-size: 13px;
+  text-align: center;
+}
+.ground {
+  height: 24px;
+  background:
+    repeating-linear-gradient(90deg, var(--primary) 0 22px, var(--primary-dark) 22px 24px) 0 0 /
+      100% 10px no-repeat,
+    repeating-linear-gradient(90deg, #2e1065 0 34px, var(--sunken) 34px 36px) 18px 12px / 100% 12px
+      repeat-x;
+}
+footer .inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 32px;
+  padding-bottom: 40px;
+}
+footer h2 {
+  color: var(--text);
+}
+footer p {
+  margin: 0;
+}
+footer nav {
+  justify-content: center;
+  margin: 8px 0;
+}
+.loot {
+  display: flex;
+  gap: 28px;
+}
+.loot svg {
+  animation: float 2.4s ease-in-out infinite;
+}
+.loot svg:nth-child(even) {
+  animation-delay: -1.2s;
+}
+.loot svg:nth-child(3n) {
+  animation-delay: -0.6s;
+}
+
+.spark {
+  position: fixed;
+  z-index: 40;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  pointer-events: none;
 }
 
 a:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--gold);
-  outline-offset: 2px;
+  outline-offset: 3px;
+}
+
+/* Comes after the buttons and cards: it adds the entrance to their own transitions */
+.reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 0.55s ease var(--delay),
+    translate 0.55s ease var(--delay),
+    scale 0.45s var(--pop) var(--delay),
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    filter 0.15s ease;
+}
+.badges svg.reveal {
+  scale: 0.3;
+}
+.reveal.shown,
+.badges svg.reveal.shown {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes glint {
+  0%,
+  70% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 800% 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes portal {
+  from {
+    clip-path: circle(4% at 50% 50%);
+    scale: 1.12;
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+@keyframes flash {
+  from {
+    opacity: 0.75;
+  }
+}
+@keyframes hop {
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes wiggle {
+  25% {
+    rotate: -14deg;
+  }
+  75% {
+    rotate: 14deg;
+  }
+}
+@keyframes float {
+  50% {
+    translate: 0 -8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

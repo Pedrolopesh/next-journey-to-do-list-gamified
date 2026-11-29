@@ -57,4 +57,7 @@ export const REWARDS: Card[] = [
 /** A few badges to show next to the achievements. */
 export const BADGES: InsigniaName[] = (Object.keys(INSIGNIAS) as InsigniaName[]).slice(0, 8);
 
+/** Pixel icons that float over the footer. */
+export const LOOT: PixelArtName[] = ['chest', 'coin', 'trophy', 'bolt', 'sprout', 'calendar'];
+
 export const art = (name: PixelArtName): readonly string[] => PIXEL_ART[name];
