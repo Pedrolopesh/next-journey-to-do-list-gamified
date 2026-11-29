@@ -3,10 +3,6 @@
   "outputDirectory": "dist-lab",
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/lab.html"
-    },
-    {
       "source": "/delete-account",
       "destination": "/delete-account/index.html"
     },

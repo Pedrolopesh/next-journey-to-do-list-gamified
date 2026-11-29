@@ -104,6 +104,14 @@ The full steps are in the [README](../README.md). In short: Node 24, pnpm 11 thr
 - **Email:** Resend, for the sign-in code. Without a configured key (local environment), the API writes the code to the log.
 - **Identity:** name Next Journey; bundle id `br.com.wetechhub.app` (dev: `br.com.wetechhub.app.dev`), immutable from the first iOS build with Apple credentials.
 
+### Product site and lab sign-in
+
+The product site is the static build of `apps/web` (`build:lab`): the presentation page at `/` (`src/site`), the public pages the stores ask for (`legal-pages.ts`) and the art and scene lab at `/lab.html`.
+
+The hosted lab is closed. `apps/web/middleware.ts` runs before any file is served and lets through only the public paths listed in `admin/gate.ts`; everything else needs a sign-in. Only one email gets in: it asks for a code on `/admin`, the product API sends and checks it (the same code as the app) and the site keeps a signed `HttpOnly` cookie for 7 days. The hosting needs three settings, never written in the repository: `ADMIN_EMAIL`, `ADMIN_SESSION_SECRET` (32 random characters or more) and `ADMIN_API_URL` (the API address, without `/v1`). While one is missing, the private part answers 503. Locally, `pnpm --filter @nextjourney/web dev` serves the lab without sign-in.
+
+The sign-in protects the hosted pages, not the art or the code: the repository is public.
+
 ## 9. How the work is done
 
 - Work in phases, with each behavior change having a proposal and a spec in OpenSpec before the code.
