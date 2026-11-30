@@ -29,6 +29,11 @@ if systemctl is-active --quiet "nj@${env}.service"; then
 else
   systemctl start "nj@${env}.service"
 fi
-docker image prune -af --filter "until=168h" >/dev/null
-docker builder prune -f --filter "until=168h" >/dev/null
+# Cleanup only after the images a rollback needs are held; a failure here does not undo the release
+if "${NJ_BIN_DIR:-/usr/local/sbin}/nj-keep-images"; then
+  docker image prune -af --filter "until=168h" >/dev/null
+  docker builder prune -f --filter "until=168h" >/dev/null
+else
+  echo "warning: could not hold the release images; image cleanup skipped" >&2
+fi
 echo "release ${env} ${tag} done"
