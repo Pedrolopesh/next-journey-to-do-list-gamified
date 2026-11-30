@@ -1,0 +1,24 @@
+import type { PixelArtName } from '@/components/pixel-art-data';
+
+export type TourRoute = '/' | '/dailies' | '/profile';
+
+export type TourStep = {
+  /** Texts live under `tour.<key>.title` and `tour.<key>.text`. */
+  key: string;
+  art: PixelArtName;
+  /** Tab the step lives in; the tour goes there when the step opens. */
+  route: TourRoute;
+  /** Element lit on the screen, registered with `useTourTarget`. */
+  target?: string;
+  /** Or neighbouring tabs of the bar, by position (0 is the first). */
+  tabs?: number[];
+};
+
+export const TOUR_STEPS: TourStep[] = [
+  { key: 'exp', art: 'story', route: '/', target: 'exp' },
+  { key: 'menu', art: 'dailies', route: '/', tabs: [1, 2, 3] },
+  { key: 'create', art: 'tasks', route: '/dailies', target: 'fab-daily' },
+  { key: 'profileTab', art: 'character', route: '/dailies', tabs: [4] },
+  { key: 'profileLinks', art: 'trophy', route: '/profile', target: 'profile-links' },
+  { key: 'hq', art: 'scenery', route: '/', target: 'hq' },
+];

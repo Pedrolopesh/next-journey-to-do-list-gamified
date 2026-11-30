@@ -25,7 +25,11 @@ const config: ExpoConfig = {
     // Sign in with Apple (App Store requirement when there is social login)
     usesAppleSignIn: true,
     // The app only uses HTTPS (exempt encryption): skips the export compliance question on every upload
-    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+      // Development builds only: lets the app reach the API running on the computer (plain http on the local network)
+      ...(IS_PROD ? {} : { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } }),
+    },
   },
   android: {
     package: appId,

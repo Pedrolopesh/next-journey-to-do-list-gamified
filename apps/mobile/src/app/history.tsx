@@ -35,6 +35,17 @@ export default function HistoryScreen() {
   // be checked again
   const [unchecked, setUnchecked] = useState<Record<string, HistoryItem>>({});
 
+  // Rows with a request in flight (several at once: the mutation only remembers the last one)
+  const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
+  const setRowSending = (id: string, active: boolean): void => {
+    setSending((current) => {
+      const next = new Set(current);
+      if (active) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
   const rows = history.data?.pages.flatMap((page) => page.items) ?? [];
   const live = new Set(rows.map((row) => row.id));
   const shown = [...rows, ...Object.values(unchecked).filter((row) => !live.has(row.id))].sort(
@@ -52,44 +63,43 @@ export default function HistoryScreen() {
 
   const uncheckRow = (row: HistoryItem): void => {
     if (!row.checkId) return;
-    undo.mutate(
-      { itemId: row.id, checkId: row.checkId },
-      {
-        onSuccess: (result) => {
+    // mutateAsync: with several rows in flight, the callbacks given to `mutate` only run for the last one
+    setRowSending(row.id, true);
+    void undo.mutateAsync({ itemId: row.id, checkId: row.checkId }).then(
+      (result) => {
+        setRowSending(row.id, false);
+        setUnchecked((current) => ({ ...current, [row.id]: row }));
+        const lost = Math.max(0, -result.coinsGained);
+        if (lost > 0) toast.warning(t('feedback.undoneCoins', { coins: lost }));
+        else toast.info(t('feedback.undoneNoCoins'));
+      },
+      (cause: unknown) => {
+        setRowSending(row.id, false);
+        // Already undone (repeated tap): the result is the expected one, not an error
+        if (toApiError(cause)?.code === 'CHECK_ALREADY_REVERTED') {
           setUnchecked((current) => ({ ...current, [row.id]: row }));
-          const lost = Math.max(0, -result.coinsGained);
-          if (lost > 0) toast.warning(t('feedback.undoneCoins', { coins: lost }));
-          else toast.info(t('feedback.undoneNoCoins'));
-        },
-        onError: (cause) => {
-          // Already undone (repeated tap): the result is the expected one, not an error
-          if (toApiError(cause)?.code === 'CHECK_ALREADY_REVERTED') {
-            setUnchecked((current) => ({ ...current, [row.id]: row }));
-            toast.info(t('feedback.undone'));
-          } else toast.error(t('feedback.undoFailed'));
-        },
+          toast.info(t('feedback.undone'));
+        } else toast.error(t('feedback.undoFailed'));
       },
     );
   };
 
   const checkRow = (row: HistoryItem): void => {
-    check.mutate(
-      { itemId: row.id, checkId: randomUUID() },
-      {
-        onSuccess: (result) => {
-          setUnchecked((current) => {
-            const { [row.id]: _gone, ...rest } = current;
-            return rest;
-          });
-          toast.success(
-            t('feedback.expToast', { exp: result.expGained, coins: result.coinsGained }),
-          );
-          const { now, afterBanner } = buildModalQueue(result);
-          useFeedbackStore.getState().enqueue([...now, ...afterBanner]);
-        },
-        onError: () => {
-          toast.error(t('feedback.checkFailed'));
-        },
+    setRowSending(row.id, true);
+    void check.mutateAsync({ itemId: row.id, checkId: randomUUID() }).then(
+      (result) => {
+        setRowSending(row.id, false);
+        setUnchecked((current) => {
+          const { [row.id]: _gone, ...rest } = current;
+          return rest;
+        });
+        toast.success(t('feedback.expToast', { exp: result.expGained, coins: result.coinsGained }));
+        const { now, afterBanner } = buildModalQueue(result);
+        useFeedbackStore.getState().enqueue([...now, ...afterBanner]);
+      },
+      () => {
+        setRowSending(row.id, false);
+        toast.error(t('feedback.checkFailed'));
       },
     );
   };
@@ -125,9 +135,7 @@ export default function HistoryScreen() {
           renderItem={({ item: row }) => {
             const done = live.has(row.id);
             const open = expanded === row.id;
-            const busy =
-              (undo.isPending && undo.variables.itemId === row.id) ||
-              (check.isPending && check.variables.itemId === row.id);
+            const busy = sending.has(row.id);
             return (
               <View style={styles.card}>
                 <View style={styles.row}>

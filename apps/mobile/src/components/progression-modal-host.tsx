@@ -1,4 +1,3 @@
-import { IconFlag, IconTrophy } from '@tabler/icons-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -11,6 +10,7 @@ import { queryKeys, showNextPending, useAchievements } from '@/api/queries';
 import { useSessionStore } from '@/auth/session-store';
 import { AchievementUnlockedModal } from '@/components/achievement-unlocked-modal';
 import { CelebrationModal } from '@/components/celebration-modal';
+import { PixelArt } from '@/components/pixel-art';
 import { tierColor } from '@/features/achievements/tier';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import type { ModalEntry } from '@/features/feedback/modal-queue';
@@ -79,6 +79,7 @@ function usePendingAchievements(): void {
 /** Shows one modal at a time: level up, achievement and completed chapter. */
 export function ProgressionModalHost() {
   const { t } = useTranslation();
+  const router = useRouter();
   const entry = useFeedbackStore((state) => state.modals[0]);
   const dismiss = useFeedbackStore((state) => state.dismiss);
   usePendingAchievements();
@@ -98,13 +99,7 @@ export function ProgressionModalHost() {
     <CelebrationModal
       visible
       tone={level ? colors.brand.primary : colors.brand.primaryLight}
-      art={
-        level ? (
-          <IconTrophy size={64} color={colors.brand.primary} strokeWidth={1.75} />
-        ) : (
-          <IconFlag size={64} color={colors.brand.primary} strokeWidth={1.75} />
-        )
-      }
+      art={<PixelArt name={level ? 'trophy' : 'flag'} size={84} />}
       headline={
         entry.kind === 'level'
           ? t('feedback.levelUpTitle', { level: entry.level })
@@ -113,9 +108,17 @@ export function ProgressionModalHost() {
             : t('feedback.chapterTitle', { number: entry.number })
       }
       title={entry.kind === 'level' ? t('feedback.levelUpHeading') : entry.title}
-      description={entry.kind === 'level' ? t('feedback.levelUpText') : entry.text}
-      primaryLabel={t('feedback.continue')}
-      onPrimary={dismiss}
+      description={
+        entry.kind === 'level' ? t('feedback.levelUpText') : t('feedback.chapterUnlocked')
+      }
+      primaryLabel={level ? t('feedback.continue') : t('feedback.readNow')}
+      onPrimary={() => {
+        dismiss();
+        if (entry.kind === 'chapter') {
+          router.push({ pathname: '/story/timeline', params: { chapter: String(entry.number) } });
+        }
+      }}
+      {...(level ? {} : { secondaryLabel: t('feedback.continue'), onSecondary: dismiss })}
       onClose={dismiss}
     />
   );

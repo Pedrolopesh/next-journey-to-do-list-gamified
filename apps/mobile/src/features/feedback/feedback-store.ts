@@ -6,6 +6,11 @@ type FeedbackState = {
   /** Modal queue (level, achievement, chapter): shown one at a time. */
   modals: ModalEntry[];
   enqueue: (entries: ModalEntry[]) => void;
+  /** Modals waiting for the banner to show the chapter portal; they enter the queue on `release`. */
+  held: ModalEntry[];
+  /** Keeps modals back until `release` (or a time limit), so that they do not cover the portal. */
+  hold: (entries: ModalEntry[]) => void;
+  release: () => void;
   /** Achievements that already opened a modal in this session (avoids reopening while the notice is confirmed). */
   shownAchievements: string[];
   dismiss: () => void;
@@ -20,10 +25,34 @@ type FeedbackState = {
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
+/** Longest wait for the banner: after it the modals show up anyway. */
+export const HOLD_LIMIT_MS = 10000;
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+
 export const useFeedbackStore = create<FeedbackState>((set, get) => ({
   modals: [],
   shownAchievements: [],
+  held: [],
+  hold: (entries) => {
+    set((state) => ({ held: [...state.held, ...entries] }));
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      get().release();
+    }, HOLD_LIMIT_MS);
+  },
+  release: () => {
+    clearTimeout(holdTimer);
+    const { held } = get();
+    if (held.length === 0) return;
+    set({ held: [] });
+    get().enqueue(held);
+  },
   enqueue: (entries) => {
+    // While the portal is on, whatever arrives waits in line behind the chapter
+    if (get().held.length > 0) {
+      set((state) => ({ held: [...state.held, ...entries] }));
+      return;
+    }
     set((state) => {
       const known = new Set([
         ...state.shownAchievements,
@@ -82,7 +111,8 @@ export const useFeedbackStore = create<FeedbackState>((set, get) => ({
     });
   },
   clear: () => {
-    set({ modals: [], shownAchievements: [], checks: {} });
+    clearTimeout(holdTimer);
+    set({ modals: [], held: [], shownAchievements: [], checks: {} });
   },
 }));
 

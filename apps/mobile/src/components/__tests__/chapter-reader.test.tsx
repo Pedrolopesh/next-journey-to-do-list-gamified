@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ChapterReader } from '../chapter-reader';
 
 const props = {
+  storyName: 'Praia',
   number: 2,
   title: 'A canga vermelha',
   text: 'Você estende o tecido e ajeita o canto contra o vento.',
@@ -21,11 +22,17 @@ describe('ChapterReader', () => {
 
   it('shows the chapter, the text and the hook to the next one', async () => {
     await render(<ChapterReader {...props} />);
-    expect(screen.getByText('Capítulo 2')).toBeTruthy();
+    expect(screen.getByText('Praia · Capítulo 2')).toBeTruthy();
     expect(screen.getByText('A canga vermelha')).toBeTruthy();
     expect(screen.getByText(props.text)).toBeTruthy();
     expect(screen.getByText('A SEGUIR')).toBeTruthy();
     expect(screen.getByText(props.hook)).toBeTruthy();
+  });
+
+  it('shows each paragraph on its own', async () => {
+    await render(<ChapterReader {...props} text={'Primeiro.\n\nContinua...'} />);
+    expect(screen.getByText('Primeiro.')).toBeTruthy();
+    expect(screen.getByText('Continua...')).toBeTruthy();
   });
 
   it('opens the next chapter and goes back to the list', async () => {

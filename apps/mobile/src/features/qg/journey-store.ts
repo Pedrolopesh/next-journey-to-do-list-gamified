@@ -3,36 +3,41 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 type JourneyState = {
-  /** Level of the scene on display, per user. This device only; not sensitive data. */
-  shownLevel: Record<string, number>;
-  /** First use or a level that dropped (undone check): aligns to the current level. Never goes up by itself. */
-  reconcile: (userId: string, level: number) => void;
-  /** The scene switched (after the portal): starts showing the current level. */
-  settle: (userId: string, level: number) => void;
+  /** Chapter on display, per user and story (`journeyKey`). This device only; not sensitive data. */
+  shownChapter: Record<string, number>;
+  /** First use or a chapter behind the one on display: aligns to it. Never goes up by itself. */
+  reconcile: (key: string, chapter: number) => void;
+  /** The banner crossed the portal: starts showing the new chapter. */
+  settle: (key: string, chapter: number) => void;
 };
 
+/** Each story has its own chapter, so each one remembers what it is showing. */
+export function journeyKey(userId: string, storySlug: string): string {
+  return `${userId}:${storySlug}`;
+}
+
 /**
- * Keeps which level the journey is showing. When the player levels up, the real level gets
- * ahead of this value and the character waits at the portal; the scene only switches on the next check.
+ * Keeps which chapter the journey is showing. When a chapter is completed, the story gets ahead of this
+ * value until the banner crosses the portal; closing the app before that keeps the crossing for later.
  */
 export const useJourneyStore = create<JourneyState>()(
   persist(
     (set, get) => ({
-      shownLevel: {},
-      reconcile: (userId, level) => {
-        const current = get().shownLevel[userId];
-        if (current === undefined || current > level) {
-          set((state) => ({ shownLevel: { ...state.shownLevel, [userId]: level } }));
+      shownChapter: {},
+      reconcile: (key, chapter) => {
+        const current = get().shownChapter[key];
+        if (current === undefined || current > chapter) {
+          set((state) => ({ shownChapter: { ...state.shownChapter, [key]: chapter } }));
         }
       },
-      settle: (userId, level) => {
-        set((state) => ({ shownLevel: { ...state.shownLevel, [userId]: level } }));
+      settle: (key, chapter) => {
+        set((state) => ({ shownChapter: { ...state.shownChapter, [key]: chapter } }));
       },
     }),
     {
-      name: 'nextjourney.journey.v1',
+      name: 'nextjourney.journey.v2',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ shownLevel: state.shownLevel }),
+      partialize: (state) => ({ shownChapter: state.shownChapter }),
     },
   ),
 );

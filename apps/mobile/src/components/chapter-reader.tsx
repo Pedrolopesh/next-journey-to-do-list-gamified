@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { colors, fontSize, radius, space } from '@/theme';
 
 type Props = {
+  storyName: string;
   number: number;
   title: string;
   text: string;
@@ -24,6 +25,7 @@ type Props = {
  * here (the API only sends the text for those), and it ends with the hook to the next phase.
  */
 export function ChapterReader({
+  storyName,
   number,
   title,
   text,
@@ -38,12 +40,18 @@ export function ChapterReader({
     <View style={styles.card}>
       <View style={styles.header}>
         <IconBook2 size={18} color={accent} strokeWidth={2} />
-        <Text style={[styles.number, { color: accent }]}>{t('timeline.chapter', { number })}</Text>
+        <Text style={[styles.number, { color: accent }]}>
+          {t('timeline.readerLabel', { story: storyName, number })}
+        </Text>
       </View>
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={styles.text}>{text}</Text>
+      {text.split('\n\n').map((paragraph, index) => (
+        <Text key={index} style={styles.text}>
+          {paragraph}
+        </Text>
+      ))}
       {hook ? (
         <View style={[styles.hook, { borderColor: accent }]}>
           <View style={styles.hookHeader}>
@@ -76,8 +84,13 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   number: { fontSize: fontSize[12], fontWeight: '700' },
-  title: { color: colors.text.primary, fontSize: fontSize[20], fontWeight: '700' },
-  text: { color: colors.text.secondary, fontSize: fontSize[15], lineHeight: 24 },
+  title: {
+    color: colors.text.primary,
+    fontSize: fontSize[22],
+    fontWeight: '700',
+    marginBottom: space[4],
+  },
+  text: { color: colors.text.secondary, fontSize: fontSize[16], lineHeight: 26 },
   hook: {
     gap: space[4],
     borderLeftWidth: 3,

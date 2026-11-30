@@ -7,8 +7,10 @@ import {
 } from '@tabler/icons-react-native';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { useItems } from '@/api/queries';
+import { AppTour } from '@/components/app-tour';
 import { colors, size } from '@/theme';
 
 const ICON_STROKE = 1.75;
@@ -19,70 +21,74 @@ export default function TabsLayout() {
   const pending = dailies.data?.filter((item) => !item.doneToday).length ?? 0;
 
   return (
-    <Tabs
-      detachInactiveScreens={false}
-      screenOptions={{
-        headerShown: false,
-        // Tab switch with a short fade, no hard cut
-        animation: 'fade',
-        // All tabs mount at once: the first visit to each one does not wait for the banner to load
-        lazy: false,
-        sceneStyle: { backgroundColor: colors.bg.base },
-        tabBarActiveTintColor: colors.brand.primaryLight,
-        tabBarInactiveTintColor: colors.text.secondary,
-        tabBarStyle: {
-          backgroundColor: colors.bg.surface,
-          borderTopColor: colors.border.subtle,
-          height: size.navBarHeight,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t('tabs.home'),
-          tabBarIcon: ({ color }) => (
-            <IconHome color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
-          ),
+    <View style={{ flex: 1 }}>
+      <Tabs
+        detachInactiveScreens={false}
+        screenOptions={{
+          headerShown: false,
+          // Tab switch with a short fade, no hard cut
+          animation: 'fade',
+          // All tabs mount at once: the first visit to each one does not wait for the banner to load
+          lazy: false,
+          sceneStyle: { backgroundColor: colors.bg.base },
+          tabBarActiveTintColor: colors.brand.primaryLight,
+          tabBarInactiveTintColor: colors.text.secondary,
+          tabBarStyle: {
+            backgroundColor: colors.bg.surface,
+            borderTopColor: colors.border.subtle,
+            height: size.navBarHeight,
+          },
         }}
-      />
-      <Tabs.Screen
-        name="dailies"
-        options={{
-          title: t('tabs.dailies'),
-          ...(pending > 0 ? { tabBarBadge: pending } : {}),
-          tabBarIcon: ({ color }) => (
-            <IconCalendarCheck color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="todos"
-        options={{
-          title: t('tabs.todos'),
-          tabBarIcon: ({ color }) => (
-            <IconChecklist color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="habits"
-        options={{
-          title: t('tabs.habits'),
-          tabBarIcon: ({ color }) => (
-            <IconFlame color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t('tabs.profile'),
-          tabBarIcon: ({ color }) => (
-            <IconUser color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
-          ),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: t('tabs.home'),
+            tabBarIcon: ({ color }) => (
+              <IconHome color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="dailies"
+          options={{
+            title: t('tabs.dailies'),
+            ...(pending > 0 ? { tabBarBadge: pending } : {}),
+            tabBarIcon: ({ color }) => (
+              <IconCalendarCheck color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="todos"
+          options={{
+            title: t('tabs.todos'),
+            tabBarIcon: ({ color }) => (
+              <IconChecklist color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="habits"
+          options={{
+            title: t('tabs.habits'),
+            tabBarIcon: ({ color }) => (
+              <IconFlame color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: t('tabs.profile'),
+            tabBarIcon: ({ color }) => (
+              <IconUser color={color} size={size.iconSize} strokeWidth={ICON_STROKE} />
+            ),
+          }}
+        />
+      </Tabs>
+      {/* Above the tabs, so the tour follows the person from one screen to another */}
+      <AppTour />
+    </View>
   );
 }

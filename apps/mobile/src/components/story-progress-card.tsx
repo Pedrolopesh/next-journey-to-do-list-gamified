@@ -78,7 +78,7 @@ export function StoryProgressView({
         <PixelArt name="scenery" size={48} />
         <View style={styles.titles}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.chapter} numberOfLines={1}>
+          <Text style={styles.chapter} numberOfLines={2}>
             {subtitle}
           </Text>
         </View>

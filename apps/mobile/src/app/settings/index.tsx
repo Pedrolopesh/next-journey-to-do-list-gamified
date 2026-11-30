@@ -9,6 +9,7 @@ import { patchMe, sendAppEvent } from '@/api/endpoints';
 import { queryKeys, showNextPending, useMe } from '@/api/queries';
 import { Button } from '@/components/button';
 import { ExportDataButton } from '@/components/export-data-button';
+import { NavRow } from '@/components/nav-row';
 import { Pills } from '@/components/pills';
 import { ScreenFrame } from '@/components/screen-frame';
 import { TextField } from '@/components/text-field';
@@ -111,57 +112,53 @@ export default function SettingsScreen() {
         </Text>
       ) : null}
 
-      <Button
-        label={t('settings.categories')}
-        variant="secondary"
-        onPress={() => {
-          router.push('/settings/categories');
-        }}
-      />
-      <Button
-        label={t('tour.replay')}
-        variant="secondary"
-        onPress={() => {
-          useTourStore.getState().replay();
-          router.navigate('/');
-        }}
-      />
-      <Button
-        label={t('sessions.title')}
-        variant="secondary"
-        onPress={() => {
-          router.push('/settings/sessions');
-        }}
-      />
-      <Button
-        label={t('credits.title')}
-        variant="secondary"
-        onPress={() => {
-          router.push('/settings/credits');
-        }}
-      />
-      <Button
-        label={t('legal.terms')}
-        variant="secondary"
-        onPress={() => {
-          router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
-        }}
-      />
-      <Button
-        label={t('legal.privacy')}
-        variant="secondary"
-        onPress={() => {
-          router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-        }}
-      />
-      <ExportDataButton />
-      <Button
-        label={t('settings.delete')}
-        variant="secondary"
-        onPress={() => {
-          router.push('/settings/delete-account');
-        }}
-      />
+      <View style={styles.menu}>
+        <NavRow
+          label={t('tour.replay')}
+          onPress={() => {
+            // Back to the Home first, so the tour starts over there
+            router.dismissTo('/');
+            useTourStore.getState().replay();
+          }}
+        />
+        <NavRow
+          label={t('settings.categories')}
+          onPress={() => {
+            router.push('/settings/categories');
+          }}
+        />
+        <NavRow
+          label={t('sessions.title')}
+          onPress={() => {
+            router.push('/settings/sessions');
+          }}
+        />
+        <NavRow
+          label={t('credits.title')}
+          onPress={() => {
+            router.push('/settings/credits');
+          }}
+        />
+        <NavRow
+          label={t('legal.terms')}
+          onPress={() => {
+            router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+          }}
+        />
+        <NavRow
+          label={t('legal.privacy')}
+          onPress={() => {
+            router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+          }}
+        />
+        <ExportDataButton />
+        <NavRow
+          label={t('settings.delete')}
+          onPress={() => {
+            router.push('/settings/delete-account');
+          }}
+        />
+      </View>
       <Text style={styles.about}>
         {t('settings.about', {
           name: 'Next Journey',
@@ -174,6 +171,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   group: { gap: space[8] },
+  menu: { gap: space[8] },
   label: { color: colors.text.secondary, fontSize: fontSize[13], fontWeight: '500' },
   hint: { color: colors.text.muted, fontSize: fontSize[12] },
   message: { color: colors.brand.primaryLight, fontSize: fontSize[13] },

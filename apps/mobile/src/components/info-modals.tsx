@@ -1,5 +1,4 @@
 import { DEFAULT_GAME_CONFIG } from '@nextjourney/contracts';
-import { IconTrophy } from '@tabler/icons-react-native';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
@@ -61,6 +60,7 @@ export function CoinsInfoModal({ visible, coins, onClose }: CoinsProps) {
           {t('info.coins.lose', {
             first: config.undoCoinPenalty[0],
             second: config.undoCoinPenalty[1],
+            last: config.undoCoinPenalty.at(-1),
           })}
         </Line>
       </Section>
@@ -97,7 +97,7 @@ export function LevelInfoModal({
     <CelebrationModal
       visible={visible}
       tone={colors.brand.primary}
-      art={<IconTrophy size={64} color={colors.brand.primary} strokeWidth={1.75} />}
+      art={<PixelArt name="trophy" size={84} />}
       headline={t('info.level.headline', { level })}
       title={t('info.level.title')}
       primaryLabel={t('info.close')}

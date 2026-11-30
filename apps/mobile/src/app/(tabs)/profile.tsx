@@ -1,8 +1,7 @@
-import { IconChevronRight } from '@tabler/icons-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { logout } from '@/api/endpoints';
 import { useMe } from '@/api/queries';
@@ -11,29 +10,15 @@ import { Button } from '@/components/button';
 import { TabScreen } from '@/components/tab-screen';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useAction } from '@/features/feedback/use-action';
-import { colors, fontSize, radius, size, space } from '@/theme';
-
-function LinkRow({ label, href }: { label: string; href: Href }) {
-  const router = useRouter();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        router.push(href);
-      }}
-      style={styles.link}
-    >
-      <Text style={styles.linkText}>{label}</Text>
-      <IconChevronRight size={18} color={colors.text.secondary} strokeWidth={1.75} />
-    </Pressable>
-  );
-}
+import { useTourTarget } from '@/features/tour/tour-targets';
+import { colors, fontSize, space } from '@/theme';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
+  const linksTarget = useTourTarget('profile-links');
 
   const { run, loading: signingOut } = useAction({
     name: 'auth.logout',
@@ -50,6 +35,16 @@ export default function ProfileScreen() {
       useFeedbackStore.getState().clear();
       await clear();
     });
+
+  const menuButton = (label: string, href: Href) => (
+    <Button
+      label={label}
+      variant="secondary"
+      onPress={() => {
+        router.push(href);
+      }}
+    />
+  );
 
   return (
     <TabScreen title={t('tabs.profile')} debug={false}>
@@ -69,11 +64,13 @@ export default function ProfileScreen() {
           ) : null}
         </View>
 
-        <LinkRow label={t('profile.achievements')} href="/achievements" />
-        <LinkRow label={t('profile.history')} href="/history" />
-        <LinkRow label={t('profile.myStory')} href="/story/timeline" />
-        <LinkRow label={t('profile.customize')} href="/settings/character" />
-        <LinkRow label={t('profile.settings')} href="/settings" />
+        <View ref={linksTarget} collapsable={false} style={styles.links}>
+          {menuButton(t('profile.achievements'), '/achievements')}
+          {menuButton(t('profile.history'), '/history')}
+          {menuButton(t('profile.myStory'), '/story/timeline')}
+        </View>
+        {menuButton(t('profile.customize'), '/settings/character')}
+        {menuButton(t('profile.settings'), '/settings')}
         <Button
           label={t('auth.logout')}
           variant="danger"
@@ -87,20 +84,9 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: space[8], paddingBottom: space[40] },
+  links: { gap: space[8] },
   card: { gap: space[4], paddingVertical: space[16] },
   name: { color: colors.text.primary, fontSize: fontSize[20], fontWeight: '600' },
   title: { color: colors.brand.primaryLight, fontSize: fontSize[13] },
   stats: { color: colors.text.secondary, fontSize: fontSize[13] },
-  link: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: size.touchTarget + 4,
-    backgroundColor: colors.bg.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    paddingHorizontal: space[16],
-  },
-  linkText: { color: colors.text.primary, fontSize: fontSize[15] },
 });

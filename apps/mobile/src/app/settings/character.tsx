@@ -60,6 +60,8 @@ export default function EditCharacterScreen() {
             putCharacter(character)
               .then(async () => {
                 await queryClient.invalidateQueries({ queryKey: queryKeys.me });
+                // the class picks passages of the chapters already read
+                void queryClient.invalidateQueries({ queryKey: queryKeys.timeline });
                 void showNextPending(queryClient);
                 toast.success(t('character.saved'));
                 router.back();

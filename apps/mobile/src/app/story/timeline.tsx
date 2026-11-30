@@ -1,6 +1,6 @@
-import { IconCheck, IconLock } from '@tabler/icons-react-native';
+import { IconCheck, IconChevronRight, IconLock } from '@tabler/icons-react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,13 +28,15 @@ export default function TimelineScreen() {
   const stories = useStories();
   const activeSlug = me?.story?.slug ?? null;
   const [picked, setPicked] = useState<string | null>(null);
-  // Chapter being read: takes the place of the list until the person goes back
-  const [reading, setReading] = useState<number | null>(null);
+  // Chapter being read: takes the place of the screen content until the person goes back. The
+  // chapter completion modal opens this screen straight on it.
+  const params = useLocalSearchParams<{ chapter?: string }>();
+  const [reading, setReading] = useState<number | null>(() => Number(params.chapter) || null);
   const slug = picked ?? activeSlug ?? stories.data?.[0]?.slug ?? null;
   const timeline = useStoryTimeline(slug);
   const selected = stories.data?.find((story) => story.slug === slug);
   const chapters = timeline.data?.chapters ?? [];
-  const openChapter = chapters.find((chapter) => chapter.number === reading);
+  const openChapter = chapters.find((chapter) => chapter.number === reading && chapter.text);
   const nextChapter = chapters.find((chapter) => chapter.number === (reading ?? 0) + 1);
 
   const { run, loading } = useAction({
@@ -54,85 +56,20 @@ export default function TimelineScreen() {
     <TabScreen
       title={t('profile.myStory')}
       onBack={() => {
-        router.back();
+        if (openChapter) setReading(null);
+        else router.back();
       }}
       debug={false}
     >
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.heading} accessibilityRole="header">
-          {t('timeline.pickStory')}
-        </Text>
-
-        {stories.isPending ? (
-          <SkeletonList rows={2} />
-        ) : stories.isError ? (
-          <ErrorState
-            message={t('items.load')}
-            retryLabel={t('items.retry')}
-            onRetry={() => {
-              void stories.refetch();
-            }}
-          />
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.cards}
-            showsVerticalScrollIndicator={false}
-          >
-            {stories.data.map((story) => {
-              const isSelected = story.slug === slug;
-              return (
-                <Pressable
-                  key={story.slug}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${t('timeline.storyTab', { name: story.name })}. ${t('timeline.chaptersDone', { done: story.chaptersCompleted, total: story.chapterCount })}${story.isActive ? `. ${t('timeline.activeBadge')}` : ''}`}
-                  onPress={() => {
-                    setPicked(story.slug);
-                    setReading(null);
-                  }}
-                  style={[
-                    styles.storyCard,
-                    { borderColor: isSelected ? story.themeColor : colors.border.subtle },
-                    isSelected && styles.storyCardSelected,
-                  ]}
-                >
-                  <Text style={[styles.storyName, { color: story.themeColor }]} numberOfLines={1}>
-                    {story.name}
-                  </Text>
-                  <Text style={styles.storyMeta}>
-                    {t('timeline.chaptersDone', {
-                      done: story.chaptersCompleted,
-                      total: story.chapterCount,
-                    })}
-                  </Text>
-                  {story.isActive ? (
-                    <Text style={styles.badge}>{t('timeline.activeBadge')}</Text>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {selected ? (
-          <View style={styles.summary}>
-            <Text style={styles.description}>
-              {t(`story.about.${selected.slug}`, { defaultValue: selected.description })}
-            </Text>
-            {!selected.isActive ? (
-              <Button
-                label={t('timeline.playStory')}
-                loading={loading}
-                onPress={() => void play()}
-              />
-            ) : null}
-          </View>
-        ) : null}
-
+      {/* A new key per chapter: each one opens at its first line */}
+      <ScrollView
+        key={openChapter?.number ?? 'list'}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {openChapter?.text ? (
           <ChapterReader
+            storyName={selected?.name ?? ''}
             number={openChapter.number}
             title={openChapter.title}
             text={openChapter.text}
@@ -147,85 +84,177 @@ export default function TimelineScreen() {
             }}
           />
         ) : (
-          <Text style={styles.heading} accessibilityRole="header">
-            {t('timeline.chapters')}
-          </Text>
-        )}
-        {openChapter?.text ? null : timeline.isPending ? (
-          <SkeletonList />
-        ) : timeline.isError ? (
-          <ErrorState
-            message={t('items.load')}
-            retryLabel={t('items.retry')}
-            onRetry={() => {
-              void timeline.refetch();
-            }}
-          />
-        ) : (
-          timeline.data.chapters.map((chapter) => {
-            const percent =
-              chapter.expInLevel !== null && chapter.expForNextLevel
-                ? Math.round(Math.min(1, chapter.expInLevel / chapter.expForNextLevel) * 100)
-                : null;
-            const readable = chapter.state === 'completed' && chapter.text !== null;
-            return (
-              <Pressable
-                key={chapter.number}
-                disabled={!readable}
-                accessibilityRole={readable ? 'button' : undefined}
-                onPress={() => {
-                  setReading(chapter.number);
+          <>
+            <Text style={styles.heading} accessibilityRole="header">
+              {t('timeline.pickStory')}
+            </Text>
+
+            {stories.isPending ? (
+              <SkeletonList rows={2} />
+            ) : stories.isError ? (
+              <ErrorState
+                message={t('items.load')}
+                retryLabel={t('items.retry')}
+                onRetry={() => {
+                  void stories.refetch();
                 }}
-                style={[
-                  styles.chapter,
-                  chapter.state === 'current' && styles.current,
-                  chapter.state === 'locked' && styles.locked,
-                ]}
-                accessibilityLabel={
-                  readable
-                    ? t('timeline.readChapter', { number: chapter.number, title: chapter.title })
-                    : `${t('timeline.chapter', { number: chapter.number })}: ${chapter.title}. ${t(`timeline.state.${chapter.state}`)}`
-                }
+              />
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.cards}
+                showsVerticalScrollIndicator={false}
               >
-                <View style={styles.titleRow}>
-                  <View
-                    style={[styles.badgeIcon, chapter.state === 'completed' && styles.badgeDone]}
+                {stories.data.map((story) => {
+                  const isSelected = story.slug === slug;
+                  return (
+                    <Pressable
+                      key={story.slug}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected }}
+                      accessibilityLabel={`${t('timeline.storyTab', { name: story.name })}. ${t('timeline.chaptersDone', { done: story.chaptersCompleted, total: story.chapterCount })}${story.isActive ? `. ${t('timeline.activeBadge')}` : ''}`}
+                      onPress={() => {
+                        setPicked(story.slug);
+                        setReading(null);
+                      }}
+                      style={[
+                        styles.storyCard,
+                        { borderColor: isSelected ? story.themeColor : colors.border.subtle },
+                        isSelected && styles.storyCardSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[styles.storyName, { color: story.themeColor }]}
+                        numberOfLines={1}
+                      >
+                        {story.name}
+                      </Text>
+                      <Text style={styles.storyMeta}>
+                        {t('timeline.chaptersDone', {
+                          done: story.chaptersCompleted,
+                          total: story.chapterCount,
+                        })}
+                      </Text>
+                      {story.isActive ? (
+                        <Text style={styles.badge}>{t('timeline.activeBadge')}</Text>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {selected ? (
+              <View style={styles.summary}>
+                <Text style={styles.description}>
+                  {t(`story.about.${selected.slug}`, { defaultValue: selected.description })}
+                </Text>
+                {!selected.isActive ? (
+                  <Button
+                    label={t('timeline.playStory')}
+                    loading={loading}
+                    onPress={() => void play()}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+
+            <Text style={styles.heading} accessibilityRole="header">
+              {t('timeline.chapters')}
+            </Text>
+            {timeline.isPending ? (
+              <SkeletonList />
+            ) : timeline.isError ? (
+              <ErrorState
+                message={t('items.load')}
+                retryLabel={t('items.retry')}
+                onRetry={() => {
+                  void timeline.refetch();
+                }}
+              />
+            ) : (
+              timeline.data.chapters.map((chapter) => {
+                const percent =
+                  chapter.expInLevel !== null && chapter.expForNextLevel
+                    ? Math.round(Math.min(1, chapter.expInLevel / chapter.expForNextLevel) * 100)
+                    : null;
+                const readable = chapter.state === 'completed' && chapter.text !== null;
+                return (
+                  <Pressable
+                    key={chapter.number}
+                    disabled={!readable}
+                    accessibilityRole={readable ? 'button' : undefined}
+                    onPress={() => {
+                      setReading(chapter.number);
+                    }}
+                    style={[
+                      styles.chapter,
+                      chapter.state === 'current' && styles.current,
+                      chapter.state === 'locked' && styles.locked,
+                    ]}
+                    accessibilityLabel={
+                      readable
+                        ? t('timeline.readChapter', {
+                            number: chapter.number,
+                            title: chapter.title,
+                          })
+                        : `${t('timeline.chapter', { number: chapter.number })}: ${chapter.title}. ${t(`timeline.state.${chapter.state}`)}`
+                    }
                   >
-                    {chapter.state === 'completed' ? (
-                      <IconCheck size={16} color={colors.text.onPrimary} strokeWidth={2.5} />
-                    ) : chapter.state === 'locked' ? (
-                      <IconLock size={15} color={colors.text.muted} strokeWidth={1.75} />
-                    ) : (
-                      <Text style={styles.badgeNumber}>{chapter.number}</Text>
-                    )}
-                  </View>
-                  <View style={styles.titleBox}>
-                    <Text style={styles.chapterNumber}>
-                      {t('timeline.chapter', { number: chapter.number })}
-                    </Text>
-                    <Text style={styles.chapterTitle}>{chapter.title}</Text>
-                  </View>
-                </View>
-                {percent !== null && chapter.expInLevel !== null && chapter.expForNextLevel ? (
-                  <View style={styles.progress}>
-                    <View style={styles.bar}>
-                      <View style={[styles.fill, { width: `${percent}%` }]} />
+                    <View style={styles.titleRow}>
+                      <View
+                        style={[
+                          styles.badgeIcon,
+                          chapter.state === 'completed' && styles.badgeDone,
+                        ]}
+                      >
+                        {chapter.state === 'completed' ? (
+                          <IconCheck size={16} color={colors.text.onPrimary} strokeWidth={2.5} />
+                        ) : chapter.state === 'locked' ? (
+                          <IconLock size={15} color={colors.text.muted} strokeWidth={1.75} />
+                        ) : (
+                          <Text style={styles.badgeNumber}>{chapter.number}</Text>
+                        )}
+                      </View>
+                      <View style={styles.titleBox}>
+                        <Text style={styles.chapterNumber}>
+                          {t('timeline.chapter', { number: chapter.number })}
+                        </Text>
+                        <Text style={styles.chapterTitle}>{chapter.title}</Text>
+                      </View>
+                      {readable ? (
+                        <View style={styles.read}>
+                          <Text style={styles.readText}>{t('timeline.read')}</Text>
+                          <IconChevronRight
+                            size={16}
+                            color={colors.brand.primaryLight}
+                            strokeWidth={2.5}
+                          />
+                        </View>
+                      ) : null}
                     </View>
-                    <Text style={styles.condition}>
-                      {t('timeline.progress', {
-                        exp: chapter.expInLevel,
-                        next: chapter.expForNextLevel,
-                      })}
-                    </Text>
-                  </View>
-                ) : null}
-                {readable ? <Text style={styles.readLink}>{t('timeline.read')}</Text> : null}
-                {chapter.state === 'locked' ? (
-                  <Text style={styles.hint}>{t('timeline.lockedHint')}</Text>
-                ) : null}
-              </Pressable>
-            );
-          })
+                    {percent !== null && chapter.expInLevel !== null && chapter.expForNextLevel ? (
+                      <View style={styles.progress}>
+                        <View style={styles.bar}>
+                          <View style={[styles.fill, { width: `${percent}%` }]} />
+                        </View>
+                        <Text style={styles.condition}>
+                          {t('timeline.progress', {
+                            exp: chapter.expInLevel,
+                            next: chapter.expForNextLevel,
+                          })}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {chapter.state === 'locked' ? (
+                      <Text style={styles.hint}>{t('timeline.lockedHint')}</Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })
+            )}
+          </>
         )}
       </ScrollView>
     </TabScreen>
@@ -283,6 +312,17 @@ const styles = StyleSheet.create({
   },
   fill: { height: '100%', backgroundColor: colors.brand.primary, borderRadius: radius.pill },
   condition: { color: colors.brand.primaryLight, fontSize: fontSize[12] },
-  readLink: { color: colors.brand.primaryLight, fontSize: fontSize[13], fontWeight: '600' },
+  read: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.brand.primary,
+    paddingVertical: space[4],
+    paddingLeft: space[12],
+    paddingRight: space[8],
+  },
+  readText: { color: colors.brand.primaryLight, fontSize: fontSize[13], fontWeight: '700' },
   hint: { color: colors.text.muted, fontSize: fontSize[12] },
 });
