@@ -32,7 +32,7 @@ Localização, contatos, fotos, identificador de publicidade, rastreamento entre
 
 `DELETE /v1/me` (Configurações › Excluir conta): pede o código recebido por e-mail (ou um novo login com Google/Apple). Nome, e-mail e identidades sociais são
 apagados na hora, as sessões são encerradas e o restante é removido de vez em até 30 dias.
-A página web pública de pedido de exclusão (exigida pelas lojas) depende da hospedagem.
+A página web pública de pedido de exclusão (a URL que as lojas pedem) é `GET /delete-account`, servida pela API: explica o caminho pelo app e, para quem está sem ele, o pedido por e-mail ao `LEGAL_CONTACT_EMAIL`. Pedido que chega por e-mail é atendido manualmente: confirmar que veio do e-mail da conta antes de excluir. Se um prazo ou um dado apagado mudar, a página muda junto (`apps/api/src/modules/legal/legal-page.ts`).
 
 ## Prazos de retenção
 

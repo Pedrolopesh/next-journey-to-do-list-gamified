@@ -42,15 +42,22 @@ Tick each item and note the date, version and device in the PR or the release is
 - [ ] City: an avenue with cars in both directions (3 models, varied colors), lampposts and a bus stop; the building background passes slowly over the river. Zombie: a military base with a fence and idle zombies in the background, a helicopter. Castle: a royal carpet along the whole path, no throne, knights of 3 types and swords on the wall. Forest: a house and a lake pass slowly, trees at different depths. Hell: lava and a volcano in the background, no throne.
 - [ ] Home > "Ambiente" shows "Cenário da história principal" below the HQ scene, without the cabin, with "Cidade" in place of "Topo do prédio" and "Floresta" in place of "Paraíso".
 - [ ] Changing the story scene changes the three tabs; the time (automatic or fixed) applies on the journey.
-- [ ] The character position follows the level EXP: each check brings it closer to the portal in up to 6 stops, with a run and the scenery speeding up.
-- [ ] On leveling up it reaches the portal on the right side, and everything stops. The scene only changes (fade) on the next check, and the character restarts on the new level. Closing and opening the app keeps the portal waiting.
+- [ ] The character position follows the chapter's EXP: each check brings it closer to the end in up to 6 stops, with a run and the scenery speeding up. It never jumps forward without running.
+- [ ] On completing a chapter the character dashes to the right side, the arch (one look per story) comes out of the ground and opens, the character walks in, a flash covers the screen, the new chapter starts and only then the modals open. Closing the app before that keeps the crossing for the next time.
+- [ ] Checking several items quickly: every check counts, each level-up and achievement shows up once and the portal is crossed once.
+- [ ] Without network, checking several items quickly keeps all of them checked, and all of them are sent when the connection returns.
 - [ ] In the list, the difficulty shows as an icon on the right (leaf, bolt, skull) and the check unchecks on tap; there is no "Desfazer" (undo) button.
 - [ ] On the first open with no items, 20 dailies, 5 tasks and 5 habits appear as examples and a toast announces it.
-- [ ] Below the banner of Diários, Tarefas and Hábitos there is the progress bar: chapter, level EXP, level and coins; the check toast shows EXP and coins.
+- [ ] Below the banner of Diários, Tarefas and Hábitos there is the progress bar: chapter, chapter EXP, level and coins; the check toast shows EXP and coins.
 - [ ] Home: "QG" above the banner, a discreet description below, buttons "Mudar personagem", "Mudar história principal" and "Mudar cenário do QG" above the numbers.
 - [ ] Perfil: "Sair" in red; "Personalizar personagem" opens the full-width banner with the form below; "Sortear aparência" is solid purple.
-- [ ] "Minha história": journey banner on top, choice of the 6 stories, "Jogar esta história" switches with loading and a toast; completed chapters show the text, the current one shows the bar, the others show a padlock. Viewing another story does not switch the active one.
-- [ ] Leveling up completes a chapter of the active story; the check that levels up does not uncheck (chapter-completed message).
+- [ ] Modals (level up, chapter, level and coins info, achievements) and the guided tour show pixel art, never a line icon, in their art.
+- [ ] Editing the character (settings and the onboarding steps): the banner is the HQ of the chosen story (the cabin before one is chosen) with the camera close to the character; the reminders step shows the whole HQ.
+- [ ] Checking a daily, a to-do or a habit: the screen stays still (no refresh spinner), the row shows the check, slides out and the rows below come up; the done daily or habit goes to the end, the to-do leaves, the categories keep their order.
+- [ ] "Minha história": journey banner on top, choice of the 6 stories, "Jogar esta história" switches with loading and a toast; completed chapters show "Ler" on the right and open the reading view (story name, title, paragraphs, next chapter), starting at the first line; the back button closes the reading before leaving the screen; the current one shows the bar, the others show a padlock. "Praia" chapter 5 ends with "Continua...". Viewing another story does not switch the active one.
+- [ ] Castle: each chapter has one passage that follows the character class (mage, knight, necromancer, slime; the other classes read the knight one); changing the class in the settings changes it.
+- [ ] The chapter completion modal shows the title; "Ler agora" opens that chapter in the reading view and "Continuar" closes the modal.
+- [ ] Filling the bar completes a chapter of the active story; each story keeps its own chapter and bar.
 - [ ] The difficulty shows as bars (1 = easy, 2 = medium, 3 = hard), never as text.
 
 ## 4b. Home HQ (scene and character)
