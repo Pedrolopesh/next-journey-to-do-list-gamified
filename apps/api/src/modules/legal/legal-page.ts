@@ -1,5 +1,7 @@
 import type { LegalDocument } from '@nextjourney/contracts';
 
+import { CONTROLLER } from './legal-documents.js';
+
 const ESCAPES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -39,8 +41,59 @@ export function renderSupportPage(contactEmail: string | undefined): string {
     contact,
     '</section>',
     '<section><h2>Sua conta e seus dados</h2>',
-    '<p>Você pode excluir a sua conta e os seus dados a qualquer momento pelo próprio app. Os detalhes estão na <a href="/legal/privacy">Política de Privacidade</a> e nos <a href="/legal/terms">Termos de Uso</a>.</p>',
+    '<p>Você pode excluir a sua conta e os seus dados a qualquer momento: veja <a href="/delete-account">como excluir a conta</a>. Os detalhes estão na <a href="/legal/privacy">Política de Privacidade</a> e nos <a href="/legal/terms">Termos de Uso</a>.</p>',
     '</section>',
+    '</body>',
+    '</html>',
+  ].join('');
+}
+
+/**
+ * The public account deletion page (the URL Google Play asks for): how to ask for it, in the app or
+ * without it, what is removed and when. It has to match what `AccountService` does.
+ */
+export function renderAccountDeletionPage(options: {
+  contactEmail: string | undefined;
+  /** Days between the request and the permanent removal. */
+  purgeDays: number;
+}): string {
+  const { contactEmail, purgeDays } = options;
+  const email = contactEmail ? escapeHtml(contactEmail) : '';
+  const withoutApp = contactEmail
+    ? `<p>Se você não tem mais o aplicativo ou não consegue entrar, envie um e-mail para <a href="mailto:${email}?subject=Excluir%20minha%20conta">${email}</a> com o assunto “Excluir minha conta”. Escreva a partir do e-mail da sua conta: é assim que confirmamos que ela é sua.</p><p>Respondemos no mesmo e-mail, e a exclusão segue os prazos abaixo.</p>`
+    : '<p>Em breve este canal terá um e-mail de contato.</p>';
+  return [
+    '<!doctype html>',
+    '<html lang="pt-BR">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<title>Excluir a conta · Next Journey</title>',
+    PAGE_STYLE,
+    '</head>',
+    '<body>',
+    '<h1>Excluir a conta do Next Journey</h1>',
+    `<p>Como pedir a exclusão da sua conta no Next Journey, aplicativo da ${escapeHtml(CONTROLLER)}, e dos dados ligados a ela.</p>`,
+    '<section><h2>Pelo aplicativo</h2>',
+    '<ol>',
+    '<li>Abra o Next Journey e entre na sua conta.</li>',
+    '<li>Toque em <strong>Perfil</strong> e depois em <strong>Configurações</strong>.</li>',
+    '<li>Toque em <strong>Excluir conta</strong>.</li>',
+    '<li>Confirme que a conta é sua: toque em <strong>Enviar código</strong>, digite o código de 6 dígitos recebido por e-mail e toque em <strong>Excluir minha conta</strong>. Se preferir, confirme entrando de novo com o Google ou a Apple.</li>',
+    '</ol></section>',
+    '<section><h2>Sem o aplicativo</h2>',
+    withoutApp,
+    '</section>',
+    '<section><h2>O que é apagado e quando</h2>',
+    '<ul>',
+    '<li><strong>Na hora:</strong> nome, e-mail, vínculo com o Google ou a Apple, respostas opcionais (meta, faixa etária, gênero e lembretes) e o nome e a classe do personagem. A conta é desconectada de todos os aparelhos.</li>',
+    `<li><strong>Em até ${purgeDays} dias:</strong> o restante da conta é apagado de vez: itens e notas, categorias, marcações, EXP, moedas, nível, conquistas, progresso nas histórias, aparência do personagem, aparelhos conectados e registro de aceite dos Termos.</li>`,
+    '<li><strong>Cópias de segurança do banco de dados:</strong> mantidas por 7 dias.</li>',
+    '<li><strong>O que pode ficar:</strong> registros técnicos, pelo tempo necessário para segurança e diagnóstico, e dados exigidos para defesa em processos ou cumprimento de dever legal.</li>',
+    '</ul>',
+    '<p>A exclusão não pode ser desfeita. Depois dela, o mesmo e-mail pode abrir uma conta nova, que começa do zero.</p>',
+    '</section>',
+    '<section><p>Mais detalhes na <a href="/legal/privacy">Política de Privacidade</a>.</p></section>',
     '</body>',
     '</html>',
   ].join('');
