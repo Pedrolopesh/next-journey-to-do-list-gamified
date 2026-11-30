@@ -76,7 +76,7 @@ describe('stories, character and profile', () => {
     expect(after.body.character).toMatchObject({ name: 'Aria', title: 'Heroína' });
     expect(after.body.story).toMatchObject({
       slug: 'castle',
-      chapterTitle: 'O portão do castelo',
+      chapterTitle: 'O baú que respira',
     });
   });
 
@@ -203,7 +203,7 @@ describe('stories, character and profile', () => {
     expect(res.body).toMatchObject({ leveledUp: true, level: 2, chapterCompleted: true });
     expect(res.body.completedChapter).toMatchObject({
       number: 1,
-      title: 'A chegada',
+      title: 'Cinco reais por um desejo',
       storyCompleted: false,
     });
     expect(res.body.completedChapter.text.length).toBeGreaterThan(10);
@@ -219,10 +219,52 @@ describe('stories, character and profile', () => {
     // text only on completed chapters; the current one shows progress (EXP of the level)
     expect(timeline.body.chapters[0].text).toBeTruthy();
     expect(timeline.body.chapters[1].text).toBeNull();
-    // the hook to the next chapter is revealed with the text, never before
-    expect(timeline.body.chapters[0].hook).toBeTruthy();
+    // this story has no closing hook, completed or not
+    expect(timeline.body.chapters[0].hook).toBeNull();
     expect(timeline.body.chapters[1].hook).toBeNull();
     expect(timeline.body.chapters[1]).toMatchObject({ expInLevel: 0, expForNextLevel: 400 });
+  });
+
+  it('gives each character class its own passage of a chapter', async () => {
+    const auth = await registerUser(ctx, undefined, { story: 'castle' });
+    const wear = (characterClass: string) =>
+      ctx
+        .http()
+        .put('/v1/me/character')
+        .set('authorization', bearer(auth))
+        .send({
+          name: 'Aria',
+          title: 'Aventureiro',
+          skin: 'light',
+          hair: 'short-brown',
+          outfit: 'tunic-purple',
+          characterClass,
+        })
+        .expect(200);
+    await wear('necromancer');
+    await levelUpNext(auth);
+    const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+    const res = await check(ctx, auth, item.id).expect(200);
+    const read = async (): Promise<string> => {
+      const timeline = await ctx
+        .http()
+        .get('/v1/me/story/timeline')
+        .set('authorization', bearer(auth))
+        .expect(200);
+      return timeline.body.chapters[0].text as string;
+    };
+
+    const bones = await read();
+    expect(res.body.completedChapter.text).toBe(bones);
+    expect(bones).toContain('são ossos');
+    expect(bones).not.toContain('Você é uma gota');
+    expect(bones).not.toContain('{class:');
+
+    // changing the class changes what is read; a class without a passage reads the knight one
+    await wear('slime');
+    expect(await read()).toContain('Você é uma gota');
+    await wear('druid');
+    expect(await read()).toContain('dentro de uma das armaduras');
   });
 
   it('shows the chapters of another story without switching the active one; a missing slug is 404', async () => {

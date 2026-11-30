@@ -16,6 +16,7 @@ import {
 import { GameConfigService } from '../progression/game-config.service.js';
 import { NO_STORY, statsColumns, toPlayerState } from '../progression/player-state.js';
 import { grantUnlocks } from '../progression/unlocks.js';
+import { textForClass } from '../stories/class-scene.js';
 import { StoriesService } from '../stories/stories.service.js';
 
 const notFound = (): AppError => new AppError(404, ERROR_CODES.NOT_FOUND, 'Item não encontrado');
@@ -124,7 +125,7 @@ export class ChecksService {
           completedChapter = {
             number: last.number,
             title: last.title,
-            text: last.text,
+            text: textForClass(last.text, await this.stories.characterClass(tx, userId)),
             storyCompleted: summary.storyCompleted,
           };
         }
