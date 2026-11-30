@@ -1,5 +1,6 @@
 import type { Catalog } from '../qg/compose';
 import { createQgEngine, loadImage, type QgEngine, type QgState } from '../qg/engine';
+import type { PortalStage } from '../qg/scenes/types';
 
 /** Catalog and scenery tiles: loaded once and reused across pages. */
 const assets = (async () => {
@@ -54,6 +55,7 @@ export const initialState = (): QgState => ({
 export async function createLabEngine(
   canvas: HTMLCanvasElement,
   state: QgState = initialState(),
+  portal?: PortalStage,
 ): Promise<LabEngine> {
   const { catalog, tiles } = await assets;
   let requests = 0;
@@ -66,6 +68,7 @@ export async function createLabEngine(
       return `/lab/assets/lpc/${path}${anim}.png`;
     },
     initial: state,
+    ...(portal ? { portal } : {}),
   });
   window.addEventListener('resize', engine.resize);
   engine.start();

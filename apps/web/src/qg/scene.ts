@@ -5,6 +5,8 @@ import type { CharacterLayers } from '@nextjourney/contracts';
 import { catalog, loadTiles, sheetSrc } from './assets';
 import { selectionFromLayers } from './character-map';
 import { createQgEngine, JOURNEY_STOPS, type QgEngine } from './engine';
+import { archTheme } from './portal/arch';
+import { createArchStage } from './portal/stage';
 import { SCENES } from './scenes';
 import type { TimeOfDay } from './scenes/types';
 
@@ -21,10 +23,22 @@ export type QgScene = {
   setJourney: (journey: boolean) => void;
   setTime: (time: TimeOfDay) => void;
   setCharacter: (layers: CharacterLayers) => void;
+  /** Camera close to the character, or the whole scenery. */
+  setCloseUp: (closeUp: boolean) => void;
   /** Chapter progress (0 to 1): on the journey it becomes the character's stop. */
   setProgress: (progress: number, options?: { animate?: boolean }) => void;
+  /**
+   * Position reported by the app: the character runs forward and only jumps when it goes back or the
+   * scenery changes. Ignored in the middle of a portal crossing.
+   */
+  syncProgress: (progress: number) => void;
   /** Check done: the character celebrates; on the journey, runs to the stop of the new progress. */
   celebrate: (progress: number) => void;
+  /**
+   * Chapter completed: the character dashes to the portal, walks in and starts the new chapter.
+   * `onDone` is called when the crossing is over; a repeated request in the middle of it is ignored.
+   */
+  crossPortal: (onDone: () => void) => void;
   pause: () => void;
   resume: () => void;
   fadeOut: () => void;
@@ -60,6 +74,10 @@ export function createQgScene(root: HTMLElement): QgScene {
   let visible = false;
   let paused = false;
   let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Set while the character is crossing the portal. */
+  let crossingDone: (() => void) | null = null;
+  /** Scenery the character was last positioned on. */
+  let placedScene: string | null = null;
 
   const pending = {
     sceneId: QG_DEFAULT_SCENE,
@@ -68,6 +86,7 @@ export function createQgScene(root: HTMLElement): QgScene {
     stop: 0,
     snap: true,
     layers: null as CharacterLayers | null,
+    closeUp: false,
   };
 
   const apply = (): void => {
@@ -75,14 +94,33 @@ export function createQgScene(root: HTMLElement): QgScene {
     engine.state.sceneId = isQgSceneId(pending.sceneId) ? pending.sceneId : QG_DEFAULT_SCENE;
     engine.state.time = pending.time;
     engine.state.journey = pending.journey;
-    // A repeated INIT (the app reloads the profile after each check) must not teleport
-    // the character or cut the run in progress
-    if (pending.snap && engine.state.stop !== pending.stop) engine.placeHero(pending.stop);
+    engine.state.closeUp = pending.closeUp;
+    if (pending.snap) engine.placeHero(pending.stop);
     else engine.state.stop = pending.stop;
     pending.snap = false;
     if (!pending.journey && engine.state.anim === 'walk') engine.state.anim = 'idle';
     if (pending.journey && engine.state.anim === 'idle') engine.state.anim = 'walk';
     if (pending.layers) engine.state.selection = selectionFromLayers(pending.layers);
+  };
+
+  /** Behind the flash: the character goes back to the start of the new chapter. */
+  const startNewChapter = (): void => {
+    if (engine) engine.state.rush = false;
+    pending.stop = 0;
+    pending.snap = true;
+    apply();
+  };
+
+  const endCrossing = (): void => {
+    const done = crossingDone;
+    crossingDone = null;
+    done?.();
+  };
+
+  /** The banner moved elsewhere: that journey is no longer drawn, so the crossing cannot finish. */
+  const dropCrossing = (): void => {
+    crossingDone = null;
+    if (engine) engine.state.rush = false;
   };
 
   const ensureEngine = (): void => {
@@ -108,8 +146,16 @@ export function createQgScene(root: HTMLElement): QgScene {
           },
           maxFps: 30,
           maxScale: 3,
+          portal: createArchStage({
+            theme: () => archTheme(engine?.state.sceneId ?? pending.sceneId),
+            crossing: () => crossingDone !== null,
+            onCrossed: startNewChapter,
+            onLanded: endCrossing,
+          }),
         });
         engine = created;
+        // A crossing may have been asked while the art was loading
+        created.state.rush = crossingDone !== null;
         apply();
         await created.ready();
         if (visible && !paused) created.start();
@@ -133,10 +179,12 @@ export function createQgScene(root: HTMLElement): QgScene {
       engine?.pause();
     },
     setScene(sceneId) {
+      if (sceneId !== pending.sceneId) dropCrossing();
       pending.sceneId = sceneId;
       apply();
     },
     setJourney(journey) {
+      if (!journey) dropCrossing();
       pending.journey = journey;
       apply();
     },
@@ -148,13 +196,43 @@ export function createQgScene(root: HTMLElement): QgScene {
       pending.layers = layers;
       apply();
     },
+    setCloseUp(closeUp) {
+      pending.closeUp = closeUp;
+      apply();
+    },
     setProgress(progress, options) {
       pending.stop = stopFor(progress);
       pending.snap = !(options?.animate ?? true);
+      placedScene = pending.sceneId;
+      apply();
+    },
+    syncProgress(progress) {
+      if (crossingDone) return;
+      const stop = stopFor(progress);
+      // The app repeats INIT every time the profile reloads: that must not teleport the character
+      const jump = placedScene !== pending.sceneId || stop < pending.stop;
+      // Before the engine exists the position is still to be placed
+      pending.snap = jump || pending.snap;
+      pending.stop = stop;
+      placedScene = pending.sceneId;
+      apply();
+    },
+    crossPortal(onDone) {
+      if (crossingDone) return;
+      crossingDone = onDone;
+      clearTimeout(celebrateTimer);
+      // `snap` stays as it is: a banner that has just opened places the character right at the portal
+      pending.stop = JOURNEY_STOPS;
+      if (engine) {
+        engine.state.rush = true;
+        engine.state.anim = 'walk';
+      }
       apply();
     },
     celebrate(progress) {
-      pending.stop = stopFor(progress);
+      if (crossingDone) return;
+      // The EXP of a chapter never goes down: an older answer arriving late does not pull the character back
+      pending.stop = Math.max(pending.stop, stopFor(progress));
       pending.snap = false;
       apply();
       if (!engine) return;

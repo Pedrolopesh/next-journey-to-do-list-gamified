@@ -13,7 +13,7 @@ import {
 import { extrasOf, followSpot, journeySpot, patrolSpot } from './extras';
 import { SCENES } from './scenes';
 import { applyTint, drawLights, vignette } from './scenes/lighting';
-import { SCENE_H, SCENE_W, type SceneEnv, type TimeOfDay } from './scenes/types';
+import { type PortalStage, SCENE_H, SCENE_W, type SceneEnv, type TimeOfDay } from './scenes/types';
 
 const FPS: Record<AnimationName, number> = { idle: 2, walk: 9, run: 12 };
 /** Scenery speed (logical px per second) when the character walks or runs on the journey. */
@@ -24,12 +24,30 @@ const JOURNEY_START_X = 64;
 const JOURNEY_END_X = 296;
 /** Character speed across the screen during a run (logical px per second). */
 const JOURNEY_RUN_SPEED = 18;
+/** Speed of the dash to the portal when a chapter ends: the crossing cannot take long. */
+const JOURNEY_RUSH_SPEED = 90;
 
 /** Character position on the screen at each journey stop. */
 export function journeyX(stop: number): number {
   const fraction = Math.min(1, Math.max(0, stop / JOURNEY_STOPS));
   return JOURNEY_START_X + (JOURNEY_END_X - JOURNEY_START_X) * fraction;
 }
+/** Zoom of the close-up: a whole number, so that every pixel of the art keeps the same size. */
+export const CLOSE_UP_ZOOM = 2;
+/** Height above the feet that the close-up puts at the center of the picture (middle of the body). */
+const CLOSE_UP_CENTER = 30;
+
+/** Part of the scenery the close-up shows: centered on the character, never past the edges. */
+export function closeUpView(heroX: number, feetY: number): { x: number; y: number } {
+  const width = SCENE_W / CLOSE_UP_ZOOM;
+  const height = SCENE_H / CLOSE_UP_ZOOM;
+  const inside = (value: number, max: number): number => Math.min(max, Math.max(0, value));
+  return {
+    x: inside(heroX - width / 2, SCENE_W - width),
+    y: inside(feetY - CLOSE_UP_CENTER - height / 2, SCENE_H - height),
+  };
+}
+
 /** Recolored sheets kept in memory; past this, the oldest ones leave the cache. */
 const MAX_CACHED_SHEETS = 64;
 
@@ -45,6 +63,10 @@ export type QgState = {
   stop: number;
   /** Scenery level (1 to `SceneDef.levels`). */
   level: number;
+  /** Journey: the character dashes to the stop (a chapter ended). */
+  rush?: boolean;
+  /** Camera close to the character (outside the journey). */
+  closeUp?: boolean;
 };
 
 export type QgEngineOptions = {
@@ -59,6 +81,8 @@ export type QgEngineOptions = {
   maxFps?: number;
   /** Largest integer scale factor of the internal resolution. */
   maxScale?: number;
+  /** Draws the end of the journey in place of the portal each scenery has. */
+  portal?: PortalStage;
 };
 
 export type QgEngine = {
@@ -178,7 +202,7 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
 
   const sync = (): Promise<void> => {
     const def = SCENES.find((scene) => scene.id === state.sceneId) ?? SCENES[0];
-    const anim = currentAnim();
+    const anim = state.journey && options.portal?.walking?.() ? 'walk' : currentAnim();
     const walks = state.journey && def?.journey !== undefined;
     // The extras (guards, wizards, nobles) come from the scene and level, which are already in the key: their look only
     // changes when the scene or level changes. Changing `extra.selection` without that would leave stale layers.
@@ -270,10 +294,16 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
       journey: walking,
       arrivedFor: arrived() ? clock - arrivedAt : null,
       level: state.level,
+      hidePortal: options.portal?.enabled() ?? false,
     };
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingEnabled = false; // sprites and tiles stay crisp
     ctx.clearRect(0, 0, SCENE_W, SCENE_H);
+    if (state.closeUp && !walking) {
+      const view = closeUpView(SCENE_W / 2, def.groundY);
+      const zoomed = scale * CLOSE_UP_ZOOM;
+      ctx.setTransform(zoomed, 0, 0, zoomed, -view.x * zoomed, -view.y * zoomed);
+    }
     (walking ? def.journey : def.back)?.(env);
     const list = extrasOf(def, state.level, walking);
     // Everything that has a ground position (level objects, extras and the character) is drawn in the order of
@@ -295,16 +325,35 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
     }
     const direction = state.journey ? 'right' : state.direction;
     const heroPosition = state.journey ? heroX : SCENE_W / 2;
+    const stage = walking ? options.portal : undefined;
+    if (stage) drawables.push(...stage.items(env, def.groundY));
     drawables.push({
       y: def.groundY,
-      draw: () => drawCharacter(hero, heroAnim, direction, heroPosition, def.groundY, clock),
+      draw: () => {
+        const pose = stage?.hero(env);
+        if (!pose) {
+          drawCharacter(hero, heroAnim, direction, heroPosition, def.groundY, clock);
+          return;
+        }
+        if (pose.alpha <= 0) return;
+        // Scales around the feet, so that the character seems to walk into the distance
+        ctx.save();
+        ctx.globalAlpha = pose.alpha;
+        ctx.translate(pose.x, def.groundY - pose.lift);
+        ctx.scale(pose.scale, pose.scale);
+        drawCharacter(hero, heroAnim, direction, 0, 0, clock);
+        ctx.restore();
+      },
     });
     drawables.sort((p, q) => p.y - q.y);
     for (const item of drawables) item.draw();
     if (!walking) def.front?.(env);
     applyTint(env, def.tint?.[state.time]);
     drawLights(env, [...(def.lights?.(env) ?? []), ...(def.levelLights?.(env) ?? [])]);
+    // the darkened edges belong to the picture, not to the scenery: they ignore the camera
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     vignette(env);
+    stage?.overlay?.(env, def.groundY);
   };
 
   // ---- Animation loop ----
@@ -330,7 +379,11 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
       const target = journeyX(state.stop);
       if (moving())
         heroX +=
-          Math.sign(target - heroX) * Math.min(Math.abs(target - heroX), JOURNEY_RUN_SPEED * dt);
+          Math.sign(target - heroX) *
+          Math.min(
+            Math.abs(target - heroX),
+            (state.rush ? JOURNEY_RUSH_SPEED : JOURNEY_RUN_SPEED) * dt,
+          );
       else heroX = target;
       scroll += JOURNEY_SPEED[currentAnim()] * dt;
       chase += ((JOURNEY_SPEED[currentAnim()] > 0 ? 1 : 0) - chase) * Math.min(1, dt * 2.5);

@@ -1,0 +1,32 @@
+/* "Histórias" pages */
+.story-reader {
+  max-width: 760px;
+}
+.story-part {
+  margin-bottom: 16px;
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.story-part h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+.story-number {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.story-text {
+  margin: 0 0 16px;
+  white-space: pre-line;
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.story-next {
+  font-weight: 700;
+  margin-bottom: 24px;
+}

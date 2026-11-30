@@ -30,7 +30,7 @@ function storyCard(chapter = 1, expInLevel = 145, expForNext = 350): HTMLElement
   card.innerHTML = `
     <div class="top">
       ${pixelSvg('scenery')}
-      <div><div class="name">Castelo</div><div class="chap">Capítulo ${chapter}: O portão do castelo</div></div>
+      <div><div class="name">Castelo</div><div class="chap">Capítulo ${chapter}: O baú que respira</div></div>
       <span class="lvl">Nível 5</span>
     </div>
     <div class="segs">${segments}</div>

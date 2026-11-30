@@ -19,8 +19,11 @@ type Options = {
     | 'setJourney'
     | 'setTime'
     | 'setCharacter'
+    | 'setCloseUp'
     | 'celebrate'
     | 'setProgress'
+    | 'syncProgress'
+    | 'crossPortal'
     | 'pause'
     | 'resume'
     | 'fadeOut'
@@ -35,6 +38,8 @@ type Options = {
 export function createBannerController({ scene, qg, root, send, bannerVersion }: Options) {
   let transitionTimers: ReturnType<typeof setTimeout>[] = [];
   let active: 'map' | 'qg' = 'map';
+  /** The HQ engine is drawing the journey (item tabs), where chapters end at a portal. */
+  let journey = false;
 
   const later = (fn: () => void, ms: number): void => {
     transitionTimers.push(setTimeout(fn, ms));
@@ -91,11 +96,14 @@ export function createBannerController({ scene, qg, root, send, bannerVersion }:
             active = 'qg';
             root.dataset.sceneKey = message.payload.sceneKey;
             root.dataset.timeOfDay = message.payload.timeOfDay;
-            qg.setJourney(message.payload.scene === 'journey');
+            journey = message.payload.scene === 'journey';
+            qg.setJourney(journey);
             qg.setScene(message.payload.sceneKey);
-            qg.setProgress(message.payload.progress, { animate: false });
+            if (journey) qg.syncProgress(message.payload.progress);
+            else qg.setProgress(message.payload.progress, { animate: false });
             qg.setTime(message.payload.timeOfDay);
             qg.setCharacter(message.payload.character);
+            qg.setCloseUp(!journey && (message.payload.closeUp ?? false));
             qg.show();
             root.dataset.ready = '1';
             return;
@@ -115,7 +123,12 @@ export function createBannerController({ scene, qg, root, send, bannerVersion }:
           return;
         case 'CHAPTER_COMPLETED':
           if (active === 'qg') {
-            qgChapterTransition();
+            // On the journey the scene plays the whole crossing, portal and flash included
+            if (journey)
+              qg?.crossPortal(() => {
+                send({ v: BANNER_PROTOCOL_VERSION, type: 'CHAPTER_TRANSITION_DONE' });
+              });
+            else qgChapterTransition();
             return;
           }
           root.dataset.sceneKey = message.payload.nextSceneKey;

@@ -25,6 +25,31 @@ export type SceneEnv = {
   arrivedFor: number | null;
   /** Scenery level (1 to `SceneDef.levels`): the same place with more life at each level. */
   level: number;
+  /** Another portal is drawn over the scene: the scenery leaves its own out. */
+  hidePortal?: boolean;
+};
+
+/** How the character looks while going through a portal. */
+export type HeroPose = {
+  x: number;
+  /** Pixels above the foot line. */
+  lift: number;
+  scale: number;
+  alpha: number;
+};
+
+/** A portal drawn by whoever uses the engine, instead of the scenery's. */
+export type PortalStage = {
+  /** `false` keeps the scenery's own portal. */
+  enabled: () => boolean;
+  /** Called on every frame with the scene; the drawables are ordered with the characters by foot height. */
+  items: (env: SceneEnv, groundY: number) => { y: number; draw: () => void }[];
+  /** `null` keeps the character where the journey put them. */
+  hero: (env: SceneEnv) => HeroPose | null;
+  /** `true` keeps the walking sprite after the end of the path (the scenery stays still). */
+  walking?: () => boolean;
+  /** Drawn over everything (e.g. a flash of light). */
+  overlay?: (env: SceneEnv, groundY: number) => void;
 };
 
 export type Light = {
