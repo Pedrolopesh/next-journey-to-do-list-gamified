@@ -278,7 +278,9 @@ model Chapter {
   number   Int
   title    String
   text     String
-  sceneKey String @map("scene_key")
+  /// Closing line that leads to the next chapter; shown with the text, only once it is completed
+  hook     String?
+  sceneKey String  @map("scene_key")
 
   story       Story               @relation(fields: [storyId], references: [id], onDelete: Cascade)
   completions ChapterCompletion[]
@@ -293,6 +295,8 @@ model StoryProgress {
   storyId         String   @map("story_id") @db.Uuid
   chapter         Int      @default(1)
   checksInChapter Int      @default(0) @map("checks_in_chapter")
+  /// EXP earned inside the current chapter of this story; each story keeps its own bar
+  expInChapter    Int      @default(0) @map("exp_in_chapter")
   completed       Boolean  @default(false)
   isActive        Boolean  @default(false) @map("is_active")
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
@@ -353,7 +357,11 @@ model UserAchievement {
 model UserCosmetic {
   userId      String   @map("user_id") @db.Uuid
   cosmeticKey String   @map("cosmetic_key")
-  /// Slug of the achievement that was unlocked
+  /// What the item is: outfit, accessory, patch, modifier or story
+  kind        String   @default("outfit")
+  /// How it was obtained: achievement, story_completed or purchase
+  sourceType  String   @default("achievement") @map("source_type")
+  /// What gave it: achievement slug, story slug or purchase id
   source      String
   unlockedAt  DateTime @default(now()) @map("unlocked_at") @db.Timestamptz
 

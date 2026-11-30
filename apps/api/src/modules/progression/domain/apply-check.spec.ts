@@ -14,7 +14,7 @@ const initial: PlayerState = {
   expTotal: 0,
   coins: 0,
   totalChecks: 0,
-  story: { chapter: 1, completed: false },
+  story: { chapter: 1, completed: false, expInChapter: 0 },
 };
 
 const input = (difficulty: Difficulty, type: CheckInput['type'] = 'daily'): CheckInput => ({
@@ -97,55 +97,89 @@ describe('applyCheck: EXP, coins and level', () => {
   });
 });
 
-describe('applyCheck: chapters and story (each level gained finishes a chapter)', () => {
-  it('a check without a level-up finishes no chapter and shows EXP as progress', () => {
+describe('applyCheck: chapters and story (each story keeps its own EXP bar)', () => {
+  it('a check that does not fill the bar finishes no chapter and shows the EXP of the chapter', () => {
     const { state, summary } = applyCheck(initial, input('easy'), config);
-    expect(state.story).toEqual({ chapter: 1, completed: false });
+    expect(state.story).toEqual({ chapter: 1, completed: false, expInChapter: 5 });
     expect(summary.chapterProgress).toEqual({ chapter: 1, expInLevel: 5, expToNext: 200 });
     expect(summary.chapterCompleted).toBe(false);
     expect(summary.completedChapters).toEqual([]);
   });
 
-  it('a level-up finishes the current chapter and opens the next', () => {
-    const quase: PlayerState = { ...initial, expInLevel: 195, expTotal: 195 };
+  it('a full bar finishes the current chapter and opens the next', () => {
+    const quase: PlayerState = {
+      ...initial,
+      expInLevel: 195,
+      expTotal: 195,
+      story: { chapter: 1, completed: false, expInChapter: 195 },
+    };
     const { state, summary, record } = applyCheck(quase, input('easy'), config);
     expect(summary.chapterCompleted).toBe(true);
     expect(summary.completedChapters).toEqual([1]);
     expect(record.closedChapter).toBe(true);
     expect(state.level).toBe(2);
-    expect(state.story).toEqual({ chapter: 2, completed: false });
+    expect(state.story).toEqual({ chapter: 2, completed: false, expInChapter: 0 });
     expect(summary.chapterProgress).toEqual({ chapter: 2, expInLevel: 0, expToNext: 400 });
   });
 
-  it('several levels in one check finish several chapters, one per level', () => {
-    const generosa = { ...config, expByDifficulty: { easy: 5, medium: 10, hard: 1200 } };
-    const { state, summary } = applyCheck(initial, input('hard'), generosa);
-    expect(summary.levelsGained).toBe(3);
-    expect(summary.completedChapters).toEqual([1, 2, 3]);
-    expect(state.story).toEqual({ chapter: 4, completed: false });
+  it('a new story starts from zero even when the general level is high', () => {
+    const veteran: PlayerState = {
+      ...initial,
+      level: 4,
+      expInLevel: 300,
+      expTotal: 1500,
+      story: { chapter: 1, completed: false, expInChapter: 0 },
+    };
+    const { state, summary } = applyCheck(veteran, input('easy'), config);
+    expect(summary.completedChapters).toEqual([]);
+    expect(state.story).toEqual({ chapter: 1, completed: false, expInChapter: 5 });
+    expect(state.level).toBe(4);
   });
 
-  it('the 5th chapter finishes the story; later levels carry on without a chapter', () => {
+  it('the EXP of the story and the general level are counted apart', () => {
+    const mixed: PlayerState = {
+      ...initial,
+      level: 3,
+      expInLevel: 100,
+      expTotal: 700,
+      story: { chapter: 1, completed: false, expInChapter: 190 },
+    };
+    const { state, summary } = applyCheck(mixed, input('medium'), config);
+    expect(summary.completedChapters).toEqual([1]);
+    expect(state.story).toEqual({ chapter: 2, completed: false, expInChapter: 0 });
+    expect(state.level).toBe(3);
+    expect(state.expInLevel).toBe(110);
+    expect(summary.leveledUp).toBe(false);
+  });
+
+  it('a lot of EXP in one check finishes several chapters, one per full bar', () => {
+    const generosa = { ...config, expByDifficulty: { easy: 5, medium: 10, hard: 1200 } };
+    const { state, summary } = applyCheck(initial, input('hard'), generosa);
+    expect(summary.completedChapters).toEqual([1, 2, 3]);
+    expect(state.story).toEqual({ chapter: 4, completed: false, expInChapter: 0 });
+  });
+
+  it('the 5th chapter finishes the story; later checks carry on without a chapter', () => {
     const last: PlayerState = {
       ...initial,
       level: 5,
       expInLevel: 970,
       expTotal: 2900,
-      story: { chapter: 5, completed: false },
+      story: { chapter: 5, completed: false, expInChapter: 970 },
     };
     const end = applyCheck(last, input('hard'), config); // 970 + 20 < 1000: still in chapter 5
     expect(end.summary.chapterCompleted).toBe(false);
-    const quase: PlayerState = { ...last, expInLevel: 995 };
+    const quase: PlayerState = {
+      ...last,
+      expInLevel: 995,
+      story: { chapter: 5, completed: false, expInChapter: 995 },
+    };
     const concluiu = applyCheck(quase, input('easy'), config);
     expect(concluiu.summary.completedChapters).toEqual([5]);
     expect(concluiu.summary.storyCompleted).toBe(true);
-    expect(concluiu.state.story).toEqual({ chapter: 5, completed: true });
+    expect(concluiu.state.story).toEqual({ chapter: 5, completed: true, expInChapter: 0 });
 
-    const after = applyCheck(
-      { ...concluiu.state, expInLevel: concluiu.state.expInLevel },
-      input('hard'),
-      config,
-    );
+    const after = applyCheck(concluiu.state, input('hard'), config);
     expect(after.state.story).toEqual(concluiu.state.story);
     expect(after.record.countsForChapter).toBe(false);
     expect(after.record.chapterAtCheck).toBeNull();
@@ -172,13 +206,13 @@ describe('applyCheck: chapters and story (each level gained finishes a chapter)'
       level: 6,
       expInLevel: 990,
       expTotal: 4000,
-      story: { chapter: 5, completed: true },
+      story: { chapter: 5, completed: true, expInChapter: 0 },
     };
     const { state, summary } = applyCheck(end, input('hard'), config);
     expect(state.level).toBe(7);
     expect(state.expInLevel).toBe(10);
     expect(summary.completedChapters).toEqual([]);
-    expect(state.story).toEqual({ chapter: 5, completed: true });
+    expect(state.story).toEqual({ chapter: 5, completed: true, expInChapter: 0 });
   });
 
   it('the record keeps what is needed to undo', () => {

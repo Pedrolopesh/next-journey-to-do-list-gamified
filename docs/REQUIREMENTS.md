@@ -80,7 +80,7 @@ There are **40 requirements in 10 modules**. *Required* blocks the launch; *Desi
 | RF-18 | Undo at any time: EXP is never lost, only coins (3, 5, 10, 15 and 20 per chapter). | Required |
 | RF-19 | Dailies tab: the day's items, with the overdue ones on top, a streak count and a pending badge in the menu. | Required |
 | RF-20 | Todos tab: grouped by category, with pill filters and an overdue highlight. The todo leaves the list after it is checked. | Required |
-| RF-21 | Habits tab: a list with the counter of today's and the week's checks. | Required |
+| RF-21 | Habits tab: a list with the counter of today's and the week's checks. The ones checked today go to the end. | Required |
 | RF-22 | Search by title in the three tabs. | Desirable |
 
 ### Categories and progression
@@ -97,8 +97,8 @@ There are **40 requirements in 10 modules**. *Required* blocks the launch; *Desi
 | ID | Requirement | Priority |
 |---|---|---|
 | RF-27 | Progress bar below the tabs' banner: current chapter, the level's EXP bar, level and coins. | Required |
-| RF-28 | On completing a chapter: a modal with a thumbnail, a title, a 2-to-3-line text and a Continuar button. | Required |
-| RF-29 | "Minha história" screen: the journey banner, the story (scenery) choice and its chapters: completed (green check), current (purple border + progress) and future (padlock). The chapters of any story can be seen without changing the active one. | Required |
+| RF-28 | On completing a chapter: a modal with the chapter title and the actions "Ler agora" (opens the chapter in "Minha história") and "Continuar". The chapter text is long and is read there, not in the modal. | Required |
+| RF-29 | "Minha história" screen: the journey banner, the story (scenery) choice and its chapters: completed (green check), current (purple border + progress) and future (padlock). The chapters of any story can be seen without changing the active one. An unlocked chapter shows "Ler" on its right and opens in a reading view that takes the content area; back returns to the list. A passage written per character class shows only the version of the reader's class. | Required |
 | RF-30 | Switch story; the progress of each story is saved and resumed when coming back to it. | Required |
 | RF-31 | A narrative choice between 2 options at the end of some chapters, recorded in the timeline. | **Backlog** (out of v1, decided on 2026-10-02) |
 
@@ -120,7 +120,7 @@ There are **40 requirements in 10 modules**. *Required* blocks the launch; *Desi
 
 ## 3. Business rules
 
-Every check is worth EXP and coins by the item's difficulty. Each level gained completes a chapter of the active story. The values below are the starting point and stay in configuration on the back end (the `game_config` table), so they can be adjusted without publishing the app again.
+Every check is worth EXP and coins by the item's difficulty. The EXP fills the general level and also the current chapter of the active story. The values below are the starting point and stay in configuration on the back end (the `game_config` table), so they can be adjusted without publishing the app again.
 
 | Parameter | Initial value |
 |---|---|
@@ -128,12 +128,12 @@ Every check is worth EXP and coins by the item's difficulty. Each level gained c
 | Coins per check (Easy / Medium / Hard) | 1 / 2 / 4 |
 | Bonus on leveling up | 10 coins |
 | Habit checks per day | No limit: every check pays EXP and coins |
-| Chapter | Each level gained completes a chapter of the active story (chapter progress is the EXP inside the level) |
+| Chapter | Each story has its own EXP bar: filling it completes the chapter and opens the next |
 | Chapters per story in v1 | 5 |
 | Day rollover | 00:00 in the time zone saved in the user's profile |
 | HQ scene time bands | morning 05h–12h, afternoon 12h–18h, night 18h–05h |
 
-**EXP to complete each chapter (= level):** 200, 400, 600, 800 and 1000 (`levelExpTable` in `game_config`). From level 5 on the level keeps rising, with 1000 EXP each, and the story stays in the scenery of chapter 5.
+**EXP to complete each chapter, and to gain each level:** 200, 400, 600, 800 and 1000 (`levelExpTable` in `game_config`). From level 5 on the level keeps rising, with 1000 EXP each. A completed story stays at the end of the scenery of chapter 5.
 
 ### By item type
 
@@ -148,7 +148,7 @@ Every check is worth EXP and coins by the item's difficulty. Each level gained c
 - Notices: checking shows the EXP and coins earned; undoing shows a yellow notice with the coins taken away. In the app, the check itself undoes on tap (only for checks made on this device in this session).
 - EXP, level and coins are **global**. The current chapter (and the completed ones) is **separate per story**.
 - **Story = scenery** (2026-10-13): there are 6 stories, one per banner scenery, with 5 chapters each. Switching story is free and preserves the progress of each one; completed chapters stay unlocked. The tabs' scenery is the active story's; the HQ (Home) scenery is a separate choice, on the device only.
-- **Chapter = level** (2026-10-13): each level gained completes the current chapter of the active story and opens the next (several levels in one check complete several chapters). The character's position in the banner is the EXP inside the level; on leveling up it reaches the portal and waits, and the scene only changes (fade) on the next check. There is no longer a count of checks per chapter.
+- **Chapter per story** (2026-11): the EXP of a check fills the current chapter of the active story (one check can complete several chapters). The character's position in the banner is that chapter's EXP; as soon as the chapter is completed the character runs through the portal and the new chapter starts, and the completed-chapter modal opens after it. The general level is separate and only gives the level-up bonus. There is no count of checks per chapter.
 - Coins only accumulate in v1, with no store. The Stats item in Profile stays locked until level 10.
 
 ### Initial achievement catalog

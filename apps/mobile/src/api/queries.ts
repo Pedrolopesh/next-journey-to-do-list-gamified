@@ -10,6 +10,7 @@ import {
 import { useSessionStore } from '@/auth/session-store';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 
+import { markChecked } from '../features/check/mark-checked';
 import {
   checkItem,
   createCategory,
@@ -140,6 +141,9 @@ function useRefreshGameData() {
 
 type CheckVariables = { itemId: string; checkId: string };
 
+/** Identifies the checks in flight, of any item type. */
+const CHECK_MUTATION_KEY = ['check'] as const;
+
 /**
  * Check with optimistic update: the item shows as checked right away (under 100 ms) and the cache is
  * reconciled with the API's CheckResult. On error it goes back to the previous state. The app does NOT compute EXP.
@@ -148,30 +152,30 @@ export function useCheckItem(type: ItemType) {
   const queryClient = useQueryClient();
   const refresh = useRefreshGameData();
   return useMutation<CheckResult, Error, CheckVariables, { previous: Item[] | undefined }>({
+    mutationKey: CHECK_MUTATION_KEY,
     mutationFn: ({ itemId, checkId }) => checkItem(itemId, checkId),
     onMutate: async ({ itemId }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.items(type) });
       const previous = queryClient.getQueryData<Item[]>(queryKeys.items(type));
       queryClient.setQueryData<Item[]>(queryKeys.items(type), (items) =>
-        items?.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                doneToday: true,
-                checksToday: item.checksToday + 1,
-                checksThisWeek: item.checksThisWeek + 1,
-              }
-            : item,
-        ),
+        items?.map((item) => (item.id === itemId ? markChecked(item) : item)),
       );
       return { previous };
     },
-    onError: (error, _variables, context) => {
+    onError: (error, { itemId }, context) => {
       // No network: the check goes to the offline queue and the item stays checked until it syncs
       if (isRetryableError(error)) return;
-      if (context?.previous) queryClient.setQueryData(queryKeys.items(type), context.previous);
+      // Only the refused item goes back: other checks may be in flight
+      const before = context?.previous?.find((item) => item.id === itemId);
+      if (!before) return;
+      queryClient.setQueryData<Item[]>(queryKeys.items(type), (items) =>
+        items?.map((item) => (item.id === itemId ? before : item)),
+      );
     },
-    onSettled: refresh,
+    onSettled: () => {
+      // Only the last check in flight refetches: an earlier one would bring the pending items back unchecked
+      if (queryClient.isMutating({ mutationKey: CHECK_MUTATION_KEY }) === 1) refresh();
+    },
   });
 }
 

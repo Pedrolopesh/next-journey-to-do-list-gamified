@@ -123,12 +123,15 @@ describe('banner controller', () => {
         setJourney: (journey: boolean) => calls.push(`journey:${journey}`),
         setTime: (time: string) => calls.push(`time:${time}`),
         setCharacter: () => calls.push('character'),
+        setCloseUp: (closeUp: boolean) => calls.push(`closeUp:${closeUp}`),
         setProgress: (progress: number) => calls.push(`progress:${progress}`),
         celebrate: (progress: number) => calls.push(`celebrate:${progress}`),
         pause: () => calls.push('pause'),
         resume: () => calls.push('resume'),
         fadeOut: () => calls.push('fadeOut'),
         fadeIn: () => calls.push('fadeIn'),
+        syncProgress: (progress: number) => calls.push(`sync:${progress}`),
+        crossPortal: () => calls.push('portal'),
       };
       const sent: BannerToAppMessage[] = [];
       const root = document.getElementById('banner') as HTMLElement;
@@ -162,6 +165,7 @@ describe('banner controller', () => {
         'progress:0',
         'time:night',
         'character',
+        'closeUp:false',
         'show',
       ]);
       expect(root.dataset.sceneKey).toBe('castle');
@@ -174,11 +178,21 @@ describe('banner controller', () => {
       expect(calls).toEqual([
         'journey:true',
         'scene:beach',
-        'progress:0',
+        'sync:0',
         'time:night',
         'character',
+        'closeUp:false',
         'show',
       ]);
+    });
+
+    it('INIT qg may bring the camera to the character, never on the journey', () => {
+      const { calls, receive } = setupQg();
+      receive({ ...init, payload: { ...init.payload, closeUp: true } });
+      expect(calls).toContain('closeUp:true');
+      calls.length = 0;
+      receive({ ...init, payload: { ...init.payload, scene: 'journey', closeUp: true } });
+      expect(calls).toContain('closeUp:false');
     });
 
     it('SET_TIME_OF_DAY and SET_CHARACTER reach the HQ', () => {
@@ -233,5 +247,74 @@ describe('banner controller', () => {
       });
       expect(calls).toContain('hide');
     });
+  });
+});
+
+describe('portal crossing on the journey', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function setupJourney() {
+    document.body.innerHTML = `<div id="banner"><div class="scene">
+      <div class="hero" id="hero"></div><div class="fade" id="fade"></div></div></div>`;
+    const root = document.getElementById('banner') as HTMLElement;
+    const qg = {
+      show: vi.fn(),
+      hide: vi.fn(),
+      setScene: vi.fn(),
+      setJourney: vi.fn(),
+      setTime: vi.fn(),
+      setCharacter: vi.fn(),
+      setCloseUp: vi.fn(),
+      celebrate: vi.fn(),
+      setProgress: vi.fn(),
+      syncProgress: vi.fn(),
+      crossPortal: vi.fn<(onDone: () => void) => void>(),
+      pause: vi.fn(),
+      resume: vi.fn(),
+      fadeOut: vi.fn(),
+      fadeIn: vi.fn(),
+    };
+    const sent: BannerToAppMessage[] = [];
+    const controller = createBannerController({
+      scene: createMapScene(root),
+      qg,
+      root,
+      send: (message) => sent.push(message),
+      bannerVersion: '9.9.9',
+    });
+    controller.handleMessage({
+      v: 1,
+      type: 'INIT',
+      payload: { scene: 'journey', character, sceneKey: 'beach', progress: 1, timeOfDay: 'night' },
+    });
+    const complete = (): void => {
+      controller.handleMessage({
+        v: 1,
+        type: 'CHAPTER_COMPLETED',
+        payload: { nextSceneKey: 'beach-chapter-2' },
+      });
+    };
+    return { qg, sent, complete };
+  }
+
+  it('INIT on the journey only syncs the position', () => {
+    const { qg } = setupJourney();
+    expect(qg.syncProgress).toHaveBeenCalledWith(1);
+    expect(qg.setProgress).not.toHaveBeenCalled();
+  });
+
+  it('plays the crossing on the scene and answers only when it is over', () => {
+    const { qg, sent, complete } = setupJourney();
+    complete();
+    vi.advanceTimersByTime(60_000);
+    expect(sent).toEqual([]);
+    expect(qg.fadeOut).not.toHaveBeenCalled();
+    qg.crossPortal.mock.calls[0]?.[0]();
+    expect(sent).toEqual([{ v: 1, type: 'CHAPTER_TRANSITION_DONE' }]);
   });
 });

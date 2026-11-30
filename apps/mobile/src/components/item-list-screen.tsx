@@ -1,5 +1,5 @@
 import type { Category, Item, ItemType } from '@nextjourney/contracts';
-import type { Icon } from '@tabler/icons-react-native';
+import { type Icon, IconPencil } from '@tabler/icons-react-native';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,14 +20,19 @@ import type { BannerViewHandle } from '@/banner/banner-view';
 import { ExpToast } from '@/components/exp-toast';
 import { Fab } from '@/components/fab';
 import { ItemRow } from '@/components/item-row';
+import { LeavingRow } from '@/components/leaving-row';
 import { Pills } from '@/components/pills';
 import { ProgressMiniBar } from '@/components/progress-mini-bar';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
 import { StoryProgressCard } from '@/components/story-progress-card';
 import { TabScreen } from '@/components/tab-screen';
 import { useCheckFlow } from '@/features/check/use-check-flow';
+import { useLeavingList } from '@/features/check/use-leaving-list';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
-import { colors, fontSize, space } from '@/theme';
+import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
+import { useOfflineStore } from '@/features/offline/offline-store';
+import { useTourTarget } from '@/features/tour/tour-targets';
+import { colors, fontSize, size, space } from '@/theme';
 
 type Props = {
   type: ItemType;
@@ -44,10 +49,9 @@ type Props = {
   historyNotice?: string;
 };
 
-/** Overdue on top, then pending and, last, those done today (RF-19, RF-20). */
+/** Overdue on top, then pending and, last, those done today (RF-19, RF-20, RF-21). */
 function sortItems(items: Item[]): Item[] {
-  const rank = (item: Item): number =>
-    item.doneToday && item.type !== 'habit' ? 2 : item.overdue ? 0 : 1;
+  const rank = (item: Item): number => (item.doneToday ? 2 : item.overdue ? 0 : 1);
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -88,9 +92,30 @@ export function ItemListScreen({
     setShowMini(event.nativeEvent.contentOffset.y > cardBottom.current);
   }, []);
 
+  const queue = useOfflineStore((state) => state.queue);
+  const live = useMemo(
+    () =>
+      sortItems(items.data ?? []).filter(
+        (item) =>
+          (!filter || item.categoryId === filter) &&
+          // A done to-do is out of the list (RF-20); one still waiting for the network stays
+          !(type === 'todo' && item.doneToday && !queue.some((q) => q.itemId === item.id)),
+      ),
+    [items.data, filter, type, queue],
+  );
+  // Checked rows leave from where they are, and only then the list takes its new order
+  const list = useLeavingList(live);
+  const visible = list.items;
+  const pull = usePullToRefresh(items.refetch);
+
+  const check = (item: Item): void => {
+    list.leave(item.id);
+    flow.handleCheck(item, () => {
+      list.stay(item);
+    });
+  };
+
   const sections = useMemo(() => {
-    const sorted = sortItems(items.data ?? []);
-    const visible = filter ? sorted.filter((item) => item.categoryId === filter) : sorted;
     // No section at all when empty, or the SectionList never shows the empty state
     if (!groupByCategory)
       return visible.length > 0 ? [{ key: 'all', title: '', data: visible }] : [];
@@ -98,12 +123,22 @@ export function ItemListScreen({
     for (const item of visible)
       byCategory.set(item.categoryId, [...(byCategory.get(item.categoryId) ?? []), item]);
     const known = categories.data ?? [];
-    return [...byCategory.entries()].map(([id, data]) => ({
-      key: id,
-      title: known.find((category: Category) => category.id === id)?.name ?? t('todos.noCategory'),
-      data,
-    }));
-  }, [items.data, filter, groupByCategory, categories.data, t]);
+    // Sections follow the category order (the same as the pills): checking an item never swaps them
+    const position = (id: string): number => {
+      const index = known.findIndex((category: Category) => category.id === id);
+      return index < 0 ? known.length : index;
+    };
+    return [...byCategory.entries()]
+      .sort(([a], [b]) => position(a) - position(b))
+      .map(([id, data]) => ({
+        key: id,
+        title: known[position(id)]?.name ?? t('todos.noCategory'),
+        data,
+      }));
+  }, [visible, groupByCategory, categories.data, t]);
+
+  // The guided tour lights up the create button
+  const fabTarget = useTourTarget(`fab-${type}`);
 
   const openItem = (item: Item): void => {
     router.push({ pathname: '/item/[id]', params: { id: item.id } });
@@ -114,9 +149,24 @@ export function ItemListScreen({
       <View onLayout={onCardLayout}>
         <StoryProgressCard showCoins />
       </View>
-      <Text style={styles.heading} accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={styles.headingRow}>
+        <Text style={styles.heading} accessibilityRole="header">
+          {title}
+        </Text>
+        {groupByCategory ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('todos.editCategories')}
+            onPress={() => {
+              router.push('/settings/categories');
+            }}
+            hitSlop={8}
+            style={styles.editCategories}
+          >
+            <IconPencil size={18} color={colors.text.secondary} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+      </View>
 
       {groupByCategory && (categories.data?.length ?? 0) > 0 ? (
         <Pills
@@ -124,6 +174,7 @@ export function ItemListScreen({
           label={t('todos.filter')}
           value={filter ?? 'all'}
           onChange={(value) => {
+            list.release();
             setFilter(value === 'all' ? null : value);
           }}
           options={[
@@ -146,12 +197,7 @@ export function ItemListScreen({
   );
 
   return (
-    <TabScreen
-      title={title}
-      bannerRef={banner}
-      debug={false}
-      onBannerMessage={flow.onBannerMessage}
-    >
+    <TabScreen title={title} bannerRef={banner} debug={false}>
       {items.isPending ? (
         <>
           {header}
@@ -183,22 +229,28 @@ export function ItemListScreen({
             // This session's check is the most recent (and covers the offline queue); the server's applies when the app reopens
             const undoId = lastUndoableCheck(checks, item.id) ?? item.lastCheckId;
             return (
-              <ItemRow
-                item={item}
-                counters={counters}
-                onCheck={flow.handleCheck}
-                onOpen={openItem}
-                {...(undoId
-                  ? {
-                      onUndo: (target: Item) => {
-                        flow.handleUndo(target, undoId);
-                      },
-                    }
-                  : {})}
-              />
+              <LeavingRow
+                leaving={list.isLeaving(item.id)}
+                onGone={() => {
+                  list.gone(item.id);
+                }}
+              >
+                <ItemRow
+                  item={item}
+                  counters={counters}
+                  onCheck={check}
+                  onOpen={openItem}
+                  {...(undoId
+                    ? {
+                        onUndo: (target: Item) => {
+                          flow.handleUndo(target, undoId);
+                        },
+                      }
+                    : {})}
+                />
+              </LeavingRow>
             );
           }}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListEmptyComponent={
             <EmptyState
               title={emptyTitle}
@@ -222,10 +274,8 @@ export function ItemListScreen({
           }
           refreshControl={
             <RefreshControl
-              refreshing={items.isRefetching}
-              onRefresh={() => {
-                void items.refetch();
-              }}
+              refreshing={pull.refreshing}
+              onRefresh={pull.onRefresh}
               tintColor={colors.brand.primaryLight}
             />
           }
@@ -248,6 +298,7 @@ export function ItemListScreen({
         }}
       />
       <Fab
+        targetRef={fabTarget}
         label={t('items.newItem')}
         onPress={() => {
           router.push({ pathname: '/item/new', params: { type } });
@@ -258,27 +309,33 @@ export function ItemListScreen({
 }
 
 const styles = StyleSheet.create({
-  header: { gap: space[8] },
+  header: { gap: space[8], paddingBottom: space[8] },
   // lists without the category filter: same room under the heading as the filtered one
   headerFlat: { paddingBottom: space[12] },
   // flush with the banner: the screen has a 16 margin around it, the summary takes the full width
   mini: { position: 'absolute', top: 0, left: 0, right: 0 },
-  heading: {
-    color: colors.text.primary,
-    fontSize: fontSize[20],
-    fontWeight: '600',
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: space[8],
+  },
+  heading: { color: colors.text.primary, fontSize: fontSize[20], fontWeight: '600' },
+  editCategories: {
+    width: size.touchTarget,
+    height: size.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   error: { color: colors.status.danger, fontSize: fontSize[13] },
   section: {
     color: colors.text.secondary,
     fontSize: fontSize[13],
     fontWeight: '600',
-    marginTop: space[12],
+    marginTop: space[4],
     marginBottom: space[8],
   },
   list: { paddingVertical: space[12], paddingBottom: 96, flexGrow: 1 },
-  separator: { height: space[8] },
   notice: { paddingVertical: space[16], paddingHorizontal: space[8] },
   noticeText: { color: colors.text.muted, fontSize: fontSize[12], textAlign: 'center' },
 });

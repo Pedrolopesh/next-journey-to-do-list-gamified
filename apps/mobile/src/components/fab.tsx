@@ -1,14 +1,23 @@
 import { IconPlus } from '@tabler/icons-react-native';
 import { Pressable, StyleSheet } from 'react-native';
 
+import type { Measurable } from '@/features/tour/tour-targets';
 import { colors, softGlow, space } from '@/theme';
 
 const FAB_SIZE = 52;
 
 /** Floating create-item button (52 pt, bottom right). */
-export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
+type Props = {
+  label: string;
+  onPress: () => void;
+  /** Lets the guided tour find the button on screen. */
+  targetRef?: (node: Measurable | null) => void;
+};
+
+export function Fab({ label, onPress, targetRef }: Props) {
   return (
     <Pressable
+      {...(targetRef ? { ref: targetRef } : {})}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

@@ -22,10 +22,11 @@ import {
   QG_ASPECT_RATIO,
 } from '@/banner/banner-view';
 import { characterLayers } from '@/features/qg/character-layers';
-import { journeyView, sceneLevel } from '@/features/qg/journey-progress';
-import { useJourneyStore } from '@/features/qg/journey-store';
+import { journeyView } from '@/features/qg/journey-progress';
+import { journeyKey, useJourneyStore } from '@/features/qg/journey-store';
 import { DEFAULT_STORY_SCENARIO, isStoryScenario } from '@/features/qg/options';
 import { useQgPrefs } from '@/features/qg/qg-store';
+import { useChapterTransition } from '@/features/qg/use-chapter-transition';
 import { useTimeOfDay } from '@/features/qg/use-time-of-day';
 import { colors, fontSize, radius, size, space } from '@/theme';
 
@@ -37,8 +38,6 @@ type Props = {
   scene?: 'journey' | 'qg';
   /** The screen owner can send messages to the banner (e.g. ITEM_CHECKED after a check). */
   bannerRef?: RefObject<BannerViewHandle | null>;
-  /** Messages from the banner (e.g. CHAPTER_TRANSITION_DONE opens the chapter modal). */
-  onBannerMessage?: (message: BannerToAppMessage) => void;
   /** Small text above the banner (e.g. "QG"). */
   bannerLabel?: string;
   /** Discreet text below the banner. */
@@ -55,7 +54,6 @@ export function TabScreen({
   title,
   scene = 'journey',
   bannerRef,
-  onBannerMessage,
   bannerLabel,
   bannerCaption,
   onBack,
@@ -73,13 +71,15 @@ export function TabScreen({
   const storyScenario = isStoryScenario(storySlug) ? storySlug : DEFAULT_STORY_SCENARIO;
   const qgTime = useTimeOfDay(timeMode);
   const userId = me?.user.id;
-  const level = me?.player.level;
-  const shownLevel = useJourneyStore((state) => (userId ? state.shownLevel[userId] : undefined));
-  // First use, or a level that dropped: the scene shown follows the current level
+  const chapter = me?.player.story.chapter;
+  const key = userId && storySlug ? journeyKey(userId, storySlug) : undefined;
+  const shownChapter = useJourneyStore((state) => (key ? state.shownChapter[key] : undefined));
+  // First use of a story on this device: the scene shown follows its current chapter
   useEffect(() => {
-    if (userId && level !== undefined)
-      useJourneyStore.getState().reconcile(userId, sceneLevel(level));
-  }, [userId, level]);
+    if (key && chapter !== undefined) useJourneyStore.getState().reconcile(key, chapter);
+  }, [key, chapter]);
+  const view = me ? journeyView(me.player, shownChapter) : null;
+  const progress = view?.progress ?? 0;
   // An out-of-focus tab stays mounted (instant switch), but the banner stays paused
   const [focused, setFocused] = useState(true);
   useFocusEffect(
@@ -90,6 +90,13 @@ export function TabScreen({
       };
     }, []),
   );
+  const [ready, setReady] = useState(false);
+  const finishTransition = useChapterTransition({
+    bannerRef: banner,
+    active: scene === 'journey' && ready && focused && (view?.portalPending ?? false),
+    journeyKey: key,
+    chapter,
+  });
   const [simProgress, setSimProgress] = useState(0);
   const [lastEvent, setLastEvent] = useState('-');
 
@@ -112,19 +119,20 @@ export function TabScreen({
               scene: 'journey',
               character: characterLayers(me?.character ?? null),
               sceneKey: storyScenario,
-              progress: me ? journeyView(me.player, shownLevel).progress : 0,
+              progress,
               timeOfDay: qgTime,
             },
     }),
-    [me, scene, storyScenario, qgTime, shownLevel],
+    [me, scene, storyScenario, qgTime, progress],
   );
 
   const handleBannerMessage = useCallback(
     (message: BannerToAppMessage) => {
       setLastEvent(message.type);
-      onBannerMessage?.(message);
+      if (message.type === 'READY') setReady(true);
+      if (message.type === 'CHAPTER_TRANSITION_DONE') finishTransition();
     },
-    [onBannerMessage],
+    [finishTransition],
   );
 
   const simulateCheck = (): void => {

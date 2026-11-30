@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { ACHIEVEMENT_SCOPES } from '../src/modules/progression/domain/achievements.js';
+import { UNLOCK_RULES } from '../src/modules/progression/domain/unlocks.js';
 import {
   bearer,
   check,
@@ -74,7 +76,7 @@ describe('stories, character and profile', () => {
     expect(after.body.character).toMatchObject({ name: 'Aria', title: 'Heroína' });
     expect(after.body.story).toMatchObject({
       slug: 'castle',
-      chapterTitle: 'O portão do castelo',
+      chapterTitle: 'O baú que respira',
     });
   });
 
@@ -142,11 +144,16 @@ describe('stories, character and profile', () => {
       .expect(400);
   });
 
-  const levelUpNext = (auth: Awaited<ReturnType<typeof registerUser>>) =>
-    ctx.prisma.userStats.update({
+  const levelUpNext = async (auth: Awaited<ReturnType<typeof registerUser>>) => {
+    await ctx.prisma.userStats.update({
       where: { userId: auth.user.id },
       data: { expInLevel: 195, expTotal: 195 },
     });
+    await ctx.prisma.storyProgress.updateMany({
+      where: { userId: auth.user.id, isActive: true },
+      data: { expInChapter: 195 },
+    });
+  };
   const activate = (auth: Awaited<ReturnType<typeof registerUser>>, slug: string) =>
     ctx.http().put('/v1/me/story').set('authorization', bearer(auth)).send({ slug }).expect(200);
 
@@ -158,12 +165,15 @@ describe('stories, character and profile', () => {
 
     await activate(auth, 'zombie');
     const other = await ctx.http().get('/v1/me').set('authorization', bearer(auth)).expect(200);
-    expect(other.body.player.story).toEqual({ chapter: 1, completed: false });
+    expect(other.body.player.story).toEqual({ chapter: 1, completed: false, expInChapter: 0 });
+    // the new story does not inherit the bar of the other one; the general level stays
+    expect(other.body.player).toMatchObject({ level: 2, expInLevel: 0, expForNextLevel: 200 });
 
     await activate(auth, 'beach');
     const back = await ctx.http().get('/v1/me').set('authorization', bearer(auth)).expect(200);
-    expect(back.body.player.story).toEqual({ chapter: 2, completed: false }); // resumed from where it stopped
-    // EXP, level and coins are global
+    // resumed from where it stopped
+    expect(back.body.player.story).toEqual({ chapter: 2, completed: false, expInChapter: 0 });
+    // coins, total EXP and the general level are global
     expect(back.body.player).toMatchObject({ level: 2, totalChecks: 1 });
   });
 
@@ -181,8 +191,8 @@ describe('stories, character and profile', () => {
 
     await activate(auth, 'beach');
     const me = await ctx.http().get('/v1/me').set('authorization', bearer(auth)).expect(200);
-    expect(me.body.player).toMatchObject({ expInLevel: 5, totalChecks: 0 });
-    expect(me.body.player.story).toEqual({ chapter: 1, completed: false });
+    expect(me.body.player).toMatchObject({ expInLevel: 5, expTotal: 5, totalChecks: 0 });
+    expect(me.body.player.story).toEqual({ chapter: 1, completed: false, expInChapter: 5 });
   });
 
   it('leveling up completes the chapter, returns the modal and records the completion', async () => {
@@ -193,7 +203,7 @@ describe('stories, character and profile', () => {
     expect(res.body).toMatchObject({ leveledUp: true, level: 2, chapterCompleted: true });
     expect(res.body.completedChapter).toMatchObject({
       number: 1,
-      title: 'A chegada',
+      title: 'Cinco reais por um desejo',
       storyCompleted: false,
     });
     expect(res.body.completedChapter.text.length).toBeGreaterThan(10);
@@ -209,7 +219,52 @@ describe('stories, character and profile', () => {
     // text only on completed chapters; the current one shows progress (EXP of the level)
     expect(timeline.body.chapters[0].text).toBeTruthy();
     expect(timeline.body.chapters[1].text).toBeNull();
+    // this story has no closing hook, completed or not
+    expect(timeline.body.chapters[0].hook).toBeNull();
+    expect(timeline.body.chapters[1].hook).toBeNull();
     expect(timeline.body.chapters[1]).toMatchObject({ expInLevel: 0, expForNextLevel: 400 });
+  });
+
+  it('gives each character class its own passage of a chapter', async () => {
+    const auth = await registerUser(ctx, undefined, { story: 'castle' });
+    const wear = (characterClass: string) =>
+      ctx
+        .http()
+        .put('/v1/me/character')
+        .set('authorization', bearer(auth))
+        .send({
+          name: 'Aria',
+          title: 'Aventureiro',
+          skin: 'light',
+          hair: 'short-brown',
+          outfit: 'tunic-purple',
+          characterClass,
+        })
+        .expect(200);
+    await wear('necromancer');
+    await levelUpNext(auth);
+    const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+    const res = await check(ctx, auth, item.id).expect(200);
+    const read = async (): Promise<string> => {
+      const timeline = await ctx
+        .http()
+        .get('/v1/me/story/timeline')
+        .set('authorization', bearer(auth))
+        .expect(200);
+      return timeline.body.chapters[0].text as string;
+    };
+
+    const bones = await read();
+    expect(res.body.completedChapter.text).toBe(bones);
+    expect(bones).toContain('são ossos');
+    expect(bones).not.toContain('Você é uma gota');
+    expect(bones).not.toContain('{class:');
+
+    // changing the class changes what is read; a class without a passage reads the knight one
+    await wear('slime');
+    expect(await read()).toContain('Você é uma gota');
+    await wear('druid');
+    expect(await read()).toContain('dentro de uma das armaduras');
   });
 
   it('shows the chapters of another story without switching the active one; a missing slug is 404', async () => {
@@ -255,7 +310,7 @@ describe('stories, character and profile', () => {
     const auth = await registerUser(ctx);
     await ctx.prisma.storyProgress.updateMany({
       where: { userId: auth.user.id },
-      data: { chapter: 5 },
+      data: { chapter: 5, expInChapter: 995 },
     });
     await ctx.prisma.userStats.update({
       where: { userId: auth.user.id },
@@ -274,6 +329,80 @@ describe('stories, character and profile', () => {
     expect(stories.body.find((s: { slug: string }) => s.slug === 'beach').chaptersCompleted).toBe(
       1,
     );
+  });
+
+  it('a scoped achievement only counts the checks made inside its story', async () => {
+    ACHIEVEMENT_SCOPES['primeiro-passo'] = { story: 'zombie' };
+    try {
+      const auth = await registerUser(ctx, undefined, { story: 'beach' });
+      const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+      const unlocked = async (): Promise<boolean> => {
+        const gallery = await ctx
+          .http()
+          .get('/v1/achievements')
+          .set('authorization', bearer(auth))
+          .expect(200);
+        return gallery.body.find((a: { slug: string }) => a.slug === 'primeiro-passo').unlocked;
+      };
+      await check(ctx, auth, item.id).expect(200);
+      expect(await unlocked()).toBe(false); // checked in the beach, not in the zombie story
+
+      await activate(auth, 'zombie');
+      const other = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+      await check(ctx, auth, other.id).expect(200);
+      expect(await unlocked()).toBe(true);
+    } finally {
+      delete ACHIEVEMENT_SCOPES['primeiro-passo'];
+    }
+  });
+
+  it('an achievement and a finished story give the items of the unlock rules, once', async () => {
+    UNLOCK_RULES.push(
+      {
+        trigger: { type: 'achievement', slug: 'primeiro-passo' },
+        item: { key: 'patch-estrela', kind: 'patch' },
+      },
+      {
+        trigger: { type: 'story_completed', story: 'beach' },
+        item: { key: 'modificador-onda', kind: 'modifier' },
+      },
+    );
+    try {
+      const auth = await registerUser(ctx, undefined, { story: 'beach' });
+      await ctx.prisma.storyProgress.updateMany({
+        where: { userId: auth.user.id },
+        data: { chapter: 5, expInChapter: 995 },
+      });
+      const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
+      await check(ctx, auth, item.id).expect(200); // first check and the end of the story
+      await check(ctx, auth, item.id).expect(200); // nothing more to give
+
+      const res = await ctx
+        .http()
+        .get('/v1/me/cosmetics')
+        .set('authorization', bearer(auth))
+        .expect(200);
+      expect(res.body.items).toEqual(
+        expect.arrayContaining([
+          {
+            key: 'patch-estrela',
+            kind: 'patch',
+            sourceType: 'achievement',
+            source: 'primeiro-passo',
+          },
+          {
+            key: 'modificador-onda',
+            kind: 'modifier',
+            sourceType: 'story_completed',
+            source: 'beach',
+          },
+        ]),
+      );
+      expect(res.body.items).toHaveLength(2);
+      expect(res.body.cosmetics).toHaveLength(2);
+    } finally {
+      UNLOCK_RULES.length = 0;
+    }
   });
 
   it('PATCH /me: profile time zone and reminder; an invalid time zone is 400', async () => {

@@ -73,6 +73,8 @@
     "chapterTitle": "Capítulo {{number}} concluído",
     "storyCompleted": "História concluída!",
     "continue": "Continuar",
+    "chapterUnlocked": "O texto deste capítulo foi liberado. Dá para ler agora ou depois, em Minha história.",
+    "readNow": "Ler agora",
     "levelUpHeading": "Você subiu de nível!"
   },
   "items": {
@@ -100,6 +102,7 @@
     "all": "Todas",
     "noCategory": "Sem categoria",
     "filter": "Categoria",
+    "editCategories": "Editar categorias",
     "historyNotice": "Tarefas concluídas saem desta lista e ficam no histórico, em Perfil."
   },
   "habits": {
@@ -161,8 +164,42 @@
     "error": "Algo deu errado.",
     "close": "Fechar"
   },
+  "tour": {
+    "counter": "{{current}} de {{total}}",
+    "next": "Próximo",
+    "skip": "Pular tutorial",
+    "start": "Começar a jornada",
+    "replay": "Ver o tutorial",
+    "tapHint": "Depois do tutorial, é só tocar aqui",
+    "createFirst": "Criar minha primeira tarefa",
+    "exp": {
+      "title": "Sua jornada começa aqui",
+      "text": "Cada item que você marca rende EXP e moedas. A barra enche e a sua história avança: ao completar uma fase, abre o próximo capítulo. Cada cenário guarda o próprio caminho."
+    },
+    "menu": {
+      "title": "Seu dia a dia",
+      "text": "Diárias, Tarefas e Hábitos ficam aqui no menu, cada um com a própria tela."
+    },
+    "create": {
+      "title": "Crie com o +",
+      "text": "Diárias se repetem nos dias que você escolher, tarefas valem uma vez só e hábitos contam a sua sequência. Cada tela tem o seu +. Quanto mais difícil o item, mais EXP e moedas."
+    },
+    "profileTab": {
+      "title": "Seu perfil",
+      "text": "Pelo menu você também chega ao seu perfil."
+    },
+    "profileLinks": {
+      "title": "Conquistas e Minha história",
+      "text": "Aqui ficam as conquistas, com algumas surpresas escondidas, o histórico de tarefas e a Minha história, onde você lê os capítulos que já abriu."
+    },
+    "hq": {
+      "title": "Troque de personagem e de história",
+      "text": "Aqui no QG você muda o visual do personagem e escolhe outro cenário quando quiser, sem perder o progresso de cada um. Bom caminho!"
+    }
+  },
   "timeline": {
     "chapter": "Capítulo {{number}}",
+    "readerLabel": "{{story}} · Capítulo {{number}}",
     "state": {
       "completed": "concluído",
       "current": "capítulo atual",
@@ -176,7 +213,12 @@
     "pickStory": "Escolha o cenário da sua jornada",
     "chapters": "Capítulos",
     "progress": "{{exp}} de {{next}} EXP para o próximo capítulo",
-    "lockedHint": "Suba de nível nesta história para desbloquear.",
+    "lockedHint": "Encha a barra de EXP desta história para desbloquear.",
+    "read": "Ler",
+    "readChapter": "Ler o capítulo {{number}}: {{title}}",
+    "nextChapter": "Próximo capítulo",
+    "backToChapters": "Voltar aos capítulos",
+    "hookLabel": "A SEGUIR",
     "storyTab": "História {{name}}"
   },
   "achievements": {
@@ -229,7 +271,7 @@
       "text": "São 6 histórias, cada uma com cenário e capítulos próprios. Subir de nível abre o próximo capítulo."
     },
     "demoItem": "Estudar por 30 minutos",
-    "demoChapter": "A chegada"
+    "demoChapter": "Cinco reais por um desejo"
   },
   "character": {
     "saved": "Personagem salvo!",
@@ -365,23 +407,23 @@
     "close": "Fechar",
     "chooseSubtitle": "Cada história tem o seu cenário e os seus capítulos.",
     "about": {
-      "beach": "A praia parece o lugar mais relaxante do mundo, e é mesmo. Mas o mar tranquilo não tira o peso das suas responsabilidades: a paisagem ajuda, só que quem dá o próximo passo é você. Aqui você aprende a manter o ritmo, sem pressa, concluindo cada tarefa mesmo com a vontade de ficar parado olhando as ondas.",
-      "rooftop": "Na cidade tudo se move rápido. As luzes podem enganar, mas a rotina é dura e guarda os segredos de quem sobrevive nela. É um lugar de gente que batalha todos os dias: pessoas corajosas, desafiadoras, que não desistem. Se a sua vida é uma correria e você quer transformá-la em conquista, essa é a sua jornada.",
-      "zombie": "O mundo acabou, mas ainda existem bases e pessoas lutando para proteger e salvar o pouco de humanidade que restou, em busca de uma cura. A sua missão é árdua: resistir e sobreviver ao caos do fim, um dia de cada vez. Cada hábito mantido é mais uma barricada de pé.",
-      "castle": "Uma história medieval de reis e rainhas, em que o poder é o grande objetivo. Você pode se tornar um herói, um cavaleiro ou até um rei mago, e escrever uma vida de glórias e de heroísmo. Se você gosta de honra, de desafios e de subir degrau por degrau até o trono, esse castelo é o seu.",
-      "paradise": "Um lugar calmo, tranquilo e pacífico, com trilhas, lagos e uma cabana no meio das árvores. Aqui se vive da natureza e se encontra nela tudo o que há de bom. É uma jornada para quem quer seguir no próprio tempo, sem pressa, construindo hábitos leves e constantes como a própria floresta.",
-      "hell": "Um submundo hostil e perigoso, onde só o hábito sustenta a sua jornada. O caminho não será fácil, mas há muito a descobrir sobre como sobreviver em um lugar tão difícil. Se você gosta de desafio de verdade e quer provar do que é capaz, essa é a sua prova de fogo."
+      "beach": "Larissa, Theo, Bia e Rafa são amigos desde o ensino médio e descem para passar um fim de semana na praia: mar morno, cocada e fogueira. Até o sábado começar a se repetir. Se nada conta, dá para aproveitar tudo, e é aí que os segredos aparecem. Por que o dia voltou? E quem está segurando todo mundo ali?",
+      "rooftop": "São Paulo, 2140. Há cem anos, um pacto divide a cidade entre vampiros e lobisomens, e os humanos vivem espremidos no meio. A entregadora Yara leva uma caixa a uma festa da Casa Valença, o herdeiro bebe e vira pedra. Quem quer a guerra? E por que escolheu justo ela para levá-la?",
+      "zombie": "Quatro anos depois do Dia Zero, a bióloga Lena Prado chega à Base Mandacaru, no sertão, com um menino de dez anos que foi mordido e não virou. Lá dentro há cerca elétrica, ordens curtas e poucos lugares no helicóptero. Ela diz que nunca esteve ali. O que a Lena esconde? E quem é o garoto?",
+      "castle": "Cem anos depois de morrer, você acorda num baú, no salão do trono do Castelo de Valdória, sem força nem poder. Você foi a Sentinela que defendia o reino melhor que ninguém. Hoje a história conta que você o traiu, e em dez dias a herdeira de quem matou você vai ganhar a coroa. Quem traiu quem na Noite do Eclipse?",
+      "paradise": "Depois de quase se afogar no lago das lótus, a Maya começa a ver os espíritos da mata. Eles têm pressa: em trinta dias, uma barragem vai inundar o vale inteiro. Entre trilhas, a cabana da avó e um espírito-vaga-lume cheio de perguntas: o que acontece com um espírito quando o lugar dele deixa de existir?",
+      "hell": "Há dez anos, o ex-exorcista Caio Ventura vendeu a alma para salvar a irmã. A cobrança chegou, e ele acorda vivo no fundo do inferno, onde cada alma pesa o que acredita merecer. São cinco círculos até a corte do Rei das Cinzas e três noites para voltar. Por que o rei quer o Caio fora dali tanto quanto o Caio quer sair?"
     },
     "changeTitle": "Mudar história",
     "changeSubtitle": "O cenário do seu QG muda junto com a história.",
     "changeConfirm": "Escolher esta história",
     "tagline": {
-      "beach": "Ondas, sol e calma: o lugar parece leve, mas as suas tarefas continuam esperando.",
-      "rooftop": "Correria, luzes e ruas que nunca param: sobreviver aqui é para quem tem coragem.",
-      "zombie": "O mundo acabou, mas ainda há quem lute para salvar o que restou da humanidade.",
-      "castle": "Reis, rainhas e glória: uma jornada medieval onde o poder é o grande prêmio.",
-      "paradise": "Trilhas, lagos e uma cabana: viver em paz, da natureza e do que ela tem de melhor.",
-      "hell": "Um submundo hostil e perigoso: aqui só o hábito mantém você de pé."
+      "beach": "Quatro amigos, um fim de semana na praia e um sábado que insiste em se repetir.",
+      "rooftop": "São Paulo, 2140: uma entrega no prazo, um herdeiro que vira pedra e uma guerra por um fio.",
+      "zombie": "Uma bióloga, um menino mordido que não virou e uma base cercada no sertão.",
+      "castle": "Cem anos depois de morrer, você acorda num baú. E a história diz que você traiu o reino.",
+      "paradise": "Uma borboleta que não molha, espíritos na mata e trinta dias para salvar o vale.",
+      "hell": "Um ex-exorcista acorda no fundo do inferno e tem três noites para subir."
     }
   },
   "settings": {
@@ -609,14 +651,14 @@
     "close": "Entendi",
     "coins": {
       "headline": "Moedas",
-      "title": "Como ganhar moedas",
-      "balance": "Você tem {{count}} moedas.",
-      "earnTitle": "Ganhe moedas",
-      "earnCheck": "Marque um diário, tarefa ou hábito: fácil {{easy}}, médio {{medium}}, difícil {{hard}}.",
-      "earnLevel": "Suba de nível e ganhe {{bonus}} moedas de bônus.",
-      "earnAgain": "Marcar de novo depois de desmarcar devolve as moedas do item.",
+      "title": "De onde vêm as moedas",
+      "balance": "Você está com {{count}} moedas.",
+      "earnTitle": "Como juntar",
+      "earnCheck": "Cada item que você marca rende moedas, conforme a dificuldade: {{easy}} no fácil, {{medium}} no médio e {{hard}} no difícil.",
+      "earnLevel": "Subiu de nível? Você ganha mais {{bonus}} de bônus.",
+      "earnAgain": "Se desmarcar um item e marcar de novo, as moedas dele entram outra vez.",
       "loseTitle": "E se eu desmarcar?",
-      "lose": "Desmarcar um item tira moedas ({{first}}, depois {{second}}, e assim por diante), mas o EXP que você ganhou continua seu."
+      "lose": "Desmarcar custa algumas moedas, e o preço sobe junto com a história: {{first}} no capítulo 1, {{second}} no capítulo 2 e até {{last}} no último. O saldo nunca fica negativo, e o EXP que você ganhou continua seu."
     },
     "level": {
       "headline": "Nível {{level}}",
@@ -626,9 +668,9 @@
       "expTitle": "Ganhe EXP",
       "exp": "Cada item marcado rende EXP: fácil {{easy}}, médio {{medium}}, difícil {{hard}}. O EXP nunca volta, mesmo se você desmarcar.",
       "upTitle": "Suba de nível",
-      "up": "Ao encher a barra você sobe de nível, conclui um capítulo da história e ganha {{bonus}} moedas.",
+      "up": "Ao encher a barra, você sobe de nível e ganha {{bonus}} moedas de bônus.",
       "unlockTitle": "O que você desbloqueia",
-      "unlock": "Cada nível muda o cenário da jornada e revela o próximo capítulo da história. São {{chapters}} capítulos por história.",
+      "unlock": "Cada história tem a própria barra. Quando ela enche, o cenário muda e o próximo capítulo abre. São {{chapters}} capítulos por história.",
       "chapterOf": "Capítulo {{number}} de {{total}}"
     }
   },

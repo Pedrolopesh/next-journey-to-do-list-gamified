@@ -42,12 +42,15 @@ for (const [position, story] of STORIES.entries()) {
       position,
     },
   });
-  for (const [index, [title, text]] of story.chapters.entries()) {
+  for (const [index, chapter] of story.chapters.entries()) {
     const number = index + 1;
+    const [title, text] = chapter;
+    // no story has a closing hook today: the seed clears the ones saved before
+    const hook = null;
     await prisma.chapter.upsert({
       where: { storyId_number: { storyId: saved.id, number } },
-      create: { storyId: saved.id, number, title, text, sceneKey: story.slug },
-      update: { title, text, sceneKey: story.slug },
+      create: { storyId: saved.id, number, title, text, hook, sceneKey: story.slug },
+      update: { title, text, hook, sceneKey: story.slug },
     });
   }
 }

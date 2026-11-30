@@ -1,7 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { useHome, useMe } from '@/api/queries';
 import { ActionButton } from '@/components/action-button';
@@ -10,14 +17,30 @@ import { StatCard } from '@/components/stat-card';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { StoryProgressCard } from '@/components/story-progress-card';
 import { TabScreen } from '@/components/tab-screen';
+import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
+import { useTourReveal, useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, space } from '@/theme';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const home = useHome();
+  const pull = usePullToRefresh(home.refetch);
   const { data: me } = useMe();
   const [coinsOpen, setCoinsOpen] = useState(false);
+  // What the guided tour lights up on this screen
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const expTarget = useTourTarget('exp');
+  const hqTarget = useTourTarget('hq');
+  const hqOffset = useRef(0);
+  const revealTop = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+  const revealHq = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, hqOffset.current - space[16]), animated: false });
+  }, []);
+  useTourReveal('exp', revealTop);
+  useTourReveal('hq', revealHq);
 
   return (
     <TabScreen
@@ -28,13 +51,12 @@ export default function HomeScreen() {
       debug={false}
     >
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={home.isRefetching}
-            onRefresh={() => {
-              void home.refetch();
-            }}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.brand.primaryLight}
           />
         }
@@ -93,7 +115,9 @@ export default function HomeScreen() {
               />
             </View>
 
-            <StoryProgressCard />
+            <View ref={expTarget} collapsable={false}>
+              <StoryProgressCard />
+            </View>
           </>
         )}
 
@@ -107,7 +131,14 @@ export default function HomeScreen() {
         <Text style={styles.section} accessibilityRole="header">
           {t('home.hqTitle')}
         </Text>
-        <View style={styles.qgActions}>
+        <View
+          ref={hqTarget}
+          collapsable={false}
+          onLayout={(event: LayoutChangeEvent) => {
+            hqOffset.current = event.nativeEvent.layout.y;
+          }}
+          style={styles.qgActions}
+        >
           <ActionButton
             art="character"
             title={t('qg.changeCharacter')}

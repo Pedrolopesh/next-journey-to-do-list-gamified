@@ -110,7 +110,7 @@ describe('check, jogo e erros', () => {
       expTotal: 0,
       coins: 0,
       totalChecks: 0,
-      story: { chapter: 1, completed: false },
+      story: { chapter: 1, completed: false, expInChapter: 0 },
     };
     expect(playerStateSchema.safeParse(state).success).toBe(true);
     expect(

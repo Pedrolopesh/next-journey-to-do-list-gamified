@@ -74,10 +74,12 @@ Flow of a check:
 
 1. The user taps the checkbox. The app vibrates, animates (180 ms) and marks the item in the cache **at once** (optimistic, only the check state).
 2. The app generates a `checkId` (UUID v4), sends `ITEM_CHECKED` to the banner at the current position and calls `POST /v1/items/:id/checks`.
-3. The API, in a single transaction (`prisma.$transaction`): validates the check, saves it in `item_checks`, updates the streak, `user_stats` and `story_progress`, evaluates achievements, and answers a `CheckResult` (EXP, coins, level, whether it leveled up, chapter progress (level EXP), whether it completed the chapter, unlocked achievements).
-4. The app reconciles the cache with the `CheckResult` and shows the EXP and coins toast; the character runs to the new position (the level EXP). Level-ups and achievements enter a queue of modals, one at a time.
-5. Leveled up: the character reaches the portal and waits; the completed-chapter modal opens together with the level one. On the next check the app sends `CHAPTER_COMPLETED` (fade of the scene change) and the character restarts at the EXP position.
+3. The API, in a single transaction (`prisma.$transaction`): validates the check, saves it in `item_checks`, updates the streak, `user_stats` and `story_progress`, evaluates achievements, and answers a `CheckResult` (EXP, coins, level, whether it leveled up, chapter progress (the chapter's EXP), whether it completed the chapter, unlocked achievements).
+4. The app reconciles the cache with the `CheckResult` and shows the EXP and coins toast; the character runs to the new position (the chapter's EXP). Level-ups and achievements enter a queue of modals, one at a time. Several checks can be in flight: each answer is handled, and the lists are refetched after the last one.
+5. Chapter completed: the tab on screen sends `CHAPTER_COMPLETED` once; the banner runs the character to the end of the path, an arch in the colors of the story opens, the character walks into it, a flash covers the screen, the new chapter starts and the banner answers `CHAPTER_TRANSITION_DONE`, and only then the modals open (or after a time limit). If no journey banner is on screen, the crossing happens the next time one is. While it crosses, the banner ignores position messages.
 6. Network error: the check goes to the offline queue and stays checked. Rule error (4xx): the app undoes the optimism and shows the reason.
+
+Chapter texts are versioned in `apps/api/prisma/stories/`, one file per scenery, and reach the database with the seed (`seed-data.ts`). Each story is written in more parts than the app has today: only the released ones (5, one per chapter) are in the repository, and the last one ends with "Continua...". A chapter may have a passage for each character class (the castle does): the stored text keeps every version and the API answers only with the one of the reader's class, falling back to the knight version. The chapter completion modal only announces the chapter; the text is read in "Minha história".
 
 The `checkId` makes the check **idempotent**: repeating the call (or resending from the offline queue) does not duplicate EXP.
 

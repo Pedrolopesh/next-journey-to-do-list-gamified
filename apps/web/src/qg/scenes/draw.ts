@@ -281,6 +281,7 @@ export function flame(env: SceneEnv, x: number, y: number, size = 1): void {
 
 /** Portal at the end of the journey: opens gradually, with a blue and purple ring and a spinning core. */
 export function portal(env: SceneEnv, since: number, baseY: number): void {
+  if (env.hidePortal) return;
   const { ctx } = env;
   const open = Math.min(1, since / 0.9);
   const cx = 350;

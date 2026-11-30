@@ -2,7 +2,15 @@ import { IconChevronLeft } from '@tabler/icons-react-native';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fontSize, size, space } from '@/theme';
@@ -17,7 +25,11 @@ export function ScreenFrame({ title, children, scroll = true, canGoBack = true }
   const Body = scroll ? ScrollView : View;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    // The keyboard pushes the content up, so a field near the bottom never hides behind it
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <View style={styles.header}>
         {canGoBack ? (
           <Pressable
@@ -35,10 +47,15 @@ export function ScreenFrame({ title, children, scroll = true, canGoBack = true }
           {title}
         </Text>
       </View>
-      <Body style={styles.body} {...(scroll ? { contentContainerStyle: styles.content } : {})}>
+      <Body
+        style={styles.body}
+        {...(scroll
+          ? { contentContainerStyle: styles.content, keyboardShouldPersistTaps: 'handled' as const }
+          : {})}
+      >
         {scroll ? children : <View style={[styles.content, styles.fill]}>{children}</View>}
       </Body>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

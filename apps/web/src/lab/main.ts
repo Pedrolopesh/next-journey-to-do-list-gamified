@@ -14,9 +14,11 @@ import { indicatorsPage } from './pages/indicators';
 import { SCENERY_PAGES } from './pages/mapas';
 import { modifiersPage } from './pages/modificadores';
 import { petsPage } from './pages/pets-montarias';
+import { portalPage } from './pages/portal';
 import { clothesPage } from './pages/roupas-acessorios';
 import { scenesPage } from './pages/scenes';
 import { scoringPage } from './pages/scoring';
+import { STORY_PAGES } from './pages/stories';
 
 /** Lab pages, in the order of the side menu. */
 const PAGES: LabPage[] = [
@@ -26,6 +28,8 @@ const PAGES: LabPage[] = [
   indicatorsPage,
   achievementsV2Page,
   scenesPage,
+  portalPage,
+  ...STORY_PAGES,
   ...SCENERY_PAGES,
   characterPage,
   clothesPage,

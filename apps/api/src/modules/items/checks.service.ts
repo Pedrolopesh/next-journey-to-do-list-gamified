@@ -15,6 +15,8 @@ import {
 } from '../progression/domain/index.js';
 import { GameConfigService } from '../progression/game-config.service.js';
 import { NO_STORY, statsColumns, toPlayerState } from '../progression/player-state.js';
+import { grantUnlocks } from '../progression/unlocks.js';
+import { textForClass } from '../stories/class-scene.js';
 import { StoriesService } from '../stories/stories.service.js';
 
 const notFound = (): AppError => new AppError(404, ERROR_CODES.NOT_FOUND, 'Item não encontrado');
@@ -63,7 +65,11 @@ export class ChecksService {
       const config = await this.gameConfig.load(tx);
       const active = await this.stories.active(tx, userId);
       const storyProgress = active
-        ? { chapter: active.progress.chapter, completed: active.progress.completed }
+        ? {
+            chapter: active.progress.chapter,
+            completed: active.progress.completed,
+            expInChapter: active.progress.expInChapter,
+          }
         : NO_STORY;
 
       // EXP counts once but the coins are still earned: a to-do once in a lifetime, a daily or
@@ -106,12 +112,20 @@ export class ChecksService {
             update: {},
           });
         }
+        if (summary.storyCompleted) {
+          await grantUnlocks(
+            tx,
+            userId,
+            { type: 'story_completed', story: active.story.slug },
+            now,
+          );
+        }
         const last = chapters.at(-1);
         if (last) {
           completedChapter = {
             number: last.number,
             title: last.title,
-            text: last.text,
+            text: textForClass(last.text, await this.stories.characterClass(tx, userId)),
             storyCompleted: summary.storyCompleted,
           };
         }
@@ -124,6 +138,7 @@ export class ChecksService {
           data: {
             chapter: applied.state.story.chapter,
             completed: applied.state.story.completed,
+            expInChapter: applied.state.story.expInChapter,
           },
         });
       }
@@ -214,7 +229,11 @@ export class ChecksService {
       // The coin loss is that of the chapter the player is in now.
       const active = await this.stories.active(tx, userId);
       const storyProgress = active
-        ? { chapter: active.progress.chapter, completed: active.progress.completed }
+        ? {
+            chapter: active.progress.chapter,
+            completed: active.progress.completed,
+            expInChapter: active.progress.expInChapter,
+          }
         : NO_STORY;
 
       const stats = await tx.userStats.findUniqueOrThrow({ where: { userId } });

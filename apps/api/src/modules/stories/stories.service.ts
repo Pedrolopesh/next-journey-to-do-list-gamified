@@ -6,6 +6,7 @@ import type { Prisma, Story, StoryProgress } from '../../generated/prisma/client
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { expForLevel } from '../progression/domain/index.js';
 import { GameConfigService } from '../progression/game-config.service.js';
+import { textForClass } from './class-scene.js';
 
 export type ActiveStory = { story: Story; progress: StoryProgress };
 
@@ -24,6 +25,15 @@ export class StoriesService {
     if (!progress) return null;
     const { story, ...rest } = progress;
     return { story, progress: rest };
+  }
+
+  /** The class of the character, which picks the passages a chapter has for each class (RF-28). */
+  async characterClass(tx: Prisma.TransactionClient, userId: string): Promise<string | null> {
+    const character = await tx.character.findUnique({
+      where: { userId },
+      select: { characterClass: true },
+    });
+    return character?.characterClass ?? null;
   }
 
   /** Catalog (RF-12) with what the user finished in each story. */
@@ -80,7 +90,7 @@ export class StoriesService {
 
   /**
    * My story (RF-29). Without `slug`, the active story; with `slug`, any story in the catalog. The
-   * text only shows in the finished chapters; the progress (EXP of the level) only in the current
+   * text only shows in the finished chapters; the progress (EXP of the chapter) only in the current
    * chapter of the active story.
    */
   async timeline(userId: string, slug?: string): Promise<Timeline> {
@@ -99,11 +109,11 @@ export class StoriesService {
     const progress = await this.prisma.storyProgress.findUnique({
       where: { userId_storyId: { userId, storyId: story.id } },
     });
-    const [chapters, stats, config, summaries] = await Promise.all([
+    const [chapters, config, summaries, characterClass] = await Promise.all([
       this.prisma.chapter.findMany({ where: { storyId: story.id }, orderBy: { number: 'asc' } }),
-      this.prisma.userStats.findUniqueOrThrow({ where: { userId } }),
       this.gameConfig.load(),
       this.list(userId),
+      this.characterClass(this.prisma, userId),
     ]);
     const summary = summaries.find((entry) => entry.slug === story.slug);
     if (!summary) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'História não encontrada');
@@ -123,9 +133,10 @@ export class StoriesService {
             : current
               ? ('current' as const)
               : ('locked' as const),
-          expInLevel: showProgress ? stats.expInLevel : null,
-          expForNextLevel: showProgress ? expForLevel(stats.level, config) : null,
-          text: completed ? chapter.text : null,
+          expInLevel: showProgress ? (progress?.expInChapter ?? 0) : null,
+          expForNextLevel: showProgress ? expForLevel(chapter.number, config) : null,
+          text: completed ? textForClass(chapter.text, characterClass) : null,
+          hook: completed ? chapter.hook : null,
         };
       }),
     };

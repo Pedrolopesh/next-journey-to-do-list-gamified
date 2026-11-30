@@ -1,0 +1,30 @@
+/* "Portal de capítulo" page */
+.portal-action {
+  font-weight: 700;
+}
+.portal-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.portal-gallery figure {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.portal-gallery canvas {
+  display: block;
+  width: 180px;
+  height: 192px;
+  image-rendering: pixelated;
+  background: linear-gradient(#26324f 0 88%, #3b4253 88%);
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+@media (max-width: 720px) {
+  .portal-gallery canvas {
+    width: 135px;
+    height: 144px;
+  }
+}

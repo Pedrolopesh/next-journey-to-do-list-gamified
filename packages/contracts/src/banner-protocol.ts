@@ -81,6 +81,8 @@ export const initMessageSchema = envelope(
     sceneKey: z.string().min(1),
     progress: progressSchema,
     timeOfDay: timeOfDaySchema,
+    /** HQ scene only: the camera comes close to the character (editing the appearance). */
+    closeUp: z.boolean().optional(),
   }),
 );
 

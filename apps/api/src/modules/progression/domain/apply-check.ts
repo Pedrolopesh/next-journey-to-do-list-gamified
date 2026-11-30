@@ -29,7 +29,7 @@ export type CheckRecord = {
   countsForChapter: boolean;
   /** Chapter the check counted in (null if the story was already finished). */
   chapterAtCheck: number | null;
-  /** The check raised the level and so finished chapter(s) of the active story. */
+  /** The check filled the EXP bar and so finished chapter(s) of the active story. */
   closedChapter: boolean;
 };
 
@@ -43,7 +43,7 @@ export type CheckSummary = {
   level: number;
   chapterCompleted: boolean;
   storyCompleted: boolean;
-  /** Chapters finished by this check, in order (one per level gained, until the story ends). */
+  /** Chapters finished by this check, in order (until the story ends). */
   completedChapters: number[];
   chapterProgress: { chapter: number; expInLevel: number; expToNext: number };
 };
@@ -75,7 +75,9 @@ export function applyCheck(
   }
   const bonusCoins = levelsGained * config.levelUpBonusCoins;
 
-  // Chapter: every level gained finishes one chapter of the active story, until the story ends
+  // Chapter: each story has its own EXP bar. The EXP of the check fills the chapter of the active
+  // story, and a full bar finishes the chapter (several at once if the EXP is enough), until the
+  // story ends. The general level above only gives the level-up bonus.
   let story = state.story;
   let countsForChapter = false;
   let chapterAtCheck: number | null = null;
@@ -85,23 +87,29 @@ export function applyCheck(
     countsForChapter = true;
     chapterAtCheck = story.chapter;
     let chapter = story.chapter;
-    for (let i = 0; i < levelsGained; i++) {
+    let expInChapter = story.expInChapter + exp;
+    while (expInChapter >= expForLevel(chapter, config)) {
+      expInChapter -= expForLevel(chapter, config);
       completedChapters.push(chapter);
       if (chapter >= config.chaptersPerStory) {
         storyCompleted = true;
+        expInChapter = 0;
         break;
       }
       chapter += 1;
     }
-    story = { chapter, completed: storyCompleted };
+    story = { chapter, completed: storyCompleted, expInChapter };
   }
   const closedChapter = completedChapters.length > 0;
 
-  const chapterProgress = {
-    chapter: story.chapter,
-    expInLevel: expInLevel,
-    expToNext: expForLevel(level, config),
-  };
+  // The bar the person sees: the chapter of the story (the general level when there is no story)
+  const chapterProgress = story.completed
+    ? { chapter: story.chapter, expInLevel, expToNext: expForLevel(level, config) }
+    : {
+        chapter: story.chapter,
+        expInLevel: story.expInChapter,
+        expToNext: expForLevel(story.chapter, config),
+      };
 
   return {
     state: {

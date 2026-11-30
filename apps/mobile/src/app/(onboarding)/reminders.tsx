@@ -58,7 +58,7 @@ export default function RemindersScreen() {
   return (
     <OnboardingScreen
       noReturn
-      preview={<CharacterPreview layers={characterLayers(me?.character ?? null)} />}
+      preview={<CharacterPreview layers={characterLayers(me?.character ?? null)} closeUp={false} />}
       title={t('onboarding.reminders.title')}
       subtitle={t('onboarding.reminders.text')}
       footer={

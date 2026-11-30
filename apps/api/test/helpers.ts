@@ -204,7 +204,7 @@ export async function me(ctx: TestContext, auth: AuthResponse) {
       expTotal: number;
       coins: number;
       totalChecks: number;
-      story: { chapter: number; completed: boolean };
+      story: { chapter: number; completed: boolean; expInChapter: number };
     };
   };
 }

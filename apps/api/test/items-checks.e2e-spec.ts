@@ -32,7 +32,7 @@ describe('itens e check', () => {
     expect(res.body).toMatchObject({ expGained: 20, coinsGained: 4, level: 1, leveledUp: false });
     const state = await me(ctx, auth);
     expect(state.player).toMatchObject({ expTotal: 20, coins: 4, totalChecks: 1 });
-    expect(state.player.story).toEqual({ chapter: 1, completed: false }); // without a level-up the chapter does not change
+    expect(state.player.story).toEqual({ chapter: 1, completed: false, expInChapter: 20 }); // the bar did not fill: same chapter
   });
 
   it('IDEMPOTENT: repeating the same checkId returns the same result without duplicating EXP', async () => {
@@ -120,6 +120,10 @@ describe('itens e check', () => {
     await ctx.prisma.userStats.update({
       where: { userId: auth.user.id },
       data: { expInLevel: 195, expTotal: 195 },
+    });
+    await ctx.prisma.storyProgress.updateMany({
+      where: { userId: auth.user.id, isActive: true },
+      data: { expInChapter: 195 },
     });
     const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'hard' }); // +20 EXP
     const res = await check(ctx, auth, item.id).expect(200);
@@ -236,12 +240,20 @@ describe('itens e check', () => {
       where: { userId: auth.user.id },
       data: { expInLevel: 195, expTotal: 195 },
     });
+    await ctx.prisma.storyProgress.updateMany({
+      where: { userId: auth.user.id, isActive: true },
+      data: { expInChapter: 195 },
+    });
     const item = await createItem(ctx, auth, { type: 'habit', difficulty: 'easy' });
     const checkId = randomUUID();
     const res = await check(ctx, auth, item.id, checkId).expect(200);
     expect(res.body.chapterCompleted).toBe(true);
     expect(res.body).toMatchObject({ leveledUp: true, level: 2 });
-    expect((await me(ctx, auth)).player.story).toEqual({ chapter: 2, completed: false });
+    expect((await me(ctx, auth)).player.story).toEqual({
+      chapter: 2,
+      completed: false,
+      expInChapter: 0,
+    });
     const undone = await ctx
       .http()
       .delete(`/v1/items/${item.id}/checks/${checkId}`)
@@ -249,7 +261,11 @@ describe('itens e check', () => {
       .expect(200);
     expect(undone.body).toMatchObject({ expGained: 0, level: 2 });
     expect((await me(ctx, auth)).player).toMatchObject({ level: 2, expInLevel: 0 });
-    expect((await me(ctx, auth)).player.story).toEqual({ chapter: 2, completed: false });
+    expect((await me(ctx, auth)).player.story).toEqual({
+      chapter: 2,
+      completed: false,
+      expInChapter: 0,
+    });
   });
 
   it('daily: streak, overdue and restoration on uncheck', async () => {

@@ -1,4 +1,3 @@
-import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Platform } from 'react-native';
 
@@ -8,12 +7,18 @@ const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 
 export const googleEnabled = GOOGLE_WEB_CLIENT_ID !== '';
 
+// The Google module is native: loading it only when used keeps Expo Go (which does not have it) from
+// crashing the whole app at startup. In a real build it is always there.
+const loadGoogle = () => import('@react-native-google-signin/google-signin');
+
 /** Prepares Google (once per screen that uses it). Does nothing without a configured client id. */
 export function configureGoogle(): void {
   if (!googleEnabled) return;
-  GoogleSignin.configure({
-    webClientId: GOOGLE_WEB_CLIENT_ID,
-    ...(GOOGLE_IOS_CLIENT_ID ? { iosClientId: GOOGLE_IOS_CLIENT_ID } : {}),
+  void loadGoogle().then(({ GoogleSignin }) => {
+    GoogleSignin.configure({
+      webClientId: GOOGLE_WEB_CLIENT_ID,
+      ...(GOOGLE_IOS_CLIENT_ID ? { iosClientId: GOOGLE_IOS_CLIENT_ID } : {}),
+    });
   });
 }
 
@@ -24,6 +29,7 @@ export async function isAppleAvailable(): Promise<boolean> {
 
 /** Opens the Google login and returns the ID token, or `null` if the person cancelled. */
 export async function getGoogleIdToken(): Promise<string | null> {
+  const { GoogleSignin, isSuccessResponse } = await loadGoogle();
   await GoogleSignin.hasPlayServices();
   const result = await GoogleSignin.signIn();
   return isSuccessResponse(result) ? (result.data.idToken ?? null) : null;

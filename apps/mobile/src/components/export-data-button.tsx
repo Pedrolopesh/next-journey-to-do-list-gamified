@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Share } from 'react-native';
 
 import { fetchDataExport } from '@/api/endpoints';
-import { Button } from '@/components/button';
+import { NavRow } from '@/components/nav-row';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 
@@ -24,9 +24,8 @@ export function ExportDataButton() {
   });
 
   return (
-    <Button
+    <NavRow
       label={t('settings.export')}
-      variant="secondary"
       loading={loading}
       onPress={() => {
         void run(async () => {

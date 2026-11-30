@@ -11,7 +11,7 @@ const base = {
     expTotal: 300,
     coins: 42,
     totalChecks: 30,
-    story: { chapter: 3, completed: false },
+    story: { chapter: 3, completed: false, expInChapter: 0 },
     expForNextLevel: 200,
   },
   character: null,
@@ -44,7 +44,10 @@ describe('StoryProgressCard', () => {
   });
 
   it('a completed story shows the full bar', async () => {
-    mockMe = { ...base, player: { ...base.player, story: { chapter: 5, completed: true } } };
+    mockMe = {
+      ...base,
+      player: { ...base.player, story: { chapter: 5, completed: true, expInChapter: 0 } },
+    };
     await render(<StoryProgressCard />);
     expect(screen.getByText('História concluída')).toBeTruthy();
     expect(screen.getByRole('progressbar').props.accessibilityValue).toMatchObject({ now: 100 });
