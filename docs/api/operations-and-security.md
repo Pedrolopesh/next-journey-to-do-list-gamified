@@ -40,6 +40,7 @@ The alert goes to the log at `error` level with `alert: true` (once per window) 
 - `helmet` on. The Swagger page uses inline scripts, so the CSP only relaxes when it is on.
 - CORS with an explicit list (`CORS_ORIGINS`); with no list, no web origin is accepted (the native app does not need it).
 - Behind a reverse proxy, `TRUST_PROXY=true` makes the API trust the first hop, so the limit sees the real IP.
+- The reverse proxy writes its access logs with the same masked IP (IPv4 without the last number, IPv6 with only the first two groups); its limits use the full address in memory. The proxy error logs have a fixed format and keep the full address; they are rotated daily and removed within 7 days, with or without traffic.
 - `/v1` versioning; the health endpoint is at the root and is public, with no sensitive data.
 
 ## Environment variables

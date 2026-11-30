@@ -33,6 +33,13 @@ describe('legal documents', () => {
     expect(text).toContain('Aparelhos conectados');
   });
 
+  it('states how long the full IP address is kept and names no diagnostics service', () => {
+    const text = JSON.stringify(documents.privacy);
+    expect(text).toContain('o endereço IP completo por até 7 dias');
+    expect(text).toContain('apagado em até 7 dias');
+    expect(text).not.toMatch(/monitoramento|serviço de diagnóstico/i);
+  });
+
   it('the contact section only exists when the contact email is set', () => {
     for (const slug of LEGAL_SLUGS) {
       const headings = documents[slug].sections.map((section) => section.heading);

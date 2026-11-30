@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1a1a2e" />
+    <title>Next Journey: suas tarefas viram uma aventura</title>
+    <meta
+      name="description"
+      content="Lista de tarefas gamificada: diários, tarefas e hábitos rendem EXP e moedas e fazem o seu herói avançar por uma história em capítulos."
+    />
+    <link rel="icon" type="image/png" href="../../../mobile/assets/images/favicon.png" />
+  </head>
+  <body>
+    <div class="xp" aria-hidden="true"><i id="xp"></i></div>
+    <div class="sky" id="sky" aria-hidden="true"></div>
+
+    <header class="top">
+      <div class="bar">
+        <a class="brand" href="#inicio">
+          <img src="../../../mobile/assets/images/logo-livro.png" alt="" width="36" height="36" />
+          <span>Next Journey</span>
+        </a>
+        <nav aria-label="Seções">
+          <a class="button outline small" href="#como-funciona" data-art="tasks">Como funciona</a>
+          <a class="button outline small" href="#historias" data-art="story">Histórias</a>
+          <a class="button outline small" href="/support" data-art="character">Suporte</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="inicio">
+        <div class="pitch">
+          <p class="kicker">Lista de tarefas gamificada</p>
+          <h1>A sua <span>próxima Jornada</span></h1>
+          <p class="lead">
+            Cada tarefa que você conclui é um passo da história do seu herói. Organize o dia,
+            mantenha os hábitos e veja o mundo avançar.
+          </p>
+          <p class="soon">Em breve para iPhone e Android</p>
+          <a class="button big shine" href="#como-funciona" data-art="flag">Ver como funciona</a>
+        </div>
+        <div class="stage-box">
+          <div class="stage" id="hero-stage">
+            <canvas id="stage" width="390" height="220" aria-label="Herói em sua jornada"></canvas>
+          </div>
+          <div class="chips" id="chips" role="group" aria-label="Cenário"></div>
+          <p class="tagline" id="tagline" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="como-funciona" data-nav="como-funciona">
+        <h2>Suas tarefas viram uma aventura</h2>
+        <p class="sub">Três jeitos de organizar o dia, todos fazendo a história andar.</p>
+        <div class="cards" id="types"></div>
+      </section>
+
+      <section data-nav="como-funciona">
+        <h2>Marque e ganhe recompensas</h2>
+        <p class="sub">O que você faz na vida real aparece no jogo na mesma hora.</p>
+        <div class="cards four" id="rewards"></div>
+        <div class="badges" id="badges" aria-hidden="true"></div>
+      </section>
+
+      <section id="historias" data-nav="historias">
+        <h2>Escolha a sua história</h2>
+        <p class="sub">
+          Cada uma tem cenário, capítulos e progresso próprios. Troque quando quiser, sem perder
+          nada.
+        </p>
+        <div class="cards" id="stories"></div>
+      </section>
+
+      <section class="hq">
+        <h2>Um herói do seu jeito</h2>
+        <p class="sub">
+          Monte a aparência, escolha uma classe e volte ao seu QG, que muda junto com a história.
+        </p>
+        <div class="stage" id="hq-stage">
+          <canvas id="hq" width="390" height="220" aria-label="Personagem no QG"></canvas>
+        </div>
+        <button class="button" type="button" id="shuffle" data-art="bolt">Sortear aparência</button>
+      </section>
+    </main>
+
+    <footer>
+      <div class="ground" aria-hidden="true"></div>
+      <div class="inner">
+        <div class="loot" id="loot" aria-hidden="true"></div>
+        <h2>A sua jornada continua</h2>
+        <a class="button big shine" href="#inicio" data-art="flag">Voltar ao início</a>
+        <nav aria-label="Informações">
+          <a class="button outline small" href="/legal/privacy" data-art="target">
+            Política de Privacidade
+          </a>
+          <a class="button outline small" href="/legal/terms" data-art="story">Termos de Uso</a>
+          <a class="button outline small" href="/support" data-art="character">Suporte</a>
+          <a class="button outline small danger" href="/delete-account" data-art="moon">
+            Excluir conta
+          </a>
+        </nav>
+        <p>
+          Arte do Liberated Pixel Cup sob licenças abertas:
+          <a href="/lab/CREDITS-LPC.md">créditos dos personagens</a> e
+          <a href="/lab/CREDITS-CENARIOS.md">créditos dos cenários</a>.
+        </p>
+        <p>
+          <a href="mailto:contact@wetechhub.com.br">contact@wetechhub.com.br</a><br />
+          © 2026 WE TECH HUB TECHNOLOGIES LTDA
+        </p>
+      </div>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

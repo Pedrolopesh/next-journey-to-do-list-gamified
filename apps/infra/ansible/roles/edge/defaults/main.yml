@@ -2,3 +2,6 @@
 edge_webroot: /var/www/certbot
 # No contact email at Let's Encrypt; set one to receive expiry notices.
 edge_certbot_email: ''
+# Outside /var/log/nginx on purpose: the distribution rotation matches every file there and counts rotations
+# of non-empty files only, which does not limit the age.
+edge_error_log_dir: /var/log/nginx-nj
