@@ -24,6 +24,12 @@ With `SMOKE_REAL_EMAIL=1` it also runs the real delivery check (`tests/real-emai
 
 `sudo nj-app-rollback <dev|prd>` on the host switches back to the previous image (see `pipeline.md`). Migrations are not undone; reverting a migration is a separate decision (restore a backup).
 
+## Social sign-in
+
+The public client ids that each environment accepts are set in the private inventory: `app_envs.<env>.apple_client_id` (bundle id of the app) and `app_envs.<env>.google_client_ids` (comma-separated OAuth client ids). An empty value keeps that provider unavailable. No client secret is used.
+
+To apply a change, run `ansible-playbook app.yml --tags app` from `apps/infra/ansible`, then, with the vault open, `sudo systemctl reload nj@<env>` on the host to recreate the API with the new values.
+
 ## Operate
 
 ```bash

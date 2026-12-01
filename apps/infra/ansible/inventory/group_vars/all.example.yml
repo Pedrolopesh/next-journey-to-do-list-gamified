@@ -14,10 +14,13 @@ app_envs:
     port: 3010
     host: api-dev.example.com
     apple_client_id: 'com.example.app.dev' # bundle id of the dev app (Sign in with Apple audience)
+    # Public OAuth client ids, comma separated (Sign in with Google audiences)
+    google_client_ids: 'web-dev.apps.googleusercontent.com,ios-dev.apps.googleusercontent.com'
   prd:
     port: 3020
     host: api.example.com
     apple_client_id: 'com.example.app' # bundle id of the production app
+    google_client_ids: 'web.apps.googleusercontent.com,ios.apps.googleusercontent.com'
 app_mail_from: 'Next Journey <no-reply@example.com>'
 # Public contact for the legal texts and the support page (optional)
 app_legal_contact_email: 'contact@example.com'
