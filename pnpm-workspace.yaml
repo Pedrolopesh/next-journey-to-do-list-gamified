@@ -64,3 +64,5 @@ overrides:
   # Fixes for high-severity advisories in transitive dependencies (Expo tooling and HTTP client)
   node-forge: '>=1.4.1'
   follow-redirects: '>=1.16.2'
+  # Command injection on Windows (critical), fixed in the same major line
+  'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.2 <8'
