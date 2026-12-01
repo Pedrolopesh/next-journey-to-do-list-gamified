@@ -27,7 +27,7 @@ main:          build and push to GHCR (by digest) -> Trivy scan of the pushed im
 ssh <admin>@<host> sudo nj-app-rollback prd
 ```
 
-It switches the stack back to the previous image and reloads the unit. Images are kept for seven days. Migrations are not undone, so they must be backward compatible for one release (add first, remove later: expand/contract); reverting data is a backup restore.
+It switches the stack back to the previous image and reloads the unit. The current and the previous images of each environment are held by containers that are created and never started (`nj-keep-*`, managed by `nj-keep-images` on every release), so no image prune removes them; other unused images are removed after seven days by the release, or sooner by any scheduled prune on the host. Do not remove those containers. Migrations are not undone, so they must be backward compatible for one release (add first, remove later: expand/contract); reverting data is a backup restore.
 
 ## Exceptions to the vulnerability scan
 

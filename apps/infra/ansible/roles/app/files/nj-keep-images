@@ -1,0 +1,34 @@
+#!/bin/bash
+# Holds the current and the previous images of every environment with containers that are created but
+# never started, so no image cleanup on the host (the one in nj-release or any scheduled prune) removes
+# what nj-app-rollback needs. Holders of older releases are dropped.
+# Usage: nj-keep-images
+set -euo pipefail
+conf_dir="${NJ_CONF_DIR:-/etc/nextjourney}"
+label=nj.keep
+wanted=" "
+
+for env in dev prd; do
+  for key in NJ_TAG NJ_PREV_TAG; do
+    tag=$(grep -s "^${key}=" "${conf_dir}/${env}.env" | cut -d= -f2 || true)
+    [ -n "$tag" ] || continue
+    for repo in nj-api nj-api-migrate; do
+      name="${label/./-}-${repo}-${tag}"
+      case "$wanted" in *" ${name} "*) continue ;; esac
+      id=$(docker image inspect -f '{{.Id}}' "${repo}:${tag}" 2>/dev/null) || continue
+      wanted+="${name} "
+      held=$(docker container inspect -f '{{.Image}}' "$name" 2>/dev/null) || held=""
+      [ "$held" = "$id" ] && continue
+      [ -z "$held" ] || docker rm "$name" >/dev/null
+      docker create --name "$name" --label "$label" --network none "${repo}:${tag}" >/dev/null
+      echo "holding ${repo}:${tag}"
+    done
+  done
+done
+
+for name in $(docker ps -a --filter "label=${label}" --format '{{.Names}}'); do
+  case "$wanted" in
+    *" ${name} "*) ;;
+    *) docker rm "$name" >/dev/null && echo "released ${name}" ;;
+  esac
+done

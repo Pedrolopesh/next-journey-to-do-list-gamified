@@ -66,6 +66,7 @@
     - nj-build-local
     - nj-pull-verified
     - nj-release
+    - nj-keep-images
     - nj-app-rollback
     - nj-ci-entry
 
