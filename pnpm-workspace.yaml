@@ -66,3 +66,7 @@ overrides:
   follow-redirects: '>=1.16.2'
   # Command injection on Windows (critical), fixed in the same major line
   'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.2 <8'
+  # DoS fixes with a published fixed version, each in the same major line
+  'minimatch@>=11.0.0 <11.0.7': '>=11.0.9 <12'
+  'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
+  'ws@>=8.0.0 <8.23.0': '>=8.23.1 <9'
