@@ -124,6 +124,7 @@ describe('banner controller', () => {
         setTime: (time: string) => calls.push(`time:${time}`),
         setCharacter: () => calls.push('character'),
         setCloseUp: (closeUp: boolean) => calls.push(`closeUp:${closeUp}`),
+        setDirection: (direction: string) => calls.push(`direction:${direction}`),
         setProgress: (progress: number) => calls.push(`progress:${progress}`),
         celebrate: (progress: number) => calls.push(`celebrate:${progress}`),
         pause: () => calls.push('pause'),
@@ -166,6 +167,7 @@ describe('banner controller', () => {
         'time:night',
         'character',
         'closeUp:false',
+        'direction:down',
         'show',
       ]);
       expect(root.dataset.sceneKey).toBe('castle');
@@ -182,6 +184,7 @@ describe('banner controller', () => {
         'time:night',
         'character',
         'closeUp:false',
+        'direction:down',
         'show',
       ]);
     });
@@ -193,6 +196,15 @@ describe('banner controller', () => {
       calls.length = 0;
       receive({ ...init, payload: { ...init.payload, scene: 'journey', closeUp: true } });
       expect(calls).toContain('closeUp:false');
+    });
+
+    it('INIT qg may turn the character to any side, and faces the front otherwise', () => {
+      const { calls, receive } = setupQg();
+      receive({ ...init, payload: { ...init.payload, direction: 'left' } });
+      expect(calls).toContain('direction:left');
+      calls.length = 0;
+      receive(init);
+      expect(calls).toContain('direction:down');
     });
 
     it('SET_TIME_OF_DAY and SET_CHARACTER reach the HQ', () => {
@@ -270,6 +282,7 @@ describe('portal crossing on the journey', () => {
       setTime: vi.fn(),
       setCharacter: vi.fn(),
       setCloseUp: vi.fn(),
+      setDirection: vi.fn(),
       celebrate: vi.fn(),
       setProgress: vi.fn(),
       syncProgress: vi.fn(),

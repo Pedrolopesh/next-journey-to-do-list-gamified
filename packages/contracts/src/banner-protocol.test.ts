@@ -90,6 +90,26 @@ describe('aparência LPC detalhada (look)', () => {
     ).toBe(true);
   });
 
+  it('INIT aceita o lado para onde o personagem olha e recusa um lado desconhecido', () => {
+    const init = (direction?: string) => ({
+      v: 1,
+      type: 'INIT',
+      payload: {
+        scene: 'qg',
+        sceneKey: 'beach',
+        progress: 0,
+        timeOfDay: 'afternoon',
+        character,
+        ...(direction ? { direction } : {}),
+      },
+    });
+    expect(parseAppToBannerMessage(init()).ok).toBe(true);
+    for (const side of ['down', 'left', 'up', 'right']) {
+      expect(parseAppToBannerMessage(init(side)).ok).toBe(true);
+    }
+    expect(parseAppToBannerMessage(init('diagonal')).ok).toBe(false);
+  });
+
   it('rejeita look com chave fora do padrão (nada de caminho ou texto livre)', () => {
     expect(lpcLookSchema.safeParse({ ...look, hair: '../etc/passwd' }).success).toBe(false);
     expect(lpcLookSchema.safeParse({ ...look, skin: 'A B' }).success).toBe(false);

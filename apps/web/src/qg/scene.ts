@@ -4,6 +4,7 @@ import type { CharacterLayers } from '@nextjourney/contracts';
 
 import { catalog, loadTiles, sheetSrc } from './assets';
 import { selectionFromLayers } from './character-map';
+import type { Direction } from './compose';
 import { createQgEngine, JOURNEY_STOPS, type QgEngine } from './engine';
 import { archTheme } from './portal/arch';
 import { createArchStage } from './portal/stage';
@@ -25,6 +26,8 @@ export type QgScene = {
   setCharacter: (layers: CharacterLayers) => void;
   /** Camera close to the character, or the whole scenery. */
   setCloseUp: (closeUp: boolean) => void;
+  /** The side the character faces (outside the journey, where they always walk to the right). */
+  setDirection: (direction: Direction) => void;
   /** Chapter progress (0 to 1): on the journey it becomes the character's stop. */
   setProgress: (progress: number, options?: { animate?: boolean }) => void;
   /**
@@ -87,6 +90,7 @@ export function createQgScene(root: HTMLElement): QgScene {
     snap: true,
     layers: null as CharacterLayers | null,
     closeUp: false,
+    direction: 'down' as Direction,
   };
 
   const apply = (): void => {
@@ -95,6 +99,7 @@ export function createQgScene(root: HTMLElement): QgScene {
     engine.state.time = pending.time;
     engine.state.journey = pending.journey;
     engine.state.closeUp = pending.closeUp;
+    engine.state.direction = pending.direction;
     if (pending.snap) engine.placeHero(pending.stop);
     else engine.state.stop = pending.stop;
     pending.snap = false;
@@ -198,6 +203,10 @@ export function createQgScene(root: HTMLElement): QgScene {
     },
     setCloseUp(closeUp) {
       pending.closeUp = closeUp;
+      apply();
+    },
+    setDirection(direction) {
+      pending.direction = direction;
       apply();
     },
     setProgress(progress, options) {

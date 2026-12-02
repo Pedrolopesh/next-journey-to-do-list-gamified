@@ -83,6 +83,8 @@ export const initMessageSchema = envelope(
     timeOfDay: timeOfDaySchema,
     /** HQ scene only: the camera comes close to the character (editing the appearance). */
     closeUp: z.boolean().optional(),
+    /** HQ scene only: the side the character faces (front by default), to see them from every angle. */
+    direction: z.enum(['down', 'left', 'up', 'right']).optional(),
   }),
 );
 

@@ -170,7 +170,7 @@
     "skip": "Pular tutorial",
     "start": "Começar a jornada",
     "replay": "Ver o tutorial",
-    "tapHint": "Depois do tutorial, é só tocar aqui",
+    "back": "Voltar",
     "createFirst": "Criar minha primeira tarefa",
     "exp": {
       "title": "Sua jornada começa aqui",
@@ -189,12 +189,12 @@
       "text": "Pelo menu você também chega ao seu perfil."
     },
     "profileLinks": {
-      "title": "Conquistas e Minha história",
-      "text": "Aqui ficam as conquistas, com algumas surpresas escondidas, o histórico de tarefas e a Minha história, onde você lê os capítulos que já abriu."
+      "title": "Tudo sobre você, no perfil",
+      "text": "Veja as conquistas e a Minha história, personalize usuário e personagem e mude de história ou jornada. Bom caminho!"
     },
     "hq": {
       "title": "Troque de personagem e de história",
-      "text": "Aqui no QG você muda o visual do personagem e escolhe outro cenário quando quiser, sem perder o progresso de cada um. Bom caminho!"
+      "text": "Aqui no QG você muda o visual do personagem e escolhe outro cenário quando quiser, sem perder o progresso de cada um."
     }
   },
   "timeline": {
@@ -371,12 +371,15 @@
     "details": "Ajustar detalhes",
     "nameHint": "Pode mudar depois no Perfil.",
     "presetNames": {
-      "adventurer": "Aventureiro",
-      "warrior": "Guerreira",
-      "explorer": "Explorador",
-      "student": "Estudante",
-      "legend": "Lenda"
+      "adventurer": "Bob",
+      "warrior": "Tony",
+      "explorer": "Zé Gotinha",
+      "student": "Mel",
+      "legend": "Nico"
     },
+    "timeOfDay": "Momento do dia",
+    "rotateLeft": "Girar o personagem para a esquerda",
+    "rotateRight": "Girar o personagem para a direita",
     "customizeCta": "Customize o seu personagem",
     "skipPresets": "Pular",
     "continue": "Continuar",

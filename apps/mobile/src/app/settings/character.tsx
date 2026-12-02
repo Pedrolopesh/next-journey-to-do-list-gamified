@@ -11,7 +11,7 @@ import { putCharacter } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
 import { queryKeys, showNextPending, useMe } from '@/api/queries';
 import { CharacterForm } from '@/components/character-form';
-import { CharacterPreview } from '@/components/character-preview';
+import { CharacterStage } from '@/components/character-stage';
 import { toast } from '@/features/feedback/toast-store';
 import { characterLayers } from '@/features/qg/character-layers';
 import { colors, radius, size, space } from '@/theme';
@@ -31,7 +31,7 @@ export default function EditCharacterScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Edge-to-edge banner at the top, as on the Home: the options scroll below */}
       <View>
-        <CharacterPreview layers={preview ?? characterLayers(me?.character ?? null)} />
+        <CharacterStage layers={preview ?? characterLayers(me?.character ?? null)} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}

@@ -60,8 +60,25 @@ describe('GuidedTour', () => {
     expect(hints()).toHaveLength(0);
     await fireEvent.press(screen.getByText('Próximo'));
     expect(hints()).toHaveLength(3);
-    expect(screen.getByText('Depois do tutorial, é só tocar aqui')).toBeTruthy();
+    // The hand is enough: no sentence over it
+    expect(screen.queryByText(/é só tocar aqui/)).toBeNull();
     expect(screen.getByText('Próximo')).toBeTruthy();
+  });
+
+  it('goes back one step at a time, and not before the first', async () => {
+    const onOpen = jest.fn();
+    await inProvider(<GuidedTour steps={STEPS} onOpen={onOpen} onFinish={jest.fn()} />);
+    expect(screen.queryByText('Voltar')).toBeNull();
+
+    await fireEvent.press(screen.getByText('Próximo'));
+    await fireEvent.press(screen.getByText('Próximo'));
+    expect(screen.getByText('3 de 3')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Voltar'));
+    expect(screen.getByText('2 de 3')).toBeTruthy();
+    expect(onOpen).toHaveBeenLastCalledWith(STEPS[1]);
+    await fireEvent.press(screen.getByText('Voltar'));
+    expect(screen.getByText('1 de 3')).toBeTruthy();
+    expect(screen.queryByText('Voltar')).toBeNull();
   });
 
   it('tells the app which step opened, so it can go to its tab', async () => {
@@ -118,6 +135,14 @@ describe('TOUR_STEPS', () => {
       expect(texts[entry.key]).toBeTruthy();
       expect(entry.target ?? entry.tabs).toBeDefined();
     }
+  });
+
+  it('shows the Home steps first, so the tour does not come back to it at the end', () => {
+    const routes = TOUR_STEPS.map((entry) => entry.route);
+    const lastHome = routes.lastIndexOf('/');
+    expect(routes.slice(0, lastHome + 1).every((route) => route === '/')).toBe(true);
+    expect(TOUR_STEPS.map((entry) => entry.key).slice(0, 2)).toEqual(['exp', 'hq']);
+    expect(routes.at(-1)).toBe('/profile');
   });
 });
 

@@ -39,6 +39,14 @@ describe('IntroCheckDemo', () => {
     warn.mockRestore();
   });
 
+  it('points at the check until the first time it is touched', async () => {
+    await render(<IntroCheckDemo />);
+    const hint = () => screen.queryAllByTestId('tour-tap-hint', { includeHiddenElements: true });
+    expect(hint()).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('checkbox', { name: /Marcar Estudar/ }));
+    expect(hint()).toHaveLength(0);
+  });
+
   it('checking again gives the coins back, but the EXP only counts once', async () => {
     jest.spyOn(toast, 'warning').mockImplementation(() => undefined);
     await render(<IntroCheckDemo />);

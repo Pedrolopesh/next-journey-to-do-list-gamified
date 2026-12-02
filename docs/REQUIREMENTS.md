@@ -398,7 +398,7 @@ Every message follows the format `{ v: 1, type, payload }` and is validated with
 
 | Direction | Type | Payload | Effect |
 |---|---|---|---|
-| App → Banner | `INIT` | scene (`qg` or `map`), character layers, `sceneKey`, `progress` (0 to 1), `timeOfDay` | Builds the scene at the saved position, with no entrance animation. |
+| App → Banner | `INIT` | scene (`qg` or `map`), character layers, `sceneKey`, `progress` (0 to 1), `timeOfDay`; in the HQ also an optional `closeUp` and `direction` (`down`, `left`, `up` or `right`; the front by default) | Builds the scene at the saved position, with no entrance animation. |
 | App → Banner | `ITEM_CHECKED` | the new `progress` | A 5 s run to the new position, then back to the walk. It is the same event for the 3 item types. |
 | App → Banner | `CHAPTER_COMPLETED` | the next `sceneKey` | The character reaches the left edge, a fade to black, the new scene loads and he enters from the right. |
 | App → Banner | `SET_CHARACTER` | character layers | Swaps the layers without reloading the scene. |
