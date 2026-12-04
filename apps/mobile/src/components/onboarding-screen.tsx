@@ -3,7 +3,6 @@ import { type ReactNode, useCallback, useEffect } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -74,7 +73,8 @@ export function OnboardingScreen({
     // The footer (primary action) rises with the keyboard instead of hiding behind it
     <KeyboardAvoidingView
       style={[styles.container, showPreview ? null : { paddingTop: insets.top + space[8] }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Android draws edge to edge: the window does not shrink for the keyboard, so it pads too
+      behavior="padding"
     >
       {showPreview ? (
         <View style={{ paddingTop: insets.top }}>

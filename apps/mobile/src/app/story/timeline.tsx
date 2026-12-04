@@ -13,7 +13,7 @@ import { ChapterReader } from '@/components/chapter-reader';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { TabScreen } from '@/components/tab-screen';
 import { useAction } from '@/features/feedback/use-action';
-import { colors, fontSize, mix, radius, rgba, space } from '@/theme';
+import { colors, fontSize, mix, pixelText, radius, rgba, space } from '@/theme';
 
 /** Thickness of the "ledge" under the story cards and the "Ler" buttons (quest-style buttons). */
 const CARD_LEDGE = 5;
@@ -156,7 +156,7 @@ export default function TimelineScreen() {
                         style={[styles.storyName, { color: story.themeColor }]}
                         numberOfLines={1}
                       >
-                        {story.name}
+                        {pixelText(story.name)}
                       </Text>
                       <Text style={styles.storyMeta}>
                         {t('timeline.chaptersDone', {
@@ -165,7 +165,7 @@ export default function TimelineScreen() {
                         })}
                       </Text>
                       {story.isActive ? (
-                        <Text style={styles.badge}>{t('timeline.activeBadge')}</Text>
+                        <Text style={styles.badge}>{pixelText(t('timeline.activeBadge'))}</Text>
                       ) : null}
                     </Pressable>
                   );
@@ -260,7 +260,7 @@ export default function TimelineScreen() {
                           }}
                           style={({ pressed }) => [styles.read, pressed && styles.readPressed]}
                         >
-                          <Text style={styles.readText}>{t('timeline.read')}</Text>
+                          <Text style={styles.readText}>{pixelText(t('timeline.read'))}</Text>
                           <IconChevronRight
                             size={16}
                             color={colors.brand.primaryLight}

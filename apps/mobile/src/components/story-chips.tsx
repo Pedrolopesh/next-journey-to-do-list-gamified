@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, mix, radius, rgba, size, space } from '@/theme';
+import { colors, fontSize, mix, pixelText, radius, rgba, size, space } from '@/theme';
 
 type Chip = { slug: string; name: string; color: string };
 
@@ -55,7 +55,7 @@ export function StoryChips({ stories, selected, onSelect }: Props) {
               ];
             }}
           >
-            <Text style={styles.label}>{story.name}</Text>
+            <Text style={styles.label}>{pixelText(story.name)}</Text>
           </Pressable>
         );
       })}
