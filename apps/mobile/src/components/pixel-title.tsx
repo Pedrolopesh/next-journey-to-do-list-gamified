@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { gradientColor } from '@/features/onboarding/title-gradient';
-import { colors, fontSize } from '@/theme';
+import { colors, fontSize, pixelText } from '@/theme';
 
 /** Colors the accent line goes through; the gold of the design comes first and is the still one. */
 const STOPS = [
@@ -52,7 +52,7 @@ export function PixelTitle({ lead, accent }: Props) {
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={`${lead} ${accent}`}>
       <Text style={[styles.lead, font]} importantForAccessibility="no">
-        {lead}
+        {pixelText(lead)}
       </Text>
       <Text style={[styles.accent, font]} importantForAccessibility="no">
         {letters.map((letter, i) => (

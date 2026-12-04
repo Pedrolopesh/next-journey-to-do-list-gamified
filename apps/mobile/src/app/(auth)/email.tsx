@@ -2,6 +2,7 @@ import { emailStartRequestSchema } from '@nextjourney/contracts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Keyboard } from 'react-native';
 
 import { emailStart } from '@/api/endpoints';
 import { useEmailFlow } from '@/auth/email-flow-store';
@@ -40,6 +41,9 @@ export default function EmailScreen() {
     const ok = await run(() => emailStart(parsed.data));
     if (ok) {
       useEmailFlow.getState().set(parsed.data.email);
+      // Android reports no new keyboard event when it stays open across screens: close it so the
+      // code screen opens its own and lifts the buttons above it
+      Keyboard.dismiss();
       router.push('/code');
     }
   };

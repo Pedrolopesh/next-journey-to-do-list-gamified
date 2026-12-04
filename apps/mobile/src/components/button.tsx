@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, mix, radius, size } from '@/theme';
+import { colors, fontSize, mix, pixelText, radius, size } from '@/theme';
 
 type Props = {
   label: string;
@@ -60,7 +60,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={filled ? colors.text.onPrimary : colors.brand.primaryLight} />
       ) : (
-        <Text style={[styles.label, !filled && styles.ghostLabel]}>{label}</Text>
+        <Text style={[styles.label, !filled && styles.ghostLabel]}>{pixelText(label)}</Text>
       )}
     </Pressable>
   );
