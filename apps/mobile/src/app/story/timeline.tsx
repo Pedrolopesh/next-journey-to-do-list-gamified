@@ -13,7 +13,12 @@ import { ChapterReader } from '@/components/chapter-reader';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { TabScreen } from '@/components/tab-screen';
 import { useAction } from '@/features/feedback/use-action';
-import { colors, fontSize, radius, space } from '@/theme';
+import { colors, fontSize, mix, radius, rgba, space } from '@/theme';
+
+/** Thickness of the "ledge" under the story cards and the "Ler" buttons (quest-style buttons). */
+const CARD_LEDGE = 5;
+const CARD_SUNK = 2;
+const READ_LEDGE = 4;
 
 /**
  * My story (RF-29): the journey banner on top, the stories (one per scenery) to pick from
@@ -118,11 +123,34 @@ export default function TimelineScreen() {
                         setPicked(story.slug);
                         setReading(null);
                       }}
-                      style={[
-                        styles.storyCard,
-                        { borderColor: isSelected ? story.themeColor : colors.border.subtle },
-                        isSelected && styles.storyCardSelected,
-                      ]}
+                      style={({ pressed }) => {
+                        const sunk = isSelected || pressed;
+                        return [
+                          styles.storyCard,
+                          {
+                            backgroundColor: isSelected
+                              ? mix(story.themeColor, colors.bg.sunken, 0.45)
+                              : colors.bg.surface,
+                            borderColor: isSelected
+                              ? story.themeColor
+                              : mix(story.themeColor, colors.bg.base, 0.3),
+                            borderBottomColor: mix(story.themeColor, '#000000', 0.55),
+                            borderBottomWidth: sunk ? CARD_SUNK : CARD_LEDGE,
+                            // the total height stays the same while the card sinks
+                            marginTop: sunk ? CARD_LEDGE - CARD_SUNK : 0,
+                          },
+                          isSelected && {
+                            boxShadow: [
+                              {
+                                offsetX: 0,
+                                offsetY: 0,
+                                blurRadius: 14,
+                                color: rgba(story.themeColor, 0.55),
+                              },
+                            ],
+                          },
+                        ];
+                      }}
                     >
                       <Text
                         style={[styles.storyName, { color: story.themeColor }]}
@@ -224,14 +252,21 @@ export default function TimelineScreen() {
                         <Text style={styles.chapterTitle}>{chapter.title}</Text>
                       </View>
                       {readable ? (
-                        <View style={styles.read}>
+                        <Pressable
+                          // the row already says it opens the chapter: this is its quest-style face
+                          accessible={false}
+                          onPress={() => {
+                            setReading(chapter.number);
+                          }}
+                          style={({ pressed }) => [styles.read, pressed && styles.readPressed]}
+                        >
                           <Text style={styles.readText}>{t('timeline.read')}</Text>
                           <IconChevronRight
                             size={16}
                             color={colors.brand.primaryLight}
                             strokeWidth={2.5}
                           />
-                        </View>
+                        </Pressable>
                       ) : null}
                     </View>
                     {percent !== null && chapter.expInLevel !== null && chapter.expForNextLevel ? (
@@ -264,19 +299,23 @@ export default function TimelineScreen() {
 const styles = StyleSheet.create({
   content: { gap: space[12], paddingBottom: space[40] },
   heading: { color: colors.text.primary, fontSize: fontSize[16], fontWeight: '600' },
-  cards: { gap: space[8], paddingRight: space[16] },
+  cards: { gap: space[8], paddingRight: space[16], paddingVertical: space[8] },
   storyCard: {
     width: 150,
+    minHeight: 96,
     gap: space[4],
-    backgroundColor: colors.bg.surface,
-    borderRadius: radius.card,
-    borderWidth: 1,
+    borderRadius: radius.sm,
+    borderWidth: 2,
     padding: space[12],
   },
-  storyCardSelected: { borderWidth: 2 },
-  storyName: { fontSize: fontSize[15], fontWeight: '700' },
+  // medium weight: in the bold one the "c" reads as an "o" at this size
+  storyName: { fontFamily: 'PixelifySans_500Medium', fontSize: fontSize[17] },
   storyMeta: { color: colors.text.secondary, fontSize: fontSize[12] },
-  badge: { color: colors.status.success, fontSize: fontSize[11], fontWeight: '700' },
+  badge: {
+    color: colors.status.success,
+    fontFamily: 'PixelifySans_500Medium',
+    fontSize: fontSize[13],
+  },
   summary: { gap: space[8] },
   description: { color: colors.text.secondary, fontSize: fontSize[13] },
   chapter: {
@@ -316,13 +355,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    backgroundColor: colors.bg.base,
+    borderRadius: radius.sm,
+    borderWidth: 2,
     borderColor: colors.brand.primary,
+    borderBottomWidth: READ_LEDGE,
+    borderBottomColor: mix(colors.brand.primary, '#000000', 0.35),
     paddingVertical: space[4],
     paddingLeft: space[12],
     paddingRight: space[8],
   },
-  readText: { color: colors.brand.primaryLight, fontSize: fontSize[13], fontWeight: '700' },
+  // sinks onto its ledge; the margin keeps the row height the same
+  readPressed: { borderBottomWidth: 2, marginTop: READ_LEDGE - 2 },
+  readText: {
+    color: colors.brand.primaryLight,
+    fontFamily: 'PixelifySans_500Medium',
+    fontSize: fontSize[15],
+  },
   hint: { color: colors.text.muted, fontSize: fontSize[12] },
 });
