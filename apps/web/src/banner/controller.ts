@@ -20,6 +20,7 @@ type Options = {
     | 'setTime'
     | 'setCharacter'
     | 'setCloseUp'
+    | 'setDirection'
     | 'celebrate'
     | 'setProgress'
     | 'syncProgress'
@@ -104,6 +105,7 @@ export function createBannerController({ scene, qg, root, send, bannerVersion }:
             qg.setTime(message.payload.timeOfDay);
             qg.setCharacter(message.payload.character);
             qg.setCloseUp(!journey && (message.payload.closeUp ?? false));
+            qg.setDirection(message.payload.direction ?? 'down');
             qg.show();
             root.dataset.ready = '1';
             return;

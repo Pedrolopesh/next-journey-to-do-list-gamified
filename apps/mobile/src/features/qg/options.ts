@@ -25,6 +25,23 @@ export const STORY_SCENARIOS = [
 export type StoryScenario = (typeof STORY_SCENARIOS)[number];
 export const DEFAULT_STORY_SCENARIO: StoryScenario = 'beach';
 
+/** Sides the character can face in the preview: front, left, back and right (the order of a turn). */
+export const DIRECTIONS = ['down', 'left', 'up', 'right'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+/** The side after (or before) `direction` when the character is turned one step. */
+export function turn(direction: Direction, step: 1 | -1): Direction {
+  const index = DIRECTIONS.indexOf(direction);
+  return DIRECTIONS[(index + step + DIRECTIONS.length) % DIRECTIONS.length] ?? 'down';
+}
+
+/** The moments of the day a preview can show. */
+export const DAY_MOMENTS = [
+  'morning',
+  'afternoon',
+  'night',
+] as const satisfies readonly TimeOfDay[];
+
 /** QG time: automatic (device clock) or fixed. */
 export const TIME_MODES = ['auto', 'morning', 'afternoon', 'night'] as const;
 export type TimeMode = (typeof TIME_MODES)[number];

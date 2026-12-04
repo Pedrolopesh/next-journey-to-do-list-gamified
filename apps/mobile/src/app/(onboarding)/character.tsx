@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
-import { CharacterPreview } from '@/components/character-preview';
 import { ReadyLooks } from '@/components/character-sections';
+import { CharacterStage } from '@/components/character-stage';
 import { OnboardingScreen } from '@/components/onboarding-screen';
 import { layersOfLook, useCharacterDraft } from '@/features/onboarding/character-draft';
 
@@ -16,7 +16,7 @@ export default function CharacterScreen() {
 
   return (
     <OnboardingScreen
-      preview={<CharacterPreview layers={layersOfLook(look)} />}
+      preview={<CharacterStage layers={layersOfLook(look)} />}
       footer={
         <>
           <Button

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CheckBox } from '@/components/check-box';
 import { DifficultyIcon } from '@/components/difficulty-icon';
+import { TapHint } from '@/components/tap-hint';
 import { colors, fontSize, radius, size, space } from '@/theme';
 
 type Props = {
@@ -15,10 +16,19 @@ type Props = {
   onUndo?: (item: Item) => void;
   /** Habit: today and week counter instead of "done". */
   counters?: boolean;
+  /** Shows that the check can be touched (the intro, where nothing says it can). */
+  tapHint?: boolean;
 };
 
 /** Item row (daily, task or habit): the same check component for the 3 kinds. */
-export function ItemRow({ item, onCheck, onOpen, onUndo, counters = false }: Props) {
+export function ItemRow({
+  item,
+  onCheck,
+  onOpen,
+  onUndo,
+  counters = false,
+  tapHint = false,
+}: Props) {
   const { t } = useTranslation();
   const done = item.doneToday;
   // Done today and still undoable on this device: the check becomes "uncheck"
@@ -28,21 +38,29 @@ export function ItemRow({ item, onCheck, onOpen, onUndo, counters = false }: Pro
 
   return (
     <View style={styles.row}>
-      <CheckBox
-        checked={done}
-        disabled={locked}
-        label={
-          canUndo
-            ? t('items.uncheckLabel', { title: item.title })
-            : locked
-              ? t('items.doneLabel', { title: item.title })
-              : t('items.checkLabel', { title: item.title })
-        }
-        onPress={() => {
-          if (canUndo) onUndo(item);
-          else onCheck(item);
-        }}
-      />
+      <View style={styles.checkSlot}>
+        <CheckBox
+          checked={done}
+          disabled={locked}
+          label={
+            canUndo
+              ? t('items.uncheckLabel', { title: item.title })
+              : locked
+                ? t('items.doneLabel', { title: item.title })
+                : t('items.checkLabel', { title: item.title })
+          }
+          onPress={() => {
+            if (canUndo) onUndo(item);
+            else onCheck(item);
+          }}
+        />
+        {tapHint ? (
+          <TapHint
+            round
+            spot={{ left: 0, top: 0, width: size.touchTarget, height: size.touchTarget }}
+          />
+        ) : null}
+      </View>
 
       <Pressable
         style={styles.body}
@@ -99,6 +117,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: space[12],
   },
+  checkSlot: { width: size.touchTarget, height: size.touchTarget },
   body: { flex: 1, gap: space[4], minHeight: size.touchTarget, justifyContent: 'center' },
   title: { color: colors.text.primary, fontSize: fontSize[15], fontWeight: '500' },
   titleDone: { color: colors.text.secondary, textDecorationLine: 'line-through' },

@@ -14,11 +14,12 @@ export type TourStep = {
   tabs?: number[];
 };
 
+/** The two steps of the Home come first, so the tour does not come back to it at the end. */
 export const TOUR_STEPS: TourStep[] = [
   { key: 'exp', art: 'story', route: '/', target: 'exp' },
+  { key: 'hq', art: 'scenery', route: '/', target: 'hq' },
   { key: 'menu', art: 'dailies', route: '/', tabs: [1, 2, 3] },
   { key: 'create', art: 'tasks', route: '/dailies', target: 'fab-daily' },
   { key: 'profileTab', art: 'character', route: '/dailies', tabs: [4] },
   { key: 'profileLinks', art: 'trophy', route: '/profile', target: 'profile-links' },
-  { key: 'hq', art: 'scenery', route: '/', target: 'hq' },
 ];

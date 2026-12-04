@@ -143,10 +143,12 @@ export function IntroCheckDemo() {
         ratio={state.exp / expForNext}
         showCoins
       />
+      {/* Nothing says that the check can be touched, so it shows it until the first time */}
       <ItemRow
         item={demoItem(t('tutorial.demoItem'), state.checked)}
         onCheck={check}
         onUndo={uncheck}
+        tapHint={!state.earned}
       />
       <ExpToast
         message={message}
