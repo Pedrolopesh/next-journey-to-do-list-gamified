@@ -46,7 +46,7 @@ Copy the four files from the retired folder back to `creds/<env>/`, put the four
 
 ## Store review account (optional secrets)
 
-`review_account_email` and `review_account_code` are optional: if the vault has no value they become empty files and the API treats the review account as not configured. Set both together (the API refuses to start with only one). They go in the vault, never in Git. The 6-digit code is for the store reviewers; remove both entries (and restart the environment) once the store has approved the app.
+`review_account_email` and `review_account_code` are optional: if the vault has no value they become empty files and the API treats the review account as not configured. Set both together (the API refuses to start with only one). They go in the vault, never in Git. The 6-digit code is for the store reviewers. Keep both entries after the app is approved: the stores review updates too and need the account again. Change the code if it is exposed, and remove both entries (then restart the environment) only if the account is retired.
 
 ```
 printf %s '<email>' | BAO_TOKEN=<admin token> nj-bao kv put kv/nextjourney/prd/review_account_email value=-
