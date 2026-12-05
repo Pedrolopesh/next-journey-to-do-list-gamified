@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BannerView, type InitMessage, QG_ASPECT_RATIO } from '@/banner/banner-view';
+import { useMusicPreview } from '@/features/audio/use-music-preview';
 import { toast } from '@/features/feedback/toast-store';
 import { layersOfLook } from '@/features/onboarding/character-draft';
 import { STORY_COLORS } from '@/features/onboarding/story-art';
@@ -169,6 +170,7 @@ export function IntroScenery({ look }: LookProps) {
   const time = useTimeOfDay('auto');
   const [scene, setScene] = useState<StoryScenario>('beach');
   const initMessage = useMemo(() => journeyInit(look, scene, 0.5, time), [look, scene, time]);
+  useMusicPreview(scene);
   return (
     <View style={styles.stack}>
       <View style={styles.banner}>

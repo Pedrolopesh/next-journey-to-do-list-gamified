@@ -18,6 +18,7 @@ import { useSessionStore } from '@/auth/session-store';
 import { Button } from '@/components/button';
 import { ProgressionModalHost } from '@/components/progression-modal-host';
 import { ToastHost } from '@/components/toast-host';
+import { BackgroundMusic } from '@/features/audio/background-music';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useItemDraftStore } from '@/features/items/item-draft-store';
 import { useCheckSync } from '@/features/offline/use-check-sync';
@@ -200,6 +201,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Gate />
       <ToastHost />
+      <BackgroundMusic />
     </QueryClientProvider>
   );
 }

@@ -10,6 +10,8 @@ import { queryKeys, useStories } from '@/api/queries';
 import { Button } from '@/components/button';
 import { OnboardingScreen } from '@/components/onboarding-screen';
 import { ErrorState, SkeletonList } from '@/components/states';
+import { playSfx } from '@/features/audio/sfx';
+import { useMusicPreview } from '@/features/audio/use-music-preview';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 import { useOnboardingFlow } from '@/features/onboarding/flow-store';
@@ -24,6 +26,7 @@ export default function StoryScreen() {
   const stories = useStories();
   const [selected, setSelected] = useState<string | null>(null);
   const [details, setDetails] = useState<string | null>(null);
+  useMusicPreview(details ?? selected);
   const { run, loading } = useAction({
     name: 'onboarding.story',
     success: t('story.saved'),
@@ -39,8 +42,10 @@ export default function StoryScreen() {
       await chooseStory(selected);
       await queryClient.invalidateQueries({ queryKey: queryKeys.me });
     });
-    if (ok) router.replace('/reminders');
-    else useOnboardingFlow.getState().setFinishing(false);
+    if (ok) {
+      playSfx('confirm');
+      router.replace('/reminders');
+    } else useOnboardingFlow.getState().setFinishing(false);
   };
 
   const detailStory = stories.data?.find((story) => story.slug === details);

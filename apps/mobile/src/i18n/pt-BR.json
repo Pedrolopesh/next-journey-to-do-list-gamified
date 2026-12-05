@@ -254,9 +254,18 @@
       "title": "Suas tarefas viram uma aventura",
       "text": "Cada diário, tarefa ou hábito que você conclui faz o seu herói avançar na história.",
       "types": {
-        "daily": { "name": "Diários", "text": "Rotinas nos dias que você escolher." },
-        "todo": { "name": "Tarefas", "text": "O que precisa ser feito, com prazo." },
-        "habit": { "name": "Hábitos", "text": "O que você quer manter sempre." }
+        "daily": {
+          "name": "Diários",
+          "text": "Rotinas nos dias que você escolher."
+        },
+        "todo": {
+          "name": "Tarefas",
+          "text": "O que precisa ser feito, com prazo."
+        },
+        "habit": {
+          "name": "Hábitos",
+          "text": "O que você quer manter sempre."
+        }
       }
     },
     "slide2": {
@@ -484,7 +493,8 @@
   },
   "credits": {
     "title": "Créditos",
-    "intro": "A arte e as licenças usadas no Next Journey."
+    "intro": "A arte e as licenças usadas no Next Journey.",
+    "music": "Músicas geradas com inteligência artificial (Google Flow Music) para o Next Journey; não fazem parte da licença MIT do código. Efeitos sonoros do próprio projeto."
   },
   "categories": {
     "renamed": "Categoria renomeada.",
@@ -684,5 +694,12 @@
     "loadFailed": "Não foi possível carregar o texto. Verifique a conexão e tente de novo.",
     "notFound": "Documento não encontrado.",
     "retry": "Tentar de novo"
+  },
+  "audio": {
+    "music": "Música",
+    "effects": "Efeitos sonoros",
+    "on": "Ligado",
+    "off": "Desligado",
+    "title": "Som"
   }
 }

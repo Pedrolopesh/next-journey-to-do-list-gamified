@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { playSfx } from '@/features/audio/sfx';
 import { type ToastKind, useToastStore } from '@/features/feedback/toast-store';
 import { colors, fontSize, radius, space } from '@/theme';
 
@@ -34,6 +35,7 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!current) return;
+    if (current.kind === 'error') playSfx('error');
     opacity.setValue(0);
     Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     const timer = setTimeout(() => {

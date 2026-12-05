@@ -11,6 +11,7 @@ export default function CreditsScreen() {
   return (
     <ScreenFrame title={t('credits.title')}>
       <Text style={styles.intro}>{t('credits.intro')}</Text>
+      <Text style={styles.intro}>{t('credits.music')}</Text>
       {CREDITS.map((credit) => (
         <View key={credit.asset} style={styles.card}>
           <Text style={styles.asset}>{credit.asset}</Text>

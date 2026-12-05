@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useSessionStore } from '@/auth/session-store';
+import { playSfx } from '@/features/audio/sfx';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 
 import { markChecked } from '../features/check/mark-checked';
@@ -155,6 +156,7 @@ export function useCheckItem(type: ItemType) {
     mutationKey: CHECK_MUTATION_KEY,
     mutationFn: ({ itemId, checkId }) => checkItem(itemId, checkId),
     onMutate: async ({ itemId }) => {
+      playSfx('check');
       await queryClient.cancelQueries({ queryKey: queryKeys.items(type) });
       const previous = queryClient.getQueryData<Item[]>(queryKeys.items(type));
       queryClient.setQueryData<Item[]>(queryKeys.items(type), (items) =>
@@ -184,6 +186,9 @@ export function useUndoCheck() {
   const refresh = useRefreshGameData();
   return useMutation<CheckResult, Error, CheckVariables>({
     mutationFn: ({ itemId, checkId }) => undoCheck(itemId, checkId),
+    onMutate: () => {
+      playSfx('uncheck');
+    },
     onSettled: refresh,
   });
 }
@@ -225,6 +230,7 @@ export function useCreateItem() {
   return useMutation({
     mutationFn: createItem,
     onSuccess: () => {
+      playSfx('create');
       refresh();
       void showNextPending(queryClient);
     },

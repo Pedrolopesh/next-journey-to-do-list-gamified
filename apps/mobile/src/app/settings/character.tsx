@@ -12,6 +12,7 @@ import { toApiError } from '@/api/errors';
 import { queryKeys, showNextPending, useMe } from '@/api/queries';
 import { CharacterForm } from '@/components/character-form';
 import { CharacterStage } from '@/components/character-stage';
+import { playSfx } from '@/features/audio/sfx';
 import { toast } from '@/features/feedback/toast-store';
 import { characterLayers } from '@/features/qg/character-layers';
 import { colors, radius, size, space } from '@/theme';
@@ -63,6 +64,7 @@ export default function EditCharacterScreen() {
                 // the class picks passages of the chapters already read
                 void queryClient.invalidateQueries({ queryKey: queryKeys.timeline });
                 void showNextPending(queryClient);
+                playSfx('confirm');
                 toast.success(t('character.saved'));
                 router.back();
               })
