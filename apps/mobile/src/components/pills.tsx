@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, radius, size, softGlow, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, softGlow, space } from '@/theme';
 
 type Option<T extends string> = { value: T; label: string; color?: string; disabled?: boolean };
 
@@ -36,8 +36,9 @@ export function Pills<T extends string>({
         onPress={() => {
           onChange(option.value);
         }}
-        style={[
+        style={({ pressed }) => [
           styles.pill,
+          ledge(option.color ?? colors.brand.primary, selected || pressed),
           selected && {
             backgroundColor: option.color ?? colors.brand.primary,
             borderColor: option.color ?? colors.brand.primary,
@@ -96,14 +97,17 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: size.touchTarget,
     paddingHorizontal: space[16],
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    borderRadius: radius.sm,
     borderColor: colors.border.strong,
     backgroundColor: colors.bg.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   disabled: { opacity: 0.4 },
-  text: { color: colors.text.secondary, fontSize: fontSize[13], fontWeight: '500' },
-  textSelected: { color: colors.text.onPrimary, fontWeight: '600' },
+  text: {
+    color: colors.text.secondary,
+    fontSize: fontSize[15],
+    fontFamily: 'PixelifySans_500Medium',
+  },
+  textSelected: { color: colors.text.onPrimary },
 });

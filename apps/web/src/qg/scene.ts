@@ -82,6 +82,20 @@ export function createQgScene(root: HTMLElement): QgScene {
   /** Scenery the character was last positioned on. */
   let placedScene: string | null = null;
 
+  /** Scenery on screen, to play the transition only when it really changes. */
+  let drawnScene: string | null = null;
+
+  /** Same change of scene as the presentation page: the new picture opens under a flash. */
+  const playSwap = (sceneId: string): void => {
+    const changed = drawnScene !== null && drawnScene !== sceneId;
+    drawnScene = sceneId;
+    if (!changed || !visible) return;
+    host.classList.remove('swap');
+    // reading the size makes the browser forget the finished animation
+    void host.offsetWidth;
+    host.classList.add('swap');
+  };
+
   const pending = {
     sceneId: QG_DEFAULT_SCENE,
     time: 'afternoon' as TimeOfDay,
@@ -96,6 +110,7 @@ export function createQgScene(root: HTMLElement): QgScene {
   const apply = (): void => {
     if (!engine) return;
     engine.state.sceneId = isQgSceneId(pending.sceneId) ? pending.sceneId : QG_DEFAULT_SCENE;
+    playSwap(engine.state.sceneId);
     engine.state.time = pending.time;
     engine.state.journey = pending.journey;
     engine.state.closeUp = pending.closeUp;
@@ -106,6 +121,8 @@ export function createQgScene(root: HTMLElement): QgScene {
     if (!pending.journey && engine.state.anim === 'walk') engine.state.anim = 'idle';
     if (pending.journey && engine.state.anim === 'idle') engine.state.anim = 'walk';
     if (pending.layers) engine.state.selection = selectionFromLayers(pending.layers);
+    // Paused (reduced motion, screen out of focus): the loop would not show the change
+    if (visible && paused) engine.redraw();
   };
 
   /** Behind the flash: the character goes back to the start of the new chapter. */
@@ -164,6 +181,7 @@ export function createQgScene(root: HTMLElement): QgScene {
         apply();
         await created.ready();
         if (visible && !paused) created.start();
+        else if (visible) created.redraw();
       })
       .catch(() => {
         // Without the art the HQ stays blank; release it to try again on the next INIT

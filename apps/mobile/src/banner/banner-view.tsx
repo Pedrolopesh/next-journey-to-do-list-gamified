@@ -131,8 +131,11 @@ export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerVie
 
   // If INIT changes after READY (e.g. GET /me arrived), positions again, without animation
   useEffect(() => {
-    if (readyRef.current) send(initMessage);
-  }, [initMessage, send]);
+    if (!readyRef.current) return;
+    send(initMessage);
+    // A resume that got lost (app opening, dialog on top) would leave the scene frozen
+    syncPlayback();
+  }, [initMessage, send, syncPlayback]);
 
   // The WebView only starts counting after the HTML has been read
   useEffect(() => {

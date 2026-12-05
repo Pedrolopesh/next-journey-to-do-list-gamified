@@ -91,6 +91,8 @@ export type QgEngine = {
   start: () => void;
   pause: () => void;
   resume: () => void;
+  /** Draws one frame while the loop is stopped, so a change shows without animating. */
+  redraw: () => void;
   /** Puts the character straight at a journey stop, without running. */
   placeHero: (stop: number) => void;
   /** Recomputes the internal resolution (after changing the canvas size). */
@@ -408,6 +410,9 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
     state,
     start: play,
     resume: play,
+    redraw() {
+      if (!running) void sync().then(() => draw(clock));
+    },
     pause() {
       running = false;
       cancelAnimationFrame(raf);

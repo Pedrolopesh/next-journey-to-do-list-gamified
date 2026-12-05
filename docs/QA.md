@@ -20,6 +20,17 @@ Tick each item and note the date, version and device in the PR or the release is
 - [ ] Character: the preview changes when choosing; locked items cannot be chosen.
 - [ ] Story: 5 options; the tabs only unlock after choosing.
 
+## 2b. Journey choice: map and music together
+
+Run on a device after installing over the previous version (first opening) and again after closing and reopening, and once with the system "reduce motion" on.
+
+- [ ] Introduction, "Escolha a sua jornada": each of the six options changes the map and the music.
+- [ ] Home → "Mudar história principal" (Minha história): each story card changes the map and the music, before choosing it.
+- [ ] Leaving that screen without choosing brings back the map and the music of the active story.
+
+- Every change of scenery plays the flash transition (none with reduce motion).
+- Site: "Ligar música" starts off, follows the chosen scenery and stops on "Desligar música".
+
 ## 3. Items
 
 - [ ] Create a daily (weekdays), a task (quick due date) and a habit; category and difficulty.

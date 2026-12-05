@@ -3,6 +3,10 @@
   "outputDirectory": "dist-lab",
   "rewrites": [
     {
+      "source": "/audio/manifest.json",
+      "destination": "https://audio.next-journey.app/manifest.json"
+    },
+    {
       "source": "/delete-account",
       "destination": "/delete-account/index.html"
     },

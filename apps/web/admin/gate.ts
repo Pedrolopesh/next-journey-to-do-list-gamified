@@ -28,6 +28,8 @@ const PUBLIC_PATHS = new Set([
   '/lab/catalog.json',
   '/lab/CREDITS-LPC.md',
   '/lab/CREDITS-CENARIOS.md',
+  // list of the music tracks of the presentation page, forwarded to the public audio host
+  '/audio/manifest.json',
   ...['/delete-account', '/support', '/legal/privacy', '/legal/terms'].flatMap((page) => [
     page,
     `${page}/`,

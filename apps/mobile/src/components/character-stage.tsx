@@ -12,7 +12,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CharacterPreview, useDefaultPreviewTime } from '@/components/character-preview';
 import { DAY_MOMENTS, type Direction, turn } from '@/features/qg/options';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 const MOMENT_ICONS: Record<
   (typeof DAY_MOMENTS)[number],
@@ -63,7 +63,14 @@ export function CharacterStage({ layers }: Props) {
                 onPress={() => {
                   setChosen(moment);
                 }}
-                style={[styles.moment, selected && styles.momentSelected]}
+                style={({ pressed }) => [
+                  styles.moment,
+                  ledge(
+                    selected ? colors.brand.primary : colors.border.strong,
+                    selected || pressed,
+                  ),
+                  selected && styles.momentSelected,
+                ]}
               >
                 <Icon size={16} color={selected ? colors.text.onPrimary : colors.text.secondary} />
                 <Text style={[styles.momentText, selected && styles.momentTextSelected]}>
@@ -115,12 +122,15 @@ const styles = StyleSheet.create({
     gap: space[4],
     minHeight: size.touchTarget,
     paddingHorizontal: space[12],
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     backgroundColor: colors.bg.surface,
   },
   momentSelected: { backgroundColor: colors.brand.primary, borderColor: colors.brand.primary },
-  momentText: { color: colors.text.secondary, fontSize: fontSize[13], fontWeight: '600' },
+  momentText: {
+    color: colors.text.secondary,
+    fontSize: fontSize[15],
+    fontFamily: 'PixelifySans_500Medium',
+  },
   momentTextSelected: { color: colors.text.onPrimary },
 });

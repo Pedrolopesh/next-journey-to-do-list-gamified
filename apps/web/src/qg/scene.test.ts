@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQgScene, stopFor } from './scene';
 
 const placeHero = vi.fn();
+const redraw = vi.fn();
 const state = { stop: 0, sceneId: '', journey: false, anim: 'idle', rush: false, time: '' };
 /** The callbacks the scene gives the portal, to play the crossing by hand. */
 const portal = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ vi.mock('./engine', () => ({
     start: vi.fn(),
     pause: vi.fn(),
     resume: vi.fn(),
+    redraw,
     resize: vi.fn(),
   }),
 }));
@@ -47,6 +49,30 @@ async function journey() {
   placeHero.mockClear();
   return scene;
 }
+
+describe('scenery change', () => {
+  it('plays the transition only when the scenery changes', async () => {
+    const root = document.createElement('div');
+    const scene = createQgScene(root);
+    scene.setScene('beach');
+    scene.show();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const host = root.querySelector('.qg');
+    scene.setScene('beach');
+    expect(host?.classList.contains('swap')).toBe(false);
+    scene.setScene('castle');
+    expect(host?.classList.contains('swap')).toBe(true);
+  });
+
+  it('draws the new scenery even while the animation is paused', async () => {
+    const scene = await journey();
+    scene.pause();
+    redraw.mockClear();
+    scene.setScene('castle');
+    expect(state.sceneId).toBe('castle');
+    expect(redraw).toHaveBeenCalled();
+  });
+});
 
 describe('journey position', () => {
   beforeEach(() => {

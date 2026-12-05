@@ -21,8 +21,17 @@ jest.mock('@/components/tab-screen', () => {
   const { Pressable, Text, View } =
     jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    TabScreen: ({ onBack, children }: { onBack: () => void; children: React.ReactNode }) => (
+    TabScreen: ({
+      previewStory,
+      onBack,
+      children,
+    }: {
+      previewStory: string;
+      onBack: () => void;
+      children: React.ReactNode;
+    }) => (
       <View>
+        <Text testID="map">{previewStory}</Text>
         <Pressable onPress={onBack}>
           <Text>voltar</Text>
         </Pressable>
@@ -51,6 +60,16 @@ jest.mock('@/api/queries', () => {
       currentChapter: 2,
       chaptersCompleted: 1,
       isActive: true,
+    },
+    {
+      slug: 'castle',
+      name: 'Castelo',
+      themeColor: '#dc2626',
+      description: 'Pedra e tochas.',
+      chapterCount: 5,
+      currentChapter: 1,
+      chaptersCompleted: 0,
+      isActive: false,
     },
   ];
   return {
@@ -88,6 +107,13 @@ describe('TimelineScreen', () => {
     expect(mockRouter.back).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByText('voltar'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('changes the map when another story is picked', async () => {
+    await render(<TimelineScreen />);
+    expect(screen.getByTestId('map').props.children).toBe('beach');
+    await fireEvent.press(screen.getByRole('radio', { name: /Castelo/ }));
+    expect(screen.getByTestId('map').props.children).toBe('castle');
   });
 
   it('opens straight on the chapter asked by the completion modal', async () => {
