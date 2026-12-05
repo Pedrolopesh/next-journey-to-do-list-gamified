@@ -36,6 +36,15 @@
     owner: root
     group: root
 
+- name: Folders of the audio files, one per environment that serves them
+  ansible.builtin.file:
+    path: '{{ edge_audio_root }}/{{ item.key }}'
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+  loop: '{{ edge_audio_envs }}'
+
 - name: Default nginx site removed
   ansible.builtin.file:
     path: /etc/nginx/sites-enabled/default
@@ -61,13 +70,13 @@
 
 - name: Which environments already have certificates?
   ansible.builtin.stat:
-    path: '/etc/letsencrypt/live/{{ item.value.host }}/fullchain.pem'
-  loop: '{{ app_envs | dict2items }}'
+    path: '/etc/letsencrypt/live/{{ item }}/fullchain.pem'
+  loop: '{{ edge_hosts }}'
   register: edge_certs
 
 - name: Hosts that already have a certificate
   ansible.builtin.set_fact:
-    edge_tls_hosts: "{{ edge_certs.results | selectattr('stat.exists') | map(attribute='item.value.host') | list }}"
+    edge_tls_hosts: "{{ edge_certs.results | selectattr('stat.exists') | map(attribute='item') | list }}"
 
 - name: Sites (HTTP first; HTTPS once the certificates exist)
   ansible.builtin.template:
@@ -94,21 +103,21 @@
 - name: Certificates (webroot; only for hosts without one)
   ansible.builtin.command:
     cmd: >-
-      certbot certonly --webroot -w {{ edge_webroot }} -d {{ item.value.host }}
+      certbot certonly --webroot -w {{ edge_webroot }} -d {{ item }}
       --non-interactive --agree-tos --keep-until-expiring
       {{ ('--email ' ~ edge_certbot_email) if edge_certbot_email else '--register-unsafely-without-email' }}
-    creates: '/etc/letsencrypt/live/{{ item.value.host }}/fullchain.pem'
-  loop: '{{ app_envs | dict2items }}'
+    creates: '/etc/letsencrypt/live/{{ item }}/fullchain.pem'
+  loop: '{{ edge_hosts }}'
 
 - name: Do the certificates exist now?
   ansible.builtin.stat:
-    path: '/etc/letsencrypt/live/{{ item.value.host }}/fullchain.pem'
-  loop: '{{ app_envs | dict2items }}'
+    path: '/etc/letsencrypt/live/{{ item }}/fullchain.pem'
+  loop: '{{ edge_hosts }}'
   register: edge_certs_after
 
 - name: Hosts with a certificate after certbot
   ansible.builtin.set_fact:
-    edge_tls_hosts: "{{ edge_certs_after.results | selectattr('stat.exists') | map(attribute='item.value.host') | list }}"
+    edge_tls_hosts: "{{ edge_certs_after.results | selectattr('stat.exists') | map(attribute='item') | list }}"
 
 - name: Re-render the sites with the final TLS state
   ansible.builtin.template:

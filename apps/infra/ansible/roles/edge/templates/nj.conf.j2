@@ -83,3 +83,80 @@ server {
 }
 {% endif %}
 {% endfor %}
+{% for env in edge_audio_envs %}
+{% set host = env.value.audio_host %}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{ host }};
+    access_log /var/log/nginx/nj-{{ env.key }}-audio.access.log nj_main;
+    error_log  {{ edge_error_log_dir }}/nj-{{ env.key }}.error.log warn;
+
+    location /.well-known/acme-challenge/ {
+        root {{ edge_webroot }};
+    }
+{% if host in edge_tls_hosts %}
+    location / {
+        return 301 https://$host$request_uri;
+    }
+{% else %}
+    location / {
+        return 503;
+    }
+{% endif %}
+}
+{% if host in edge_tls_hosts %}
+
+# Public static files only: the manifest and the tracks named after their content
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name {{ host }};
+
+    ssl_certificate     /etc/letsencrypt/live/{{ host }}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{ host }}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root {{ edge_audio_root }}/{{ env.key }};
+    autoindex off;
+    client_max_body_size 1k;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+    send_timeout 15s;
+    keepalive_timeout 30s;
+    limit_req zone=nj_audio burst=20 nodelay;
+    limit_conn nj_audio_conn 8;
+    limit_conn_status 429;
+    limit_rate_after 512k;
+    limit_rate 512k;
+    access_log /var/log/nginx/nj-{{ env.key }}-audio.access.log nj_main;
+    error_log  {{ edge_error_log_dir }}/nj-{{ env.key }}.error.log warn;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    # A location with add_header drops the server ones, so each repeats them
+    location = /manifest.json {
+        limit_except GET { deny all; }
+        add_header Cache-Control "public, max-age=300";
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+    }
+
+    location ~ "^/[a-z][a-z0-9-]{0,39}-[0-9a-f]{12}\.m4a$" {
+        limit_except GET { deny all; }
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "no-referrer" always;
+    }
+
+    location / {
+        return 404;
+    }
+}
+{% endif %}
+{% endfor %}

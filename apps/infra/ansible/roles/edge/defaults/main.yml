@@ -5,3 +5,7 @@ edge_certbot_email: ''
 # Outside /var/log/nginx on purpose: the distribution rotation matches every file there and counts rotations
 # of non-empty files only, which does not limit the age.
 edge_error_log_dir: /var/log/nginx-nj
+# Static audio files, one folder per environment, served only where app_envs.<env>.audio_host is set.
+edge_audio_root: /srv/nj-audio
+edge_audio_envs: "{{ app_envs | dict2items | selectattr('value.audio_host', 'defined') | selectattr('value.audio_host') | list }}"
+edge_hosts: "{{ (app_envs.values() | map(attribute='host') | list) + (edge_audio_envs | map(attribute='value.audio_host') | list) }}"
