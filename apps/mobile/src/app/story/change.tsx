@@ -11,6 +11,8 @@ import { Button } from '@/components/button';
 import { OnboardingScreen } from '@/components/onboarding-screen';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { StoryChips } from '@/components/story-chips';
+import { playSfx } from '@/features/audio/sfx';
+import { useMusicPreview } from '@/features/audio/use-music-preview';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 import { STORY_IMAGES } from '@/features/onboarding/story-art';
@@ -26,6 +28,7 @@ export default function ChangeStoryScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   // Starts on the story that is active today
   const selected = picked ?? me?.story?.slug ?? null;
+  useMusicPreview(selected);
   const { run, loading } = useAction({
     name: 'story.change',
     success: t('story.saved'),
@@ -41,7 +44,10 @@ export default function ChangeStoryScreen() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.me });
       await queryClient.invalidateQueries({ queryKey: queryKeys.home });
     });
-    if (ok) router.back();
+    if (ok) {
+      playSfx('confirm');
+      router.back();
+    }
   };
 
   return (

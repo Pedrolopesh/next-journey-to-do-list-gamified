@@ -13,6 +13,7 @@ import { NavRow } from '@/components/nav-row';
 import { Pills } from '@/components/pills';
 import { ScreenFrame } from '@/components/screen-frame';
 import { TextField } from '@/components/text-field';
+import { useAudioStore } from '@/features/audio/audio-store';
 import { toast } from '@/features/feedback/toast-store';
 import { parseNotifyTime } from '@/features/settings/notify-time';
 import { syncDailyReminder } from '@/features/settings/reminder';
@@ -48,6 +49,7 @@ export default function SettingsScreen() {
     }
   };
 
+  const audio = useAudioStore();
   const notifyValue = notify ?? me?.user.notifyAt ?? '';
 
   return (
@@ -111,6 +113,34 @@ export default function SettingsScreen() {
           {message}
         </Text>
       ) : null}
+
+      <View style={styles.group}>
+        <Text style={styles.label}>{t('audio.title')}</Text>
+        <Text style={styles.hint}>{t('audio.music')}</Text>
+        <Pills
+          label={t('audio.music')}
+          value={audio.musicOn ? 'on' : 'off'}
+          onChange={(value) => {
+            audio.setMusicOn(value === 'on');
+          }}
+          options={[
+            { value: 'on', label: t('audio.on') },
+            { value: 'off', label: t('audio.off') },
+          ]}
+        />
+        <Text style={styles.hint}>{t('audio.effects')}</Text>
+        <Pills
+          label={t('audio.effects')}
+          value={audio.sfxOn ? 'on' : 'off'}
+          onChange={(value) => {
+            audio.setSfxOn(value === 'on');
+          }}
+          options={[
+            { value: 'on', label: t('audio.on') },
+            { value: 'off', label: t('audio.off') },
+          ]}
+        />
+      </View>
 
       <View style={styles.menu}>
         <NavRow

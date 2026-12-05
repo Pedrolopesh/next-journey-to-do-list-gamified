@@ -12,6 +12,7 @@ import { AchievementUnlockedModal } from '@/components/achievement-unlocked-moda
 import { CelebrationModal } from '@/components/celebration-modal';
 import { PixelArt } from '@/components/pixel-art';
 import { tierColor } from '@/features/achievements/tier';
+import { playSfx } from '@/features/audio/sfx';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import type { ModalEntry } from '@/features/feedback/modal-queue';
 import { log } from '@/logging';
@@ -85,6 +86,7 @@ export function ProgressionModalHost() {
   usePendingAchievements();
 
   useEffect(() => {
+    if (entry) playSfx(entry.kind);
     if (entry?.kind === 'level')
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, [entry]);

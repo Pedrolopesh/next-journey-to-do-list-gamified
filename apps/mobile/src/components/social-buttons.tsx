@@ -6,6 +6,7 @@ import { socialLogin } from '@/api/endpoints';
 import { isNetworkError, toApiError } from '@/api/errors';
 import { useSessionStore } from '@/auth/session-store';
 import { Button } from '@/components/button';
+import { playSfx } from '@/features/audio/sfx';
 import {
   configureGoogle,
   getAppleIdToken,
@@ -41,6 +42,7 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
         termsVersion: TERMS_VERSION,
       });
       await useSessionStore.getState().setSession(response);
+      playSfx('login');
       toast.success(t('auth.loginSuccess'));
     } catch (cause) {
       const message = isNetworkError(cause)

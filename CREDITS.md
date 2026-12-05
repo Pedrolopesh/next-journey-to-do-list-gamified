@@ -14,6 +14,15 @@ The banner's Map scene (used in the item tabs) still uses **original project pla
 | -------------------------------------------------------------- | ------- | ------- | --------------- |
 | `layer-far`, `layer-mid`, `layer-ground`, `walker-placeholder` | Project | MIT     | This repository |
 
+## Music and sound
+
+| Asset                                                                                 | Author                                                 | License                                                  | Source                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------- |
+| Theme (`apps/mobile/assets/audio/theme.m4a`) and story tracks (downloaded by the app) | Generated with AI (Google Flow Music) for Next Journey | **Not MIT**: all use outside this project is not granted | [Google Flow Music](https://www.flowmusic.app) |
+| Sound effects (`apps/mobile/assets/audio/sfx`)                                        | Project (synthesised in code, no samples)              | MIT                                                      | This repository                                |
+
+The music is AI generated: do not present it as made only by people.
+
 ## LPC art (Liberated Pixel Cup)
 
 > **License up front:** only LPC art available under **CC0, OGA-BY 3.0 or CC-BY** is used. Art that is only CC-BY-SA or GPL is left out (it would force sharing derivatives). OGA-BY and CC-BY require **credit to the authors**.

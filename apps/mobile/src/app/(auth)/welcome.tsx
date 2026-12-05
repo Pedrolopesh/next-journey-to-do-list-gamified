@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { SocialButtons } from '@/components/social-buttons';
+import { MusicToggle } from '@/features/audio/music-toggle';
 import { colors, fontSize, space } from '@/theme';
 
 const logo = require('../../../assets/images/logo-livro.png') as number;
@@ -21,6 +22,7 @@ export default function WelcomeScreen() {
         { paddingTop: insets.top, paddingBottom: insets.bottom + space[16] },
       ]}
     >
+      <MusicToggle />
       <View style={styles.hero}>
         <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>

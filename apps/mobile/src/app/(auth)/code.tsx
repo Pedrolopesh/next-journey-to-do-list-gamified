@@ -9,6 +9,7 @@ import { useSessionStore } from '@/auth/session-store';
 import { Button } from '@/components/button';
 import { CodeInput } from '@/components/code-input';
 import { OnboardingScreen } from '@/components/onboarding-screen';
+import { playSfx } from '@/features/audio/sfx';
 import { TERMS_VERSION } from '@/features/auth/terms';
 import { describeError } from '@/features/feedback/error-message';
 import { toast } from '@/features/feedback/toast-store';
@@ -59,7 +60,10 @@ export default function CodeScreen() {
     const ok = await confirm.run(async () => {
       await useSessionStore.getState().setSession(await emailConfirm(parsed.data));
     });
-    if (ok) useEmailFlow.getState().clear();
+    if (ok) {
+      playSfx('login');
+      useEmailFlow.getState().clear();
+    }
   };
 
   const sendAgain = async (): Promise<void> => {

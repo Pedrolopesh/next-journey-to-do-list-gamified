@@ -1,6 +1,7 @@
 import type { MeResponse } from '@nextjourney/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/features/audio/sfx', () => ({ playSfx: vi.fn() }));
 vi.mock('@/auth/session-store', () => ({ useSessionStore: () => true }));
 vi.mock('./endpoints', () => ({}));
 vi.mock('@/features/feedback/feedback-store', () => ({ useFeedbackStore: {} }));

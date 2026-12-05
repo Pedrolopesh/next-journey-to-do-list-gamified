@@ -1,7 +1,7 @@
 import { IconCheck, IconChevronRight, IconLock } from '@tabler/icons-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +12,8 @@ import { Button } from '@/components/button';
 import { ChapterReader } from '@/components/chapter-reader';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { TabScreen } from '@/components/tab-screen';
+import { playSfx } from '@/features/audio/sfx';
+import { useMusicPreview } from '@/features/audio/use-music-preview';
 import { useAction } from '@/features/feedback/use-action';
 import { colors, fontSize, mix, pixelText, radius, rgba, space } from '@/theme';
 
@@ -26,6 +28,9 @@ const READ_LEDGE = 4;
  * future ones with a padlock. Each level gained in the active story completes a chapter; each story's is saved.
  */
 export default function TimelineScreen() {
+  useEffect(() => {
+    playSfx('open');
+  }, []);
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -40,6 +45,7 @@ export default function TimelineScreen() {
   const slug = picked ?? activeSlug ?? stories.data?.[0]?.slug ?? null;
   const timeline = useStoryTimeline(slug);
   const selected = stories.data?.find((story) => story.slug === slug);
+  useMusicPreview(slug);
   const chapters = timeline.data?.chapters ?? [];
   const openChapter = chapters.find((chapter) => chapter.number === reading && chapter.text);
   const nextChapter = chapters.find((chapter) => chapter.number === (reading ?? 0) + 1);

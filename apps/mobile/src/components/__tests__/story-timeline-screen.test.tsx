@@ -6,6 +6,7 @@ const mockRouter = { back: jest.fn() };
 let mockParams: { chapter?: string } = {};
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: () => undefined,
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
