@@ -41,3 +41,41 @@
 .qg-fade.visible {
   opacity: 1;
 }
+
+/* Change of scenery: the new picture opens from the middle under a flash */
+.qg.swap .qg-canvas {
+  animation: qg-portal 0.55s ease-out;
+}
+
+.qg.swap::after {
+  position: absolute;
+  inset: 0;
+  background: #ede9fe;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: qg-flash 0.45s ease-out;
+}
+
+@keyframes qg-portal {
+  from {
+    clip-path: circle(4% at 50% 50%);
+    scale: 1.12;
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+
+@keyframes qg-flash {
+  from {
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qg.swap .qg-canvas,
+  .qg.swap::after {
+    animation: none;
+  }
+}

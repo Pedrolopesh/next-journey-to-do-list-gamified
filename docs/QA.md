@@ -28,6 +28,9 @@ Run on a device after installing over the previous version (first opening) and a
 - [ ] Home → "Mudar história principal" (Minha história): each story card changes the map and the music, before choosing it.
 - [ ] Leaving that screen without choosing brings back the map and the music of the active story.
 
+- Every change of scenery plays the flash transition (none with reduce motion).
+- Site: "Ligar música" starts off, follows the chosen scenery and stops on "Desligar música".
+
 ## 3. Items
 
 - [ ] Create a daily (weekdays), a task (quick due date) and a habit; category and difficulty.

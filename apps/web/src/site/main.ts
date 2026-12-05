@@ -9,6 +9,7 @@ import type { Catalog, Selection } from '../qg/compose';
 import { createQgEngine, loadImage, type QgEngine, type QgState } from '../qg/engine';
 import { art, BADGES, ITEM_TYPES, LOOT, REWARDS, STORIES, type Story, taglineOf } from './content';
 import { burst, replay, startHud, startReveals, startSky } from './effects';
+import { createMusic } from './music';
 
 // Bold for the big titles; in small sizes it closes the "c", so buttons and labels use the medium
 for (const [weight, file] of [
@@ -86,8 +87,13 @@ for (const button of document.querySelectorAll<HTMLElement>('[data-art]')) {
 let chosen = STORIES[0] as Story;
 let hero: QgEngine | null = null;
 
+const music = createMusic(byId<HTMLButtonElement>('music'), byId('music-label'), chosen.slug);
+// Without the list the page works the same, only without the button
+void music.load().catch(() => undefined);
+
 function choose(story: Story): void {
   chosen = story;
+  music.choose(story.slug);
   if (hero) hero.state.sceneId = story.slug;
   byId('tagline').textContent = taglineOf(story);
   for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-story]')) {

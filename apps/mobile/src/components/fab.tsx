@@ -2,11 +2,11 @@ import { IconPlus } from '@tabler/icons-react-native';
 import { Pressable, StyleSheet } from 'react-native';
 
 import type { Measurable } from '@/features/tour/tour-targets';
-import { colors, softGlow, space } from '@/theme';
+import { colors, ledge, radius, softGlow, space } from '@/theme';
 
 const FAB_SIZE = 52;
 
-/** Floating create-item button (52 pt, bottom right). */
+/** Floating create-item button (52 pt, bottom right), in the quest style. */
 type Props = {
   label: string;
   onPress: () => void;
@@ -24,7 +24,7 @@ export function Fab({ label, onPress, targetRef }: Props) {
       style={({ pressed }) => [
         styles.fab,
         softGlow(colors.brand.primary, { pressed }),
-        pressed && styles.pressed,
+        ledge(colors.brand.primary, pressed),
       ]}
     >
       <IconPlus size={24} color={colors.text.onPrimary} strokeWidth={2} />
@@ -39,10 +39,10 @@ const styles = StyleSheet.create({
     bottom: space[16],
     width: FAB_SIZE,
     height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
+    borderRadius: radius.sm,
+    borderColor: colors.brand.primary,
     backgroundColor: colors.brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { transform: [{ scale: 0.96 }] },
 });

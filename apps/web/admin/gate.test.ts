@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { gate, SESSION_COOKIE, SESSION_SECONDS, signSession } from './gate';
+import { gate, isPublic, SESSION_COOKIE, SESSION_SECONDS, signSession } from './gate';
 
 const ORIGIN = 'https://site.example';
 const OWNER = 'owner@example.com';
@@ -132,5 +132,12 @@ describe('lab sign-in', () => {
   it('signs out', async () => {
     const answer = await ask(form('/admin/logout', {}));
     expect(answer?.headers.get('set-cookie')).toContain('Max-Age=0');
+  });
+});
+
+describe('music of the presentation page', () => {
+  it('lets anyone read the track list, and nothing else next to it', () => {
+    expect(isPublic('/audio/manifest.json')).toBe(true);
+    expect(isPublic('/audio/other.json')).toBe(false);
   });
 });

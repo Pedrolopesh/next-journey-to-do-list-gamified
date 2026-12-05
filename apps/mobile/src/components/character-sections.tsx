@@ -21,7 +21,7 @@ import {
   TORSO_PARTS,
 } from '@/features/qg/options';
 import palettes from '@/features/qg/palettes.json';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 export function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -92,7 +92,7 @@ export function ReadyLooks({ look, onChange, title }: LookProps & { title?: stri
             onChange(randomLook());
             toast.success(t('character.randomized'));
           }}
-          style={({ pressed }) => [styles.randomize, pressed && styles.randomizePressed]}
+          style={({ pressed }) => [styles.randomize, ledge(colors.brand.primary, pressed)]}
         >
           <IconDice size={size.iconSize} color={colors.brand.primaryLight} />
           <Text style={styles.randomizeLabel}>{t('character.randomize')}</Text>
@@ -275,12 +275,14 @@ const styles = StyleSheet.create({
     gap: space[8],
     minHeight: size.touchTarget,
     paddingHorizontal: space[12],
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    borderRadius: radius.sm,
     borderColor: colors.brand.primary,
   },
-  randomizePressed: { opacity: 0.7 },
-  randomizeLabel: { color: colors.brand.primaryLight, fontSize: fontSize[13], fontWeight: '600' },
+  randomizeLabel: {
+    color: colors.brand.primaryLight,
+    fontSize: fontSize[15],
+    fontFamily: 'PixelifySans_500Medium',
+  },
   hint: { color: colors.text.muted, fontSize: fontSize[12], textAlign: 'center' },
   cards: { gap: space[12], paddingVertical: space[8] },
   card: {

@@ -208,6 +208,32 @@ footer nav {
   --face: var(--danger);
   --ledge: #7f1d1d;
 }
+/* The author rule above would show it: hidden stays hidden */
+.button[hidden] {
+  display: none;
+}
+.music {
+  display: flex;
+  margin: 12px auto 0;
+}
+/* Menus in the colors of the game, like the scenery buttons */
+nav .button.outline:nth-child(1),
+.music {
+  --face: #0ea5e9;
+  --ledge: #075985;
+}
+nav .button.outline:nth-child(2) {
+  --face: #16a34a;
+  --ledge: #14532d;
+}
+nav .button.outline:nth-child(3) {
+  --face: #f59e0b;
+  --ledge: #92400e;
+}
+nav .button.outline.danger:nth-child(n) {
+  --face: var(--danger);
+  --ledge: #7f1d1d;
+}
 /* A glint that crosses the main buttons now and then */
 .shine::after {
   position: absolute;

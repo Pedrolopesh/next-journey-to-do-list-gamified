@@ -51,6 +51,19 @@ async function journey() {
 }
 
 describe('scenery change', () => {
+  it('plays the transition only when the scenery changes', async () => {
+    const root = document.createElement('div');
+    const scene = createQgScene(root);
+    scene.setScene('beach');
+    scene.show();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const host = root.querySelector('.qg');
+    scene.setScene('beach');
+    expect(host?.classList.contains('swap')).toBe(false);
+    scene.setScene('castle');
+    expect(host?.classList.contains('swap')).toBe(true);
+  });
+
   it('draws the new scenery even while the animation is paused', async () => {
     const scene = await journey();
     scene.pause();
