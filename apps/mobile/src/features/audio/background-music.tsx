@@ -1,8 +1,9 @@
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { useMe } from '@/api/queries';
+import { log } from '@/logging';
 
 import { useAudioStore } from './audio-store';
 import { preloadSfx } from './sfx';
@@ -15,9 +16,24 @@ const FADE_STEP_MS = 60;
 
 const targetVolume = (): number => (useAudioStore.getState().ducked ? DUCKED_VOLUME : VOLUME);
 
+/** False until the saved choice is read: nothing plays or downloads before it. */
+function useSavedChoiceRead(): boolean {
+  return useSyncExternalStore(
+    (changed) => useAudioStore.persist.onFinishHydration(changed),
+    () => useAudioStore.persist.hasHydrated(),
+  );
+}
+
+/** A track that finishes loading in the background must not start there. */
+const mayPlay = (): boolean =>
+  useAudioStore.persist.hasHydrated() &&
+  useAudioStore.getState().musicOn &&
+  AppState.currentState !== 'background';
+
 /** Theme or story track, low and in loop, crossfading when the scenery changes. */
 export function BackgroundMusic() {
-  const musicOn = useAudioStore((state) => state.musicOn);
+  const choiceRead = useSavedChoiceRead();
+  const musicOn = useAudioStore((state) => state.musicOn) && choiceRead;
   const ducked = useAudioStore((state) => state.ducked);
   const preview = useAudioStore((state) => state.preview);
   const { data: me } = useMe();
@@ -29,7 +45,11 @@ export function BackgroundMusic() {
 
   useEffect(() => {
     // Respects the silent switch and does not stop what the person is already listening to
-    void setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' });
+    setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(
+      (cause: unknown) => {
+        log.warn('audio.mode_failed', { message: String(cause) });
+      },
+    );
     preloadSfx();
     const old = leaving.current;
     return () => {
@@ -53,9 +73,9 @@ export function BackgroundMusic() {
     const status = next.addListener('playbackStatusUpdate', ({ isLoaded, playing }) => {
       if (started || !isLoaded) return;
       if (playing) started = true;
-      else if (useAudioStore.getState().musicOn) next.play();
+      else if (mayPlay()) next.play();
     });
-    if (useAudioStore.getState().musicOn) next.play();
+    if (mayPlay()) next.play();
 
     let step = 0;
     const fade = setInterval(() => {

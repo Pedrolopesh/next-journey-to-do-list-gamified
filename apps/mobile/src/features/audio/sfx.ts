@@ -42,9 +42,14 @@ export function playSfx(name: Sfx): void {
   if (!sfxOn) return;
   try {
     const player = playerFor(name);
-    void player.seekTo(0).then(() => {
-      player.play();
-    });
+    player
+      .seekTo(0)
+      .then(() => {
+        player.play();
+      })
+      .catch((cause: unknown) => {
+        log.warn('audio.sfx_failed', { name, message: String(cause) });
+      });
     if (FANFARES.includes(name)) {
       setDucked(true);
       clearTimeout(duckTimer);

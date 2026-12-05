@@ -42,6 +42,16 @@ describe('cachedTrack', () => {
     }
   });
 
+  it('downloads once when the same track is asked twice at the same time', async () => {
+    const device = storage();
+    const [first, second] = await Promise.all([
+      cachedTrack(track, device),
+      cachedTrack(track, device),
+    ]);
+    expect(first).toBe(second);
+    expect(device.download).toHaveBeenCalledTimes(1);
+  });
+
   it('stays silent without network', async () => {
     const device = storage({
       download: async () => {

@@ -46,6 +46,15 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-apple-authentication',
     'expo-notifications',
+    // Playback only. The library carries recording code, so iOS still asks for the purpose text
+    [
+      'expo-audio',
+      {
+        microphonePermission: 'O Next Journey não grava áudio e não usa o microfone.',
+        recordAudioAndroid: false,
+        enableBackgroundPlayback: false,
+      },
+    ],
     './plugins/without-precompiled-modules',
     [
       'expo-splash-screen',

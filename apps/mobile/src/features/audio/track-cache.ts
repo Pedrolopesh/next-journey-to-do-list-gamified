@@ -15,15 +15,28 @@ export type TrackStorage = {
 export const trackFileName = (track: Pick<AudioTrack, 'slug' | 'sha256'>): string =>
   `${track.slug}-${track.sha256.slice(0, 12)}.m4a`;
 
+const inFlight = new Map<string, Promise<string | null>>();
+
 /**
  * Local address of a track, downloading it once. A file is only kept after size and hash match the
  * manifest. Any failure returns null: the app goes on without music, never with an error screen.
  */
-export async function cachedTrack(
+export function cachedTrack(track: AudioTrack, storage: TrackStorage): Promise<string | null> {
+  const name = trackFileName(track);
+  // Requests that overlap share one download: they would write over the same temporary file
+  let pending = inFlight.get(name);
+  if (!pending) {
+    pending = fetchTrack(track, name, storage).finally(() => inFlight.delete(name));
+    inFlight.set(name, pending);
+  }
+  return pending;
+}
+
+async function fetchTrack(
   track: AudioTrack,
+  name: string,
   storage: TrackStorage,
 ): Promise<string | null> {
-  const name = trackFileName(track);
   try {
     const kept = storage.find(name);
     if (kept) return kept;

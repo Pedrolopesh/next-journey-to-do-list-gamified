@@ -30,6 +30,8 @@ const manifestIo = {
 };
 
 let manifest: ReturnType<typeof loadManifest> | undefined;
+/** Addresses already resolved: going back to a scenery does not pass through the theme. */
+const resolved = new Map<string, string>();
 
 async function localTrack(slug: string): Promise<string | null> {
   manifest ??= loadManifest(process.env.EXPO_PUBLIC_AUDIO_MANIFEST_URL, manifestIo);
@@ -52,7 +54,9 @@ export function useTrackSource(scene: string | null, enabled: boolean): number |
     let stale = false;
     localTrack(scene)
       .then((uri) => {
-        if (!stale && uri) setReady({ scene, uri });
+        if (!uri) return;
+        resolved.set(scene, uri);
+        if (!stale) setReady({ scene, uri });
       })
       .catch((cause: unknown) => {
         log.warn('audio.track_failed', { scene, message: String(cause) });
@@ -62,5 +66,6 @@ export function useTrackSource(scene: string | null, enabled: boolean): number |
     };
   }, [scene, enabled]);
 
-  return ready && ready.scene === scene ? ready.uri : THEME;
+  if (!scene) return THEME;
+  return ready?.scene === scene ? ready.uri : (resolved.get(scene) ?? THEME);
 }
