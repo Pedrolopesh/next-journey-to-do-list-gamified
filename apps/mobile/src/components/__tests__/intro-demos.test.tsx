@@ -1,16 +1,24 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { toast } from '@/features/feedback/toast-store';
+import { DEFAULT_LOOK } from '@/features/qg/options';
 
-import { IntroCheckDemo, IntroItemTypes, IntroRewards } from '../intro-demos';
+import { IntroCheckDemo, IntroItemTypes, IntroRewards, IntroScenery } from '../intro-demos';
+
+jest.mock('@/features/audio/use-music-preview', () => ({ useMusicPreview: () => undefined }));
 
 // The banner is a WebView: its behavior has its own tests, here only the messages matter
 const mockSend = jest.fn();
+const mockScene = jest.fn();
 jest.mock('@/banner/banner-view', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return {
     QG_ASPECT_RATIO: 1.77,
-    BannerView: react.forwardRef(function MockBannerView(_props: unknown, ref: React.Ref<unknown>) {
+    BannerView: react.forwardRef(function MockBannerView(
+      props: { initMessage: { payload: { sceneKey: string } } },
+      ref: React.Ref<unknown>,
+    ) {
+      mockScene(props.initMessage.payload.sceneKey);
       react.useImperativeHandle(ref, () => ({ send: mockSend, reset: jest.fn() }));
       return null;
     }),
@@ -58,6 +66,13 @@ describe('IntroCheckDemo', () => {
 });
 
 describe('intro slides', () => {
+  it('changes the map when another journey is picked', async () => {
+    await render(<IntroScenery look={DEFAULT_LOOK} />);
+    expect(mockScene).toHaveBeenLastCalledWith('beach');
+    await fireEvent.press(screen.getByText('Castelo'));
+    expect(mockScene).toHaveBeenLastCalledWith('castle');
+  });
+
   it('shows the three kinds of item', async () => {
     await render(<IntroItemTypes />);
     expect(screen.getByText('Diários')).toBeTruthy();

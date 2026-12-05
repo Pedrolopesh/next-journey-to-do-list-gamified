@@ -31,6 +31,8 @@ import { useTimeOfDay } from '@/features/qg/use-time-of-day';
 import { colors, fontSize, radius, size, space } from '@/theme';
 
 const CHECK_STEP = 0.2;
+/** Where the character stands when only looking at a scenery. */
+const PREVIEW_PROGRESS = 0.5;
 
 type Props = {
   title: string;
@@ -42,6 +44,8 @@ type Props = {
   bannerLabel?: string;
   /** Discreet text below the banner. */
   bannerCaption?: string;
+  /** Story being looked at: the banner shows its scenery instead of the active story's. */
+  previewStory?: string | null;
   /** Shows a back button over the banner (stacked screens). */
   onBack?: () => void;
   /** Simulation buttons (development only) to exercise the banner without the API. */
@@ -56,6 +60,7 @@ export function TabScreen({
   bannerRef,
   bannerLabel,
   bannerCaption,
+  previewStory,
   onBack,
   debug = true,
   children,
@@ -68,7 +73,10 @@ export function TabScreen({
   const { timeMode } = useQgPrefs();
   // The journey uses the active story's scenery (story = scenery)
   const storySlug = me?.story?.slug;
-  const storyScenario = isStoryScenario(storySlug) ? storySlug : DEFAULT_STORY_SCENARIO;
+  const shownSlug = previewStory ?? storySlug;
+  const storyScenario = isStoryScenario(shownSlug) ? shownSlug : DEFAULT_STORY_SCENARIO;
+  // Looking at another story: its scenery only, without this story's position or portal
+  const previewing = Boolean(previewStory) && previewStory !== storySlug;
   const qgTime = useTimeOfDay(timeMode);
   const userId = me?.user.id;
   const chapter = me?.player.story.chapter;
@@ -79,7 +87,7 @@ export function TabScreen({
     if (key && chapter !== undefined) useJourneyStore.getState().reconcile(key, chapter);
   }, [key, chapter]);
   const view = me ? journeyView(me.player, shownChapter) : null;
-  const progress = view?.progress ?? 0;
+  const progress = previewing ? PREVIEW_PROGRESS : (view?.progress ?? 0);
   // An out-of-focus tab stays mounted (instant switch), but the banner stays paused
   const [focused, setFocused] = useState(true);
   useFocusEffect(
@@ -93,7 +101,8 @@ export function TabScreen({
   const [ready, setReady] = useState(false);
   const finishTransition = useChapterTransition({
     bannerRef: banner,
-    active: scene === 'journey' && ready && focused && (view?.portalPending ?? false),
+    active:
+      scene === 'journey' && !previewing && ready && focused && (view?.portalPending ?? false),
     journeyKey: key,
     chapter,
   });

@@ -66,6 +66,7 @@ export default function TimelineScreen() {
   return (
     <TabScreen
       title={t('profile.myStory')}
+      previewStory={slug}
       onBack={() => {
         if (openChapter) setReading(null);
         else router.back();

@@ -106,6 +106,8 @@ export function createQgScene(root: HTMLElement): QgScene {
     if (!pending.journey && engine.state.anim === 'walk') engine.state.anim = 'idle';
     if (pending.journey && engine.state.anim === 'idle') engine.state.anim = 'walk';
     if (pending.layers) engine.state.selection = selectionFromLayers(pending.layers);
+    // Paused (reduced motion, screen out of focus): the loop would not show the change
+    if (visible && paused) engine.redraw();
   };
 
   /** Behind the flash: the character goes back to the start of the new chapter. */
@@ -164,6 +166,7 @@ export function createQgScene(root: HTMLElement): QgScene {
         apply();
         await created.ready();
         if (visible && !paused) created.start();
+        else if (visible) created.redraw();
       })
       .catch(() => {
         // Without the art the HQ stays blank; release it to try again on the next INIT
