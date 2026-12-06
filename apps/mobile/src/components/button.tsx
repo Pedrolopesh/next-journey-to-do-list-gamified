@@ -1,16 +1,22 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontSize, mix, pixelText, radius, size } from '@/theme';
 
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'google';
   loading?: boolean;
   disabled?: boolean;
   /** Solid color behind the outlined button: stops another button's glow from showing through the translucent background. */
   backdrop?: string;
+  /** Drawn before the label (the Google sign-in button uses it for the logo). */
+  icon?: ReactNode;
 };
+
+/** Red face of the Google sign-in button. */
+const GOOGLE_RED = '#DB4437';
 
 /** Thickness of the "ledge" under the button; it sinks into it when pressed. */
 const LEDGE = 4;
@@ -26,10 +32,16 @@ export function Button({
   loading = false,
   disabled = false,
   backdrop = colors.bg.base,
+  icon,
 }: Props) {
   const inactive = disabled || loading;
-  const filled = variant === 'primary' || variant === 'danger';
-  const face = variant === 'danger' ? colors.status.danger : colors.brand.primary;
+  const filled = variant === 'primary' || variant === 'danger' || variant === 'google';
+  const face =
+    variant === 'danger'
+      ? colors.status.danger
+      : variant === 'google'
+        ? GOOGLE_RED
+        : colors.brand.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -60,7 +72,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={filled ? colors.text.onPrimary : colors.brand.primaryLight} />
       ) : (
-        <Text style={[styles.label, !filled && styles.ghostLabel]}>{pixelText(label)}</Text>
+        <View style={styles.content}>
+          {icon}
+          <Text style={[styles.label, !filled && styles.ghostLabel]}>{pixelText(label)}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -75,6 +90,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   ghost: { backgroundColor: 'transparent' },
+  content: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   disabled: { opacity: 0.45 },
   label: {
     color: colors.text.onPrimary,

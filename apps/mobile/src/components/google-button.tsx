@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/button';
+import { GoogleLogo } from '@/components/google-logo';
 
 export type GoogleButtonProps = {
   loading: boolean;
@@ -15,7 +16,8 @@ export function GoogleButton({ loading, onPress }: GoogleButtonProps) {
   return (
     <Button
       label={t('auth.continueGoogle')}
-      variant="secondary"
+      variant="google"
+      icon={<GoogleLogo />}
       loading={loading}
       onPress={onPress}
     />
