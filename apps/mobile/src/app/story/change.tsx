@@ -113,7 +113,7 @@ export default function ChangeStoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  banner: { width: '100%', height: 190 },
+  banner: { width: '100%', aspectRatio: 39 / 19 },
   back: { position: 'absolute', left: space[8], top: space[8] },
   description: {
     gap: space[8],

@@ -15,6 +15,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { configError, restoreSession } from '@/api/client';
 import { useMe } from '@/api/queries';
 import { useSessionStore } from '@/auth/session-store';
+import { AppFrame } from '@/components/app-frame';
 import { Button } from '@/components/button';
 import { ProgressionModalHost } from '@/components/progression-modal-host';
 import { ToastHost } from '@/components/toast-host';
@@ -199,8 +200,10 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="light" />
-      <Gate />
-      <ToastHost />
+      <AppFrame>
+        <Gate />
+        <ToastHost />
+      </AppFrame>
       <BackgroundMusic />
     </QueryClientProvider>
   );
