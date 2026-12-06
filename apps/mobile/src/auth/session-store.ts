@@ -1,11 +1,11 @@
 import type { AuthResponse, UserSummary } from '@nextjourney/contracts';
-import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
 import { log } from '@/logging';
 
-/** Only the refresh token is persisted (SecureStore: Keychain/Keystore). The access token lives in memory. */
-const REFRESH_KEY = 'nj.refreshToken';
+import { sessionStorage } from './session-storage';
+
+/** Only the refresh token is persisted (see session-storage). The access token lives in memory. */
 
 type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -39,7 +39,7 @@ export const useSessionStore = create<SessionState>((set) => ({
       refreshToken: response.tokens.refreshToken,
     });
     try {
-      await SecureStore.setItemAsync(REFRESH_KEY, response.tokens.refreshToken);
+      await sessionStorage.write(response.tokens.refreshToken);
     } catch (error) {
       // Without saving the refresh token the session does not survive closing the app: do not pretend it signed in
       set({ status: 'signedOut', user: null, accessToken: null, refreshToken: null });
@@ -49,13 +49,13 @@ export const useSessionStore = create<SessionState>((set) => ({
 
   async clear() {
     log.info('session.cleared');
-    await SecureStore.deleteItemAsync(REFRESH_KEY).catch(() => undefined);
+    await sessionStorage.remove().catch(() => undefined);
     set({ status: 'signedOut', user: null, accessToken: null, refreshToken: null });
   },
 
   async loadStoredRefreshToken() {
     try {
-      return await SecureStore.getItemAsync(REFRESH_KEY);
+      return await sessionStorage.read();
     } catch {
       return null;
     }

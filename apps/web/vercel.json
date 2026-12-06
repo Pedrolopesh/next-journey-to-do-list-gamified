@@ -2,6 +2,8 @@
   "buildCommand": "pnpm exec turbo run build --filter=@nextjourney/web^... && pnpm run build:lab",
   "outputDirectory": "dist-lab",
   "rewrites": [
+    { "source": "/app", "destination": "/app/index.html" },
+    { "source": "/app/:path*", "destination": "/app/index.html" },
     {
       "source": "/audio/manifest.json",
       "destination": "https://audio.next-journey.app/manifest.json"

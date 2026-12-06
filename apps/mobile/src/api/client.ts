@@ -3,6 +3,7 @@ import axios, { isAxiosError } from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { sessionStorage } from '@/auth/session-storage';
 import { useSessionStore } from '@/auth/session-store';
 import { log } from '@/logging';
 
@@ -40,7 +41,8 @@ export const http = createHttpClient({
   log,
   tokens: {
     getAccess: () => useSessionStore.getState().accessToken,
-    getRefresh: () => useSessionStore.getState().refreshToken,
+    getRefresh: () => sessionStorage.latest(useSessionStore.getState().refreshToken),
+    exclusive: sessionStorage.exclusive,
     onRefreshed: (response) => {
       void useSessionStore.getState().setSession(authResponseSchema.parse(response));
     },
@@ -57,7 +59,11 @@ http.defaults.headers.common['X-Device-Name'] = encodeURIComponent(deviceName())
  * On app open: if a refresh token is saved, trade it for new tokens and sign in; otherwise go to login.
  * The user is not stored on the device: it comes from the refresh response.
  */
-export async function restoreSession(): Promise<void> {
+export function restoreSession(): Promise<void> {
+  return sessionStorage.exclusive(restore);
+}
+
+async function restore(): Promise<void> {
   const store = useSessionStore.getState();
   const stored = await store.loadStoredRefreshToken();
   if (!stored) {

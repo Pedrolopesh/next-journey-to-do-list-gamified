@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { log } from '@/logging';
 
 import { loadManifest } from './manifest';
-import { cachedTrack } from './track-cache';
-import { deviceTrackStorage } from './track-storage';
+import { trackAddress } from './track-address';
 import { THEME } from './tracks';
 
 const MANIFEST_KEY = 'audio-manifest';
@@ -39,7 +38,7 @@ async function localTrack(slug: string): Promise<string | null> {
   // Nothing usable now (offline on first use): ask again next time
   if (!list) manifest = undefined;
   const track = list?.tracks.find((item) => item.slug === slug);
-  return track ? cachedTrack(track, deviceTrackStorage) : null;
+  return track ? trackAddress(track) : null;
 }
 
 /**
