@@ -27,6 +27,22 @@ require_compose() {
   [ "$(api_env APPLE_CLIENT_ID)" = "" ]
 }
 
+@test "the api gets the allowed web origins from the host settings" {
+  require_compose
+  export NJ_CORS_ORIGINS=https://www.example.com,https://example.com
+  [ "$(api_env CORS_ORIGINS)" = "https://www.example.com,https://example.com" ]
+}
+
+@test "CORS stays off when the host sets no web origins" {
+  require_compose
+  unset NJ_CORS_ORIGINS
+  [ "$(api_env CORS_ORIGINS)" = "" ]
+}
+
+@test "Ansible writes the web origins setting the stack reads" {
+  grep -qE "^ +NJ_CORS_ORIGINS='\{\{" "$TASKS"
+}
+
 @test "Ansible writes every client id setting the stack reads" {
   names=$(grep -oE '\$\{NJ_[A-Z_]*CLIENT_IDS?' "$COMPOSE" | cut -c3-)
   [ -n "$names" ]

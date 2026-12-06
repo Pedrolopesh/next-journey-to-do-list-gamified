@@ -44,11 +44,12 @@
     owner: root
     group: root
 
-- name: Per-environment settings that are not secrets (social sign-in audiences)
+- name: Per-environment settings that are not secrets (social sign-in audiences, web origins)
   ansible.builtin.copy:
     content: |
       NJ_APPLE_CLIENT_ID='{{ item.value.apple_client_id | default('') }}'
       NJ_GOOGLE_CLIENT_IDS='{{ item.value.google_client_ids | default('') }}'
+      NJ_CORS_ORIGINS='{{ item.value.cors_origins | default('') }}'
     dest: '{{ app_conf_dir }}/{{ item.key }}.app.env'
     mode: '0644'
     owner: root

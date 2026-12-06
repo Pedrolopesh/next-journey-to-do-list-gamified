@@ -30,6 +30,10 @@ The public client ids that each environment accepts are set in the private inven
 
 To apply a change, run `ansible-playbook app.yml --tags app` from `apps/infra/ansible`, then, with the vault open, `sudo systemctl reload nj@<env>` on the host to recreate the API with the new values.
 
+## Web origins (CORS)
+
+The browser version of the app calls the API from the public site, so that origin must be allowed: set `app_envs.<env>.cors_origins` in the private inventory to the comma-separated origins (scheme and host, no path). An empty value keeps CORS off, which is all the native app needs. Apply and recreate the API as in the previous section, then check with a preflight request from the origin: the response must carry `access-control-allow-origin`.
+
 ## Operate
 
 ```bash

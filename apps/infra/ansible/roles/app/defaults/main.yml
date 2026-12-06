@@ -3,17 +3,21 @@
 # Sign in with Apple token. Empty means Sign in with Apple is unavailable there.
 # google_client_ids (optional) is a comma-separated string of the OAuth client ids accepted as the audience of a
 # Google token. Empty means Sign in with Google is unavailable there.
+# cors_origins (optional) is a comma-separated string of the web origins (scheme and host) allowed to call the API
+# from a browser. Empty means CORS is off (the native app does not need it).
 app_envs:
   dev:
     port: 3010
     host: api-dev.example.com
     apple_client_id: ''
     google_client_ids: ''
+    cors_origins: ''
   prd:
     port: 3020
     host: api.example.com
     apple_client_id: ''
     google_client_ids: ''
+    cors_origins: ''
 app_dir: /opt/nextjourney
 app_conf_dir: /etc/nextjourney
 # Sender of transactional emails (the domain must be verified at the email provider)
