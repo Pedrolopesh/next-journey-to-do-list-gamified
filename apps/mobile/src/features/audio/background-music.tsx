@@ -1,6 +1,6 @@
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useMe } from '@/api/queries';
 import { log } from '@/logging';
@@ -70,12 +70,26 @@ export function BackgroundMusic() {
     current.current = next;
     // A play asked before the file is loaded is dropped: ask again once it is ready
     let started = false;
+    // Asking again on every update loops forever when the browser blocks autoplay: each play() emits an update
+    let asked = false;
     const status = next.addListener('playbackStatusUpdate', ({ isLoaded, playing }) => {
       if (started || !isLoaded) return;
-      if (playing) started = true;
-      else if (mayPlay()) next.play();
+      if (playing) {
+        started = true;
+        return;
+      }
+      if (asked) return;
+      asked = true;
+      if (mayPlay()) next.play();
     });
     if (mayPlay()) next.play();
+    // A browser only lets sound start after a touch: ask once more then
+    const retryOnTouch = () => {
+      if (started || !mayPlay()) return;
+      next.play();
+    };
+    if (Platform.OS === 'web')
+      document.addEventListener('pointerdown', retryOnTouch, { once: true });
 
     let step = 0;
     const fade = setInterval(() => {
@@ -96,6 +110,7 @@ export function BackgroundMusic() {
     return () => {
       clearInterval(fade);
       status.remove();
+      if (Platform.OS === 'web') document.removeEventListener('pointerdown', retryOnTouch);
     };
   }, [source]);
 
