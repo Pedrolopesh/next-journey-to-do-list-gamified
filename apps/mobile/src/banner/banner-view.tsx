@@ -3,8 +3,6 @@ import {
   type BannerToAppMessage,
   parseBannerToAppMessage,
 } from '@nextjourney/contracts';
-import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,11 +13,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { colors, fontSize } from '@/theme';
 
-import bannerAsset from '../../assets/banner/banner.html';
+import { BannerFrame } from './banner-frame';
+import type { BannerFrameHandle } from './banner-frame.types';
+import { loadBannerHtml } from './load-banner-html';
 import { shouldPlay } from './playback';
 
 /** Banner 390 x 180 (tabs Map scene) */
@@ -51,19 +50,12 @@ type Props = {
   onMessage?: (message: BannerToAppMessage) => void;
 };
 
-async function loadBannerHtml(): Promise<string> {
-  const asset = Asset.fromModule(bannerAsset);
-  await asset.downloadAsync();
-  if (!asset.localUri) throw new Error('banner.html sem localUri');
-  return new File(asset.localUri).text();
-}
-
 export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerView(
   { initMessage, onMessage, aspectRatio = ASPECT_RATIO, focused = true },
   ref,
 ) {
   const { t } = useTranslation();
-  const webViewRef = useRef<WebView<object>>(null);
+  const frameRef = useRef<BannerFrameHandle>(null);
   const [html, setHtml] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -72,7 +64,7 @@ export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerVie
   initRef.current = initMessage;
 
   const send = useCallback((message: AppToBannerMessage) => {
-    webViewRef.current?.postMessage(JSON.stringify(message));
+    frameRef.current?.post(JSON.stringify(message));
   }, []);
 
   const reset = useCallback(() => {
@@ -148,9 +140,9 @@ export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerVie
     };
   }, [html]);
 
-  const handleMessage = useCallback(
-    (event: WebViewMessageEvent) => {
-      const result = parseBannerToAppMessage(event.nativeEvent.data);
+  const handleData = useCallback(
+    (data: string) => {
+      const result = parseBannerToAppMessage(data);
       if (!result.ok) return; // an invalid banner message is discarded
       const { message } = result;
       if (message.type === 'READY') {
@@ -175,25 +167,10 @@ export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerVie
       importantForAccessibility="no"
     >
       {html !== null && (
-        // <object>: in 14.0.1 the default generic (undefined) wipes out the props in the types
-        <WebView<object>
-          ref={webViewRef}
-          style={styles.webview}
-          source={{ html }}
-          originWhitelist={['about:blank']}
-          onShouldStartLoadWithRequest={(request) => request.url === 'about:blank'}
-          javaScriptEnabled
-          domStorageEnabled={false}
-          allowFileAccess={false}
-          allowsLinkPreview={false}
-          setSupportMultipleWindows={false}
-          scrollEnabled={false}
-          bounces={false}
-          overScrollMode="never"
-          showsHorizontalScrollIndicator={false}
-          showsVerticalScrollIndicator={false}
-          androidLayerType="hardware"
-          onMessage={handleMessage}
+        <BannerFrame
+          ref={frameRef}
+          html={html}
+          onData={handleData}
           onError={() => {
             setFailed(true);
           }}
@@ -219,7 +196,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg.sunken,
     overflow: 'hidden',
   },
-  webview: { flex: 1, backgroundColor: 'transparent' },
   fallback: {
     position: 'absolute',
     top: 0,

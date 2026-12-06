@@ -14,6 +14,8 @@ export type TokenAccess = {
   onRefreshed: (response: AuthResponse) => void;
   /** The refresh failed: the session is over. */
   onSessionExpired: () => void;
+  /** Wraps a renewal, when something else may be renewing the same session (browser tabs). */
+  exclusive?: <T>(task: () => Promise<T>) => Promise<T>;
 };
 
 /** Part of the logger the HTTP client uses (the real logger lives in src/logging). */
@@ -75,7 +77,8 @@ export function createHttpClient({ baseURL, tokens, adapter, log }: Options): Ax
   let refreshing: Promise<string> | undefined;
 
   const refresh = (): Promise<string> => {
-    refreshing ??= (async () => {
+    const exclusive = tokens.exclusive ?? (<T>(task: () => Promise<T>) => task());
+    refreshing ??= exclusive(async () => {
       const refreshToken = tokens.getRefresh();
       if (!refreshToken) throw new Error('sem refresh token');
       try {
@@ -88,7 +91,7 @@ export function createHttpClient({ baseURL, tokens, adapter, log }: Options): Ax
       } finally {
         refreshing = undefined;
       }
-    })();
+    });
     return refreshing;
   };
 

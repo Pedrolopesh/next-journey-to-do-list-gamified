@@ -141,3 +141,14 @@ describe('music of the presentation page', () => {
     expect(isPublic('/audio/other.json')).toBe(false);
   });
 });
+
+describe('browser version of the app', () => {
+  it('is open to anyone, without opening what only looks like it', () => {
+    for (const path of ['/app', '/app/', '/app/todos', '/app/_expo/static/js/web/entry.js']) {
+      expect(isPublic(path)).toBe(true);
+    }
+    for (const path of ['/apps', '/app/../lab.html', '/app//lab.html']) {
+      expect(isPublic(path)).toBe(false);
+    }
+  });
+});

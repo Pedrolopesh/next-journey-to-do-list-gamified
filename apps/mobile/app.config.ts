@@ -68,9 +68,13 @@ const config: ExpoConfig = {
     ],
   ],
   // (the Google plugin comes in below, only if the iOS client id is configured)
+  // The browser version is a single page served under /app of the site
+  web: { bundler: 'metro', output: 'single', favicon: './assets/images/icon.png' },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
+    // Only the web export reads it
+    baseUrl: '/app',
   },
   // Public values only. EXPO_PUBLIC_* is bundled into the app: never put a secret here.
   extra: {

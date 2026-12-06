@@ -6,6 +6,7 @@ import { socialLogin } from '@/api/endpoints';
 import { isNetworkError, toApiError } from '@/api/errors';
 import { useSessionStore } from '@/auth/session-store';
 import { Button } from '@/components/button';
+import { GoogleButton } from '@/components/google-button';
 import { playSfx } from '@/features/audio/sfx';
 import {
   configureGoogle,
@@ -87,11 +88,13 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
     <View style={styles.container}>
       {showDivider ? <Text style={styles.or}>{t('auth.or')}</Text> : null}
       {googleEnabled ? (
-        <Button
-          label={t('auth.continueGoogle')}
-          variant="secondary"
+        <GoogleButton
           loading={busy === 'google'}
           onPress={() => void google()}
+          onIdToken={(idToken) => {
+            setError(null);
+            void finish('google', idToken);
+          }}
         />
       ) : null}
       {appleAvailable ? (

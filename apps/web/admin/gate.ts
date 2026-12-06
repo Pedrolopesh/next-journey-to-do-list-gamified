@@ -30,13 +30,15 @@ const PUBLIC_PATHS = new Set([
   '/lab/CREDITS-CENARIOS.md',
   // list of the music tracks of the presentation page, forwarded to the public audio host
   '/audio/manifest.json',
+  // the browser version of the app: it has its own sign-in, with the product API
+  '/app',
   ...['/delete-account', '/support', '/legal/privacy', '/legal/terms'].flatMap((page) => [
     page,
     `${page}/`,
     `${page}/index.html`,
   ]),
 ]);
-const PUBLIC_FOLDERS = ['/site/', '/lab/assets/'];
+const PUBLIC_FOLDERS = ['/site/', '/lab/assets/', '/app/'];
 
 export function isPublic(pathname: string): boolean {
   // anything encoded or climbing folders is treated as private: the files may read it differently

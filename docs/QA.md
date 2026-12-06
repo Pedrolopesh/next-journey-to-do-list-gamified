@@ -110,3 +110,11 @@ Blocks submission to the stores. Go through **every screen and every button** an
 - Walk through the intro, story choice, home, lists, new item, story timeline and profile.
 
 - Create the first item of each kind: the achievement popup must show and the app keeps answering touches.
+
+## Web app (/app)
+
+- Local check: run the API with `CORS_ORIGINS=http://localhost:8082` and `expo start --web --port 8082` in `apps/mobile` with `EXPO_PUBLIC_API_URL` pointing to it.
+- Sign in with the e-mail code, finish the first steps, check a task off and reload the page: the session stays.
+- Two tabs open for longer than the access token lasts: both stay signed in.
+- Not offered in the browser: Apple sign-in and the daily reminder.
+- Publishing needs `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in the site build, the site origin in the API `CORS_ORIGINS` and in the Google OAuth web client origins.

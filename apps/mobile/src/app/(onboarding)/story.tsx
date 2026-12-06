@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   },
   cardSelected: { borderWidth: 2 },
   // by proportion, so a wide screen does not crop the scenery more than a phone
-  image: { width: '100%', aspectRatio: 12 / 5 },
+  image: { width: '100%', height: 'auto', aspectRatio: 12 / 5 },
   info: {
     position: 'absolute',
     right: space[8],
@@ -206,6 +206,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.strong,
   },
-  modalImage: { width: '100%', aspectRatio: 12 / 5 },
+  modalImage: { width: '100%', height: 'auto', aspectRatio: 12 / 5 },
   modalBody: { gap: space[12], padding: space[16] },
 });
