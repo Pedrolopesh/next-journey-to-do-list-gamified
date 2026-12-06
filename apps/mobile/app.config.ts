@@ -21,7 +21,9 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: appId,
     icon: './assets/expo.icon',
-    supportsTablet: false,
+    supportsTablet: true,
+    // Portrait only: without full screen the iPad would demand every orientation for multitasking
+    requireFullScreen: true,
     // Sign in with Apple (App Store requirement when there is social login)
     usesAppleSignIn: true,
     // The app only uses HTTPS (exempt encryption): skips the export compliance question on every upload

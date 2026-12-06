@@ -39,3 +39,6 @@ export const size = {
  */
 export const modalTop = (safeAreaTop: number): number =>
   Platform.OS === 'ios' ? space[8] : safeAreaTop;
+
+/** Widest the app content gets (tablet, browser): larger screens show it as a centered column. */
+export const columnWidth = 600;

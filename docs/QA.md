@@ -103,3 +103,10 @@ Blocks submission to the stores. Go through **every screen and every button** an
 - [ ] Invalid form (empty fields, invalid email, incomplete code): each field shows its message and the toast warns; the button never "does nothing".
 - [ ] Screens and buttons covered: email and code sign-in, sign in with Google/Apple, tutorial, character, story choice, create/edit/delete item, check and undo, categories (create, rename, delete), settings (time zone, reminder), delete account, sign out, "Tentar de novo" buttons.
 - [ ] No screen is left idle with no response after a tap. If you find one, it is a blocker.
+
+## Tablet
+
+- On an iPad the app stays in a centered column; bottom sheets and story details keep the same width.
+- Walk through the intro, story choice, home, lists, new item, story timeline and profile.
+
+- Create the first item of each kind: the achievement popup must show and the app keeps answering touches.

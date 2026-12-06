@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, space } from '@/theme';
+import { colors, columnWidth, radius, space } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -40,6 +40,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
+    width: '100%',
+    maxWidth: columnWidth,
+    alignSelf: 'center',
     gap: space[12],
     backgroundColor: colors.bg.surface,
     borderTopLeftRadius: radius.lg,

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ackAchievements } from '@/api/endpoints';
@@ -77,11 +77,36 @@ function usePendingAchievements(): void {
   }, [queryClient, userId]);
 }
 
+/** Time for the create/edit sheet to finish closing before a modal may open. */
+const SHEET_CLOSE_MS = 700;
+
+/**
+ * True while an item sheet is open or still closing. A modal presented over a closing sheet opens
+ * invisible on iOS (seen on iPad) and swallows every touch.
+ */
+function useSheetInTheWay(): boolean {
+  const open = usePathname().startsWith('/item/');
+  const [held, setHeld] = useState(open);
+  if (open && !held) setHeld(true);
+  useEffect(() => {
+    if (open || !held) return;
+    const timer = setTimeout(() => {
+      setHeld(false);
+    }, SHEET_CLOSE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [open, held]);
+  return held;
+}
+
 /** Shows one modal at a time: level up, achievement and completed chapter. */
 export function ProgressionModalHost() {
   const { t } = useTranslation();
   const router = useRouter();
-  const entry = useFeedbackStore((state) => state.modals[0]);
+  const next = useFeedbackStore((state) => state.modals[0]);
+  const blocked = useSheetInTheWay();
+  const entry = blocked ? undefined : next;
   const dismiss = useFeedbackStore((state) => state.dismiss);
   usePendingAchievements();
 

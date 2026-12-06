@@ -16,7 +16,7 @@ import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 import { useOnboardingFlow } from '@/features/onboarding/flow-store';
 import { STORY_IMAGES } from '@/features/onboarding/story-art';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, columnWidth, fontSize, radius, size, space } from '@/theme';
 
 /** Story choice: cards with the scenery, name and description; "i" opens a sample of the story. */
 export default function StoryScreen() {
@@ -173,7 +173,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cardSelected: { borderWidth: 2 },
-  image: { width: '100%', height: 150 },
+  // by proportion, so a wide screen does not crop the scenery more than a phone
+  image: { width: '100%', aspectRatio: 12 / 5 },
   info: {
     position: 'absolute',
     right: space[8],
@@ -196,12 +197,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg.sunken,
   },
   modal: {
+    width: '100%',
+    maxWidth: columnWidth,
+    alignSelf: 'center',
     overflow: 'hidden',
     borderRadius: radius.lg,
     backgroundColor: colors.bg.surface,
     borderWidth: 1,
     borderColor: colors.border.strong,
   },
-  modalImage: { width: '100%', height: 150 },
+  modalImage: { width: '100%', aspectRatio: 12 / 5 },
   modalBody: { gap: space[12], padding: space[16] },
 });
