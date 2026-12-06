@@ -22,6 +22,8 @@ execFileSync('pnpm', ['exec', 'expo', 'export', '--platform', 'web', '--output-d
   env: {
     // the music list comes from the site itself, which forwards it to the audio host
     EXPO_PUBLIC_AUDIO_MANIFEST_URL: '/audio/manifest.json',
+    // the published page is the production app: no "(dev)" name
+    APP_VARIANT: 'production',
     ...process.env,
     CI: '1',
   },
