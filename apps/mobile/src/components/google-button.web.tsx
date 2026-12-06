@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { googleClientId } from '@/features/auth/social-id-token.web';
 import { log } from '@/logging';
 
+import { Button } from './button';
 import type { GoogleButtonProps } from './google-button';
+import { GoogleLogo } from './google-logo';
 
 type GoogleId = {
   initialize: (options: {
@@ -14,6 +18,9 @@ type GoogleId = {
 };
 type GoogleWindow = Window & { google?: { accounts: { id: GoogleId } } };
 
+// Google's own button is drawn at this size, then stretched over the quest-style button
+const GOOGLE_WIDTH = 400;
+const GOOGLE_HEIGHT = 40;
 const SCRIPT = 'https://accounts.google.com/gsi/client';
 let loading: Promise<GoogleId> | undefined;
 
@@ -60,7 +67,7 @@ export function GoogleButton({ onIdToken }: GoogleButtonProps) {
           size: 'large',
           text: 'continue_with',
           locale: 'pt-BR',
-          width: Math.min(400, parent.clientWidth),
+          width: GOOGLE_WIDTH,
         });
       })
       .catch((cause: unknown) => {
@@ -68,10 +75,53 @@ export function GoogleButton({ onIdToken }: GoogleButtonProps) {
       });
   }, []);
 
+  const { t } = useTranslation();
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    // Google's button must be the thing clicked, so it is stretched to cover the whole drawn button
+    const fit = () => {
+      if (!holder.current) return;
+      const scaleX = element.clientWidth / GOOGLE_WIDTH;
+      const scaleY = element.clientHeight / GOOGLE_HEIGHT;
+      holder.current.style.transform = `scale(${scaleX}, ${scaleY})`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <div
-      ref={holder}
-      style={{ display: 'flex', justifyContent: 'center', minHeight: 44, width: '100%' }}
-    />
+    <div ref={frame} style={{ position: 'relative', width: '100%' }}>
+      <View pointerEvents="none">
+        <Button
+          label={t('auth.continueGoogle')}
+          variant="google"
+          icon={<GoogleLogo />}
+          onPress={noop}
+        />
+      </View>
+      <div
+        ref={holder}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: GOOGLE_WIDTH,
+          height: GOOGLE_HEIGHT,
+          transformOrigin: 'top left',
+          opacity: 0,
+          overflow: 'hidden',
+        }}
+      />
+    </div>
   );
+}
+
+function noop(): void {
+  // the click is taken by Google's button laid over this one
 }
