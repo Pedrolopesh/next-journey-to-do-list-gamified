@@ -18,11 +18,14 @@ app_envs:
     apple_client_id: 'com.example.app.dev' # bundle id of the dev app (Sign in with Apple audience)
     # Public OAuth client ids, comma separated (Sign in with Google audiences)
     google_client_ids: 'web-dev.apps.googleusercontent.com,ios-dev.apps.googleusercontent.com'
+    # Web origins allowed to call the API from a browser, comma separated (empty = CORS off)
+    cors_origins: 'https://dev.example.com'
   prd:
     port: 3020
     host: api.example.com
     apple_client_id: 'com.example.app' # bundle id of the production app
     google_client_ids: 'web.apps.googleusercontent.com,ios.apps.googleusercontent.com'
+    cors_origins: 'https://www.example.com,https://example.com'
 app_mail_from: 'Next Journey <no-reply@example.com>'
 # Public contact for the legal texts and the support page (optional)
 app_legal_contact_email: 'contact@example.com'

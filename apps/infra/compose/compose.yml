@@ -1,6 +1,7 @@
 # Stack of one environment (dev or prd). Required variables, set by the nj@<env> systemd unit:
 #   NJ_ENV, NJ_PORT (loopback), NJ_TAG (image), NJ_SECRETS_DIR (tmpfs), NJ_MAIL_FROM,
-#   NJ_LEGAL_CONTACT_EMAIL, NJ_APPLE_CLIENT_ID (optional), NJ_GOOGLE_CLIENT_IDS (optional)
+#   NJ_LEGAL_CONTACT_EMAIL, NJ_APPLE_CLIENT_ID (optional), NJ_GOOGLE_CLIENT_IDS (optional),
+#   NJ_CORS_ORIGINS (optional)
 name: next-journey-${NJ_ENV:?}
 
 x-hardening: &hardening
@@ -47,6 +48,7 @@ services:
       LEGAL_CONTACT_EMAIL: ${NJ_LEGAL_CONTACT_EMAIL:-}
       APPLE_CLIENT_ID: ${NJ_APPLE_CLIENT_ID:-}
       GOOGLE_CLIENT_IDS: ${NJ_GOOGLE_CLIENT_IDS:-}
+      CORS_ORIGINS: ${NJ_CORS_ORIGINS:-}
       JWT_ISSUER: nextjourney-api-${NJ_ENV}
       JWT_AUDIENCE: nextjourney-app-${NJ_ENV}
     user: '10001:10001' # uid with no user on the host: no host user can read the secrets by ownership
