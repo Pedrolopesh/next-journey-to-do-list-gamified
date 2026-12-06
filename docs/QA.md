@@ -108,3 +108,5 @@ Blocks submission to the stores. Go through **every screen and every button** an
 
 - On an iPad the app stays in a centered column; bottom sheets and story details keep the same width.
 - Walk through the intro, story choice, home, lists, new item, story timeline and profile.
+
+- Create the first item of each kind: the achievement popup must show and the app keeps answering touches.

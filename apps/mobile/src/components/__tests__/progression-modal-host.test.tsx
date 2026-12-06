@@ -5,7 +5,8 @@ import { useFeedbackStore } from '@/features/feedback/feedback-store';
 
 const mockRouter = { push: jest.fn() };
 
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockPath = '/';
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, usePathname: () => mockPath }));
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }));
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(),
@@ -52,5 +53,27 @@ describe('ProgressionModalHost, completed chapter', () => {
     await act(() => fireEvent.press(screen.getByText('Continuar')));
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(useFeedbackStore.getState().modals).toHaveLength(0);
+  });
+});
+
+describe('ProgressionModalHost, item sheet', () => {
+  afterEach(() => {
+    mockPath = '/';
+    jest.useRealTimers();
+  });
+
+  it('waits for the sheet to close before opening the modal', async () => {
+    jest.useFakeTimers();
+    useFeedbackStore.setState({ modals: [chapter] });
+    mockPath = '/item/new';
+    const view = await render(<ProgressionModalHost />);
+    expect(screen.queryByText('Se nada conta')).toBeNull();
+    mockPath = '/todos';
+    await view.rerender(<ProgressionModalHost />);
+    expect(screen.queryByText('Se nada conta')).toBeNull();
+    await act(() => {
+      jest.advanceTimersByTime(800);
+    });
+    expect(screen.getByText('Se nada conta')).toBeTruthy();
   });
 });
