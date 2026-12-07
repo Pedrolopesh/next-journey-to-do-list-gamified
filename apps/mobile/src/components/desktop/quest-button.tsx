@@ -5,6 +5,8 @@ import { colors, mix, pixelText } from '@/theme';
 
 /** Thickness of the ledge under the button; it sinks into it when pressed. */
 const LEDGE = 4;
+/** Face of the chosen option; gold is left for the coins. */
+const SELECTED_FACE = '#2A2150';
 
 type Props = {
   /** Text of the button; without it, `accessibilityLabel` names the icon. */
@@ -12,7 +14,7 @@ type Props = {
   accessibilityLabel?: string;
   onPress: () => void;
   icon?: ReactNode;
-  /** The chosen option of a group (page, filter): gold edge, unlike the others. */
+  /** The chosen option of a group (page, filter): lilac edge, unlike the others. */
   selected?: boolean;
   /** The main action of the page. */
   primary?: boolean;
@@ -31,16 +33,13 @@ export function QuestButton({
   small = false,
   link = false,
 }: Props) {
-  const face = selected
-    ? colors.brand.primaryDark
-    : primary
-      ? colors.brand.primary
-      : colors.bg.raised;
+  const face = selected ? SELECTED_FACE : primary ? colors.brand.primary : colors.bg.raised;
   const edge = selected
-    ? colors.brand.gold
+    ? colors.brand.primaryLight
     : primary
       ? mix(face, '#000000', 0.45)
       : colors.brand.primaryDark;
+  const border = selected ? colors.brand.primaryLight : primary ? face : colors.border.strong;
   return (
     <Pressable
       accessibilityRole={link ? 'link' : 'button'}
@@ -55,7 +54,7 @@ export function QuestButton({
           !label && styles.iconOnly,
           {
             backgroundColor: hovered && !selected ? mix(face, '#ffffff', 0.12) : face,
-            borderColor: selected ? colors.brand.gold : 'transparent',
+            borderColor: border,
             borderBottomColor: edge,
             borderBottomWidth: pressed ? 1 : LEDGE,
             marginTop: pressed ? LEDGE - 1 : 0,
@@ -65,10 +64,7 @@ export function QuestButton({
     >
       {icon}
       {label ? (
-        <Text
-          style={[styles.label, small && styles.smallLabel, selected && styles.selectedLabel]}
-          numberOfLines={1}
-        >
+        <Text style={[styles.label, small && styles.smallLabel]} numberOfLines={1}>
           {pixelText(label)}
         </Text>
       ) : null}
@@ -96,5 +92,4 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   smallLabel: { fontSize: 12 },
-  selectedLabel: { color: '#fde68a' },
 });

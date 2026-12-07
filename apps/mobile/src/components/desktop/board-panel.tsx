@@ -100,7 +100,7 @@ function UpNext() {
 
   return (
     <ScrollView style={styles.panel} contentContainerStyle={styles.upNext}>
-      <StoryProgressCard showCoins />
+      <StoryProgressCard />
       <Text style={styles.title} accessibilityRole="header">
         {t('desktop.nextAchievements')}
       </Text>

@@ -5,24 +5,29 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { chapterProgress, useItems, useMe } from '@/api/queries';
+import { chapterProgress, useHome, useItems, useMe } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
+import { CoinsInfoModal } from '@/components/info-modals';
 import { TabScreen } from '@/components/tab-screen';
-import { colors, radius } from '@/theme';
+import { colors, ledge, radius } from '@/theme';
 
 import { BoardColumn } from './board-column';
 import { BoardPanel, type PanelState } from './board-panel';
+import { IndicatorCard } from './indicator-card';
 import { QuestButton } from './quest-button';
+import { QuestInput } from './quest-input';
 
 /** The scenery is drawn this wide and shown from the ground up, in a strip this tall. */
 const SCENE_WIDTH = 640;
-const SCENE_HEIGHT = 220;
+const SCENE_HEIGHT = 176;
 
 /** Desktop home: top navigation, a low scenery strip, the three lists side by side and a side panel. */
 export function DesktopBoard() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data: me } = useMe();
+  const home = useHome();
+  const [coinsInfo, setCoinsInfo] = useState(false);
   const banner = useRef<BannerViewHandle>(null);
   const searchField = useRef<ComponentRef<typeof TextInput>>(null);
   const [search, setSearch] = useState('');
@@ -106,13 +111,12 @@ export function DesktopBoard() {
           />
         ))}
         <View style={styles.spacer} />
-        <TextInput
+        <QuestInput
           ref={searchField}
-          style={styles.search}
+          box={styles.search}
           value={search}
           onChangeText={setSearch}
           placeholder={t('desktop.search')}
-          placeholderTextColor={colors.text.muted}
           accessibilityLabel={t('desktop.search')}
         />
         <QuestButton
@@ -123,9 +127,6 @@ export function DesktopBoard() {
             setPanel({ kind: 'new' });
           }}
         />
-        <Text style={styles.coins}>
-          {me?.player.coins ?? 0} {t('home.coins')}
-        </Text>
         <QuestButton
           link
           accessibilityLabel={t('desktop.settings')}
@@ -142,9 +143,9 @@ export function DesktopBoard() {
           bannerRef={banner}
           frameBanner={(scene) => (
             <View style={styles.strip}>
-              <View style={styles.hero}>
-                <Text style={styles.heroName} accessibilityRole="header">
-                  {t('home.greeting', { name: me?.character?.name ?? me?.user.name ?? '' })}
+              <View style={[styles.hero, ledge(colors.brand.primary, false)]}>
+                <Text style={styles.heroName} accessibilityRole="header" numberOfLines={1}>
+                  {me?.character?.name ?? me?.user.name ?? ''}
                 </Text>
                 <Text style={styles.heroLevel}>
                   {t('desktop.level', {
@@ -156,11 +157,20 @@ export function DesktopBoard() {
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${chapterProgress(me) * 100}%` }]} />
                 </View>
+                {me ? (
+                  <Text style={styles.heroLeft}>
+                    {t('desktop.expLeft', {
+                      left: me.player.expForNextLevel - me.player.expInLevel,
+                      level: me.player.level + 1,
+                    })}
+                  </Text>
+                ) : null}
                 <View style={styles.heroLinks}>
                   <QuestButton
                     link
                     small
-                    label={t('qg.changeCharacter')}
+                    label={t('desktop.character')}
+                    accessibilityLabel={t('qg.changeCharacter')}
                     onPress={() => {
                       router.push('/settings/character');
                     }}
@@ -168,7 +178,8 @@ export function DesktopBoard() {
                   <QuestButton
                     link
                     small
-                    label={t('qg.changeStory')}
+                    label={t('desktop.changeStory')}
+                    accessibilityLabel={t('qg.changeStory')}
                     onPress={() => {
                       router.push('/story/change');
                     }}
@@ -177,6 +188,27 @@ export function DesktopBoard() {
               </View>
               <View style={styles.scene}>
                 <View style={styles.sceneArt}>{scene}</View>
+              </View>
+              <View style={styles.counters}>
+                <IndicatorCard
+                  art="dailies"
+                  value={home.data?.counters.pendingDailies ?? 0}
+                  label={t('home.pendingDailies')}
+                />
+                <IndicatorCard
+                  art="streak"
+                  value={home.data?.counters.bestStreak ?? 0}
+                  label={t('home.bestStreak')}
+                />
+                <IndicatorCard
+                  art="coin"
+                  gold
+                  value={me?.player.coins ?? 0}
+                  label={t('home.coins')}
+                  onPress={() => {
+                    setCoinsInfo(true);
+                  }}
+                />
               </View>
             </View>
           )}
@@ -196,6 +228,13 @@ export function DesktopBoard() {
           </View>
         </TabScreen>
       </View>
+      <CoinsInfoModal
+        visible={coinsInfo}
+        coins={me?.player.coins ?? 0}
+        onClose={() => {
+          setCoinsInfo(false);
+        }}
+      />
     </View>
   );
 }
@@ -218,39 +257,44 @@ const styles = StyleSheet.create({
     marginRight: 20,
   },
   spacer: { flex: 1 },
-  search: {
-    width: 220,
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border.strong,
-    color: colors.text.primary,
-    fontSize: 14,
-  },
-  coins: { color: colors.brand.gold, fontSize: 13, fontWeight: '700', marginHorizontal: 8 },
+  search: { width: 220 },
   main: { flex: 1 },
   strip: {
     flexDirection: 'row',
+    alignItems: 'center',
     height: SCENE_HEIGHT,
     marginHorizontal: 16,
     marginTop: 16,
+    paddingHorizontal: 12,
+    gap: 12,
     borderRadius: radius.sm,
     overflow: 'hidden',
     backgroundColor: colors.bg.sunken,
   },
-  hero: { flex: 1, justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
-  heroName: { color: colors.text.primary, fontSize: 26, fontFamily: 'PixelifySans_700Bold' },
-  heroLevel: { color: colors.brand.primaryLight, fontSize: 14 },
-  track: { height: 8, maxWidth: 360, borderRadius: 4, backgroundColor: colors.border.subtle },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.brand.primary },
-  heroLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  hero: {
+    width: 300,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 5,
+    borderRadius: 6,
+    borderColor: colors.border.strong,
+    backgroundColor: colors.bg.surface,
+  },
+  heroName: { color: colors.text.primary, fontSize: 22, fontFamily: 'PixelifySans_700Bold' },
+  heroLevel: { color: colors.brand.primaryLight, fontSize: 13, fontWeight: '700' },
+  track: { height: 14, borderRadius: 3, backgroundColor: colors.border.subtle, overflow: 'hidden' },
+  fill: { height: 14, backgroundColor: colors.brand.primaryLight },
+  heroLeft: { color: colors.text.secondary, fontSize: 12 },
+  heroLinks: { flexDirection: 'row', gap: 8, marginTop: 4 },
   scene: {
-    width: SCENE_WIDTH,
+    flex: 1,
     height: SCENE_HEIGHT,
     overflow: 'hidden',
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
-  sceneArt: { width: SCENE_WIDTH },
+  // narrower than the drawing, it shrinks whole, so the hero never falls outside
+  sceneArt: { width: '100%', maxWidth: SCENE_WIDTH },
+  counters: { flexDirection: 'row', gap: 10 },
   columns: { flex: 1, flexDirection: 'row', gap: 12, minHeight: 0 },
 });

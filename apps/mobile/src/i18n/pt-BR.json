@@ -704,6 +704,11 @@
   },
   "desktop": {
     "board": "Quadro",
+    "expLeft": "faltam {{left}} para o nível {{level}}",
+    "character": "Personagem",
+    "changeStory": "História",
+    "more": "Mais",
+    "less": "Menos",
     "level": "Nível {{level}} · {{current}}/{{target}} EXP",
     "story": "Minha história",
     "achievements": "Conquistas",

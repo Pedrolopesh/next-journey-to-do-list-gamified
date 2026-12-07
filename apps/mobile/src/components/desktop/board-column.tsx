@@ -2,7 +2,7 @@ import type { Item, ItemType } from '@nextjourney/contracts';
 import { IconPencil, IconPlus } from '@tabler/icons-react-native';
 import { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useCategories, useCreateItem, useItems } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
@@ -17,9 +17,12 @@ import { useOfflineStore } from '@/features/offline/offline-store';
 import { colors, radius } from '@/theme';
 
 import { QuestButton } from './quest-button';
+import { QuestInput } from './quest-input';
 
 /** A new daily starts on the working days only, as in the item form. */
 const WEEKDAYS = [1, 2, 3, 4, 5];
+/** Filters in sight before the rest goes under "Mais". */
+const FILTERS_IN_SIGHT = 3;
 
 type Props = {
   type: ItemType;
@@ -52,6 +55,7 @@ export function BoardColumn({
   const queue = useOfflineStore((state) => state.queue);
   const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState('all');
+  const [expanded, setExpanded] = useState(false);
 
   const filters =
     type === 'daily'
@@ -67,6 +71,11 @@ export function BoardColumn({
             label: category.name,
           })),
         ];
+
+  // The chosen filter stays in sight even when it belongs to the hidden ones
+  const inSight = expanded
+    ? filters
+    : filters.filter((option, i) => i < FILTERS_IN_SIGHT || option.value === filter);
 
   const needle = search.trim().toLocaleLowerCase();
   const rank = (item: Item): number => (item.doneToday ? 2 : item.overdue ? 0 : 1);
@@ -115,22 +124,19 @@ export function BoardColumn({
         </Text>
         <Text style={styles.count}>{visible.length}</Text>
       </View>
-      <View style={styles.add}>
-        <IconPlus size={16} color={colors.brand.primaryLight} strokeWidth={2} />
-        <TextInput
-          style={styles.addInput}
-          value={draft}
-          onChangeText={setDraft}
-          onSubmitEditing={add}
-          submitBehavior="submit"
-          maxLength={120}
-          placeholder={addLabel}
-          placeholderTextColor={colors.text.muted}
-          accessibilityLabel={addLabel}
-        />
-      </View>
-      <ScrollView horizontal style={styles.filterBar} contentContainerStyle={styles.filters}>
-        {filters.map((option) => (
+      <QuestInput
+        box={styles.add}
+        icon={<IconPlus size={16} color={colors.brand.primaryLight} strokeWidth={2.5} />}
+        value={draft}
+        onChangeText={setDraft}
+        onSubmitEditing={add}
+        submitBehavior="submit"
+        maxLength={120}
+        placeholder={addLabel}
+        accessibilityLabel={addLabel}
+      />
+      <View style={styles.filters}>
+        {inSight.map((option) => (
           <QuestButton
             key={option.value}
             small
@@ -141,7 +147,16 @@ export function BoardColumn({
             }}
           />
         ))}
-      </ScrollView>
+        {filters.length > FILTERS_IN_SIGHT ? (
+          <QuestButton
+            small
+            label={expanded ? t('desktop.less') : t('desktop.more')}
+            onPress={() => {
+              setExpanded((value) => !value);
+            }}
+          />
+        ) : null}
+      </View>
 
       <ScrollView style={styles.list}>
         {items.isPending ? (
@@ -243,22 +258,15 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.text.primary, fontSize: 17, fontFamily: 'PixelifySans_700Bold' },
   count: { color: colors.text.secondary, fontSize: 12, fontWeight: '700' },
-  add: {
+  add: { marginHorizontal: 12, marginTop: 12, marginBottom: 10 },
+  filters: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    margin: 12,
-    marginBottom: 8,
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: 6,
     paddingHorizontal: 12,
-    height: 36,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border.strong,
-    backgroundColor: colors.bg.base,
+    paddingBottom: 10,
   },
-  addInput: { flex: 1, color: colors.text.primary, fontSize: 14, height: 34 },
-  filterBar: { flexGrow: 0 },
-  filters: { gap: 6, paddingHorizontal: 12, paddingBottom: 10, alignItems: 'flex-start' },
   list: { flex: 1 },
   row: {
     flexDirection: 'row',
@@ -275,5 +283,5 @@ const styles = StyleSheet.create({
   name: { color: colors.text.primary, fontSize: 14 },
   nameDone: { color: colors.text.secondary, textDecorationLine: 'line-through' },
   meta: { color: colors.text.muted, fontSize: 12 },
-  late: { color: colors.status.danger, fontWeight: '600' },
+  late: { color: '#F87171', fontWeight: '600' },
 });
