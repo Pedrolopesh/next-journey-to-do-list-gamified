@@ -41,7 +41,8 @@ export function IndicatorCard({ art, value, label, gold = false, onPress }: Prop
 
 const styles = StyleSheet.create({
   card: {
-    width: 132,
+    flex: 1,
+    minWidth: 0,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 6,
