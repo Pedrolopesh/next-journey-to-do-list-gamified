@@ -16,6 +16,8 @@ import { toast } from '@/features/feedback/toast-store';
 import { useOfflineStore } from '@/features/offline/offline-store';
 import { colors, radius } from '@/theme';
 
+import { QuestButton } from './quest-button';
+
 /** A new daily starts on the working days only, as in the item form. */
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
@@ -129,19 +131,15 @@ export function BoardColumn({
       </View>
       <ScrollView horizontal style={styles.filterBar} contentContainerStyle={styles.filters}>
         {filters.map((option) => (
-          <Pressable
+          <QuestButton
             key={option.value}
-            accessibilityRole="button"
-            accessibilityState={{ selected: filter === option.value }}
+            small
+            label={option.label}
+            selected={filter === option.value}
             onPress={() => {
               setFilter(option.value);
             }}
-            style={[styles.filter, filter === option.value && styles.filterOn]}
-          >
-            <Text style={[styles.filterText, filter === option.value && styles.filterTextOn]}>
-              {option.label}
-            </Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
 
@@ -260,18 +258,7 @@ const styles = StyleSheet.create({
   },
   addInput: { flex: 1, color: colors.text.primary, fontSize: 14, height: 34 },
   filterBar: { flexGrow: 0 },
-  filters: { gap: 6, paddingHorizontal: 12, paddingBottom: 10 },
-  filter: {
-    paddingHorizontal: 12,
-    height: 28,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border.strong,
-  },
-  filterOn: { backgroundColor: colors.brand.primaryDark, borderColor: colors.brand.primary },
-  filterText: { color: colors.text.secondary, fontSize: 12 },
-  filterTextOn: { color: colors.text.onPrimary, fontWeight: '600' },
+  filters: { gap: 6, paddingHorizontal: 12, paddingBottom: 10, alignItems: 'flex-start' },
   list: { flex: 1 },
   row: {
     flexDirection: 'row',

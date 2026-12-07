@@ -3,7 +3,7 @@ import { IconPlus, IconSettings } from '@tabler/icons-react-native';
 import { type Href, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { chapterProgress, useItems, useMe } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
@@ -12,6 +12,7 @@ import { colors, radius } from '@/theme';
 
 import { BoardColumn } from './board-column';
 import { BoardPanel, type PanelState } from './board-panel';
+import { QuestButton } from './quest-button';
 
 /** The scenery is drawn this wide and shown from the ground up, in a strip this tall. */
 const SCENE_WIDTH = 640;
@@ -94,16 +95,15 @@ export function DesktopBoard() {
       <View style={styles.bar}>
         <Text style={styles.brand}>{t('auth.welcomeTitle')}</Text>
         {links.map((link) => (
-          <Pressable
+          <QuestButton
             key={link.label}
-            accessibilityRole="link"
+            link
+            label={link.label}
+            selected={!link.href}
             onPress={() => {
               if (link.href) router.push(link.href);
             }}
-            style={[styles.link, !link.href && styles.linkOn]}
-          >
-            <Text style={[styles.linkText, !link.href && styles.linkTextOn]}>{link.label}</Text>
-          </Pressable>
+          />
         ))}
         <View style={styles.spacer} />
         <TextInput
@@ -115,29 +115,25 @@ export function DesktopBoard() {
           placeholderTextColor={colors.text.muted}
           accessibilityLabel={t('desktop.search')}
         />
-        <Pressable
-          accessibilityRole="button"
+        <QuestButton
+          primary
+          label={t('items.newItem')}
+          icon={<IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />}
           onPress={() => {
             setPanel({ kind: 'new' });
           }}
-          style={styles.create}
-        >
-          <IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />
-          <Text style={styles.createText}>{t('items.newItem')}</Text>
-        </Pressable>
+        />
         <Text style={styles.coins}>
           {me?.player.coins ?? 0} {t('home.coins')}
         </Text>
-        <Pressable
-          accessibilityRole="link"
+        <QuestButton
+          link
           accessibilityLabel={t('desktop.settings')}
+          icon={<IconSettings size={20} color={colors.text.primary} strokeWidth={2} />}
           onPress={() => {
             router.push('/settings');
           }}
-          style={styles.settings}
-        >
-          <IconSettings size={20} color={colors.text.secondary} strokeWidth={2} />
-        </Pressable>
+        />
       </View>
 
       <View style={styles.main}>
@@ -161,24 +157,22 @@ export function DesktopBoard() {
                   <View style={[styles.fill, { width: `${chapterProgress(me) * 100}%` }]} />
                 </View>
                 <View style={styles.heroLinks}>
-                  <Pressable
-                    accessibilityRole="link"
+                  <QuestButton
+                    link
+                    small
+                    label={t('qg.changeCharacter')}
                     onPress={() => {
                       router.push('/settings/character');
                     }}
-                    style={styles.heroLink}
-                  >
-                    <Text style={styles.heroLinkText}>{t('qg.changeCharacter')}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="link"
+                  />
+                  <QuestButton
+                    link
+                    small
+                    label={t('qg.changeStory')}
                     onPress={() => {
                       router.push('/story/change');
                     }}
-                    style={styles.heroLink}
-                  >
-                    <Text style={styles.heroLinkText}>{t('qg.changeStory')}</Text>
-                  </Pressable>
+                  />
                 </View>
               </View>
               <View style={styles.scene}>
@@ -223,10 +217,6 @@ const styles = StyleSheet.create({
     fontFamily: 'PixelifySans_700Bold',
     marginRight: 20,
   },
-  link: { paddingHorizontal: 12, height: 34, justifyContent: 'center', borderRadius: radius.sm },
-  linkOn: { backgroundColor: colors.bg.surface },
-  linkText: { color: colors.text.secondary, fontSize: 14 },
-  linkTextOn: { color: colors.text.primary, fontWeight: '600' },
   spacer: { flex: 1 },
   search: {
     width: 220,
@@ -238,20 +228,7 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
     fontSize: 14,
   },
-  create: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radius.sm,
-    backgroundColor: colors.brand.primary,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.brand.primaryDark,
-  },
-  createText: { color: colors.text.onPrimary, fontSize: 14, fontFamily: 'PixelifySans_700Bold' },
   coins: { color: colors.brand.gold, fontSize: 13, fontWeight: '700', marginHorizontal: 8 },
-  settings: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1 },
   strip: {
     flexDirection: 'row',
@@ -268,15 +245,6 @@ const styles = StyleSheet.create({
   track: { height: 8, maxWidth: 360, borderRadius: 4, backgroundColor: colors.border.subtle },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.brand.primary },
   heroLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  heroLink: {
-    height: 32,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border.strong,
-  },
-  heroLinkText: { color: colors.text.secondary, fontSize: 13 },
   scene: {
     width: SCENE_WIDTH,
     height: SCENE_HEIGHT,
