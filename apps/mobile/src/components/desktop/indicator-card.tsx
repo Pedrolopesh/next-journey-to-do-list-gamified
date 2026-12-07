@@ -41,13 +41,12 @@ export function IndicatorCard({ art, value, label, gold = false, onPress }: Prop
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
-    minWidth: 0,
+    width: 120,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 6,
     borderRadius: 6,
-    backgroundColor: colors.bg.surface,
+    backgroundColor: 'rgba(18, 18, 42, 0.92)',
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   // system font: the pixel one draws 2 like 8 and 5 like S

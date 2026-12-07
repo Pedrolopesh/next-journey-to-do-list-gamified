@@ -46,6 +46,8 @@ type Props = {
   bannerCaption?: string;
   /** Places the banner inside another layout (the desktop board's scenery strip). */
   frameBanner?: (banner: ReactNode) => ReactNode;
+  /** Wider than the phone banner on the desktop layout. */
+  bannerAspectRatio?: number;
   /** Story being looked at: the banner shows its scenery instead of the active story's. */
   previewStory?: string | null;
   /** Shows a back button over the banner (stacked screens). */
@@ -63,6 +65,7 @@ export function TabScreen({
   bannerLabel,
   bannerCaption,
   frameBanner = (node) => node,
+  bannerAspectRatio = QG_ASPECT_RATIO,
   previewStory,
   onBack,
   debug = true,
@@ -175,7 +178,7 @@ export function TabScreen({
             ref={banner}
             initMessage={initMessage}
             onMessage={handleBannerMessage}
-            aspectRatio={QG_ASPECT_RATIO}
+            aspectRatio={bannerAspectRatio}
             focused={focused}
           />
           {onBack ? (

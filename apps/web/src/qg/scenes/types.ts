@@ -7,7 +7,16 @@ export const TIMES: { value: TimeOfDay; label: string }[] = [
   { value: 'night', label: 'Noite' },
 ];
 
-export const SCENE_W = 390;
+/** Width of the picture on a phone. */
+export const PHONE_SCENE_W = 390;
+/**
+ * Width of the picture being drawn. A wide strip (the browser app) shows more scenery to the sides:
+ * the engine sets it before each frame, so the scenes read it while drawing.
+ */
+export let SCENE_W = PHONE_SCENE_W;
+export function setSceneWidth(width: number): void {
+  SCENE_W = width;
+}
 export const SCENE_H = 220;
 
 /** Everything a scene needs to draw a frame. */

@@ -521,7 +521,9 @@ function journeyMountains(
 ): void {
   const { ctx } = env;
   const first = Math.floor((shift - 60) / 34);
-  for (let i = first; i < first + 16; i++) {
+  // enough peaks for the width of the picture (16 on a phone)
+  const peaks = Math.ceil((SCENE_W + 140) / 34);
+  for (let i = first; i < first + peaks; i++) {
     const x = i * 34 - shift;
     if (x < -50 || x > SCENE_W + 30) continue;
     const h = minH + noise(seed, i) * span;

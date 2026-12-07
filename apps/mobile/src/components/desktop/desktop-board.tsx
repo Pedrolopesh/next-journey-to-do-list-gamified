@@ -3,13 +3,15 @@ import { IconPlus, IconSettings } from '@tabler/icons-react-native';
 import { type Href, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { chapterProgress, useHome, useItems, useMe } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
+import { CharacterPreview } from '@/components/character-preview';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { TabScreen } from '@/components/tab-screen';
-import { colors, radius } from '@/theme';
+import { characterLayers } from '@/features/qg/character-layers';
+import { colors, ledge, radius } from '@/theme';
 
 import { BoardColumn } from './board-column';
 import { BoardPanel, type PanelState } from './board-panel';
@@ -17,9 +19,13 @@ import { IndicatorCard } from './indicator-card';
 import { QuestButton } from './quest-button';
 import { QuestInput } from './quest-input';
 
-/** The scenery is drawn this wide and shown from the ground up, in a strip this tall. */
-const SCENE_WIDTH = 640;
-const SCENE_HEIGHT = 220;
+const logo = require('../../../assets/images/logo-livro.png') as number;
+
+/** The scenery strip takes the whole width, this tall, with the summary and counters over it. */
+const SCENE_HEIGHT = 200;
+const STRIP_MARGIN = 16;
+/** Narrower than this, the portrait leaves so the card does not cover the hero. */
+const PORTRAIT_MIN_WIDTH = 1280;
 
 /** Desktop home: top navigation, a low scenery strip, the three lists side by side and a side panel. */
 export function DesktopBoard() {
@@ -27,6 +33,7 @@ export function DesktopBoard() {
   const router = useRouter();
   const { data: me } = useMe();
   const home = useHome();
+  const { width } = useWindowDimensions();
   const [coinsInfo, setCoinsInfo] = useState(false);
   const banner = useRef<BannerViewHandle>(null);
   const searchField = useRef<ComponentRef<typeof TextInput>>(null);
@@ -98,7 +105,10 @@ export function DesktopBoard() {
   return (
     <View style={styles.page}>
       <View style={styles.bar}>
-        <Text style={styles.brand}>{t('auth.welcomeTitle')}</Text>
+        <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
+        <Text style={styles.brand} numberOfLines={1}>
+          {t('auth.welcomeTitle')}
+        </Text>
         {links.map((link) => (
           <QuestButton
             key={link.label}
@@ -141,77 +151,84 @@ export function DesktopBoard() {
         <TabScreen
           title={t('desktop.board')}
           bannerRef={banner}
+          bannerAspectRatio={(width - STRIP_MARGIN * 2) / SCENE_HEIGHT}
           frameBanner={(scene) => (
             <View style={styles.strip}>
-              <View style={styles.summary}>
-                <View style={styles.summaryContent}>
-                  <View style={styles.heroTop}>
+              {scene}
+              <View style={styles.overlay} pointerEvents="box-none">
+                <View style={[styles.hero, ledge(colors.brand.primary, false)]}>
+                  {width >= PORTRAIT_MIN_WIDTH ? (
+                    <View style={styles.portrait}>
+                      <View style={styles.portraitArt}>
+                        <CharacterPreview layers={characterLayers(me?.character ?? null)} />
+                      </View>
+                    </View>
+                  ) : null}
+                  <View style={styles.heroInfo}>
                     <Text style={styles.heroName} accessibilityRole="header" numberOfLines={1}>
                       {me?.character?.name ?? me?.user.name ?? ''}
                     </Text>
-                    <QuestButton
-                      link
-                      small
-                      label={t('desktop.character')}
-                      accessibilityLabel={t('qg.changeCharacter')}
-                      onPress={() => {
-                        router.push('/settings/character');
-                      }}
-                    />
-                    <QuestButton
-                      link
-                      small
-                      label={t('desktop.changeStory')}
-                      accessibilityLabel={t('qg.changeStory')}
-                      onPress={() => {
-                        router.push('/story/change');
-                      }}
-                    />
-                  </View>
-                  <Text style={styles.heroLevel} numberOfLines={1}>
-                    {t('desktop.level', {
-                      level: me?.player.level ?? 1,
-                      current: me?.player.expInLevel ?? 0,
-                      target: me?.player.expForNextLevel ?? 0,
-                    })}
+                    <Text style={styles.heroLevel} numberOfLines={1}>
+                      {t('desktop.level', {
+                        level: me?.player.level ?? 1,
+                        current: me?.player.expInLevel ?? 0,
+                        target: me?.player.expForNextLevel ?? 0,
+                      })}
+                    </Text>
+                    <View style={styles.track}>
+                      <View style={[styles.fill, { width: `${chapterProgress(me) * 100}%` }]} />
+                    </View>
                     {me ? (
-                      <Text style={styles.heroLeft}>
-                        {'  '}
+                      <Text style={styles.heroLeft} numberOfLines={1}>
                         {t('desktop.expLeft', {
                           left: me.player.expForNextLevel - me.player.expInLevel,
                           level: me.player.level + 1,
                         })}
                       </Text>
                     ) : null}
-                  </Text>
-                  <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${chapterProgress(me) * 100}%` }]} />
-                  </View>
-                  <View style={styles.counters}>
-                    <IndicatorCard
-                      art="dailies"
-                      value={home.data?.counters.pendingDailies ?? 0}
-                      label={t('home.pendingDailies')}
-                    />
-                    <IndicatorCard
-                      art="streak"
-                      value={home.data?.counters.bestStreak ?? 0}
-                      label={t('home.bestStreak')}
-                    />
-                    <IndicatorCard
-                      art="coin"
-                      gold
-                      value={me?.player.coins ?? 0}
-                      label={t('home.coins')}
-                      onPress={() => {
-                        setCoinsInfo(true);
-                      }}
-                    />
+                    <View style={styles.heroLinks}>
+                      <QuestButton
+                        link
+                        small
+                        label={t('desktop.character')}
+                        accessibilityLabel={t('qg.changeCharacter')}
+                        onPress={() => {
+                          router.push('/settings/character');
+                        }}
+                      />
+                      <QuestButton
+                        link
+                        small
+                        label={t('desktop.changeStory')}
+                        accessibilityLabel={t('qg.changeStory')}
+                        onPress={() => {
+                          router.push('/story/change');
+                        }}
+                      />
+                    </View>
                   </View>
                 </View>
-              </View>
-              <View style={styles.scene}>
-                <View style={styles.sceneArt}>{scene}</View>
+                <View style={styles.counters}>
+                  <IndicatorCard
+                    art="dailies"
+                    value={home.data?.counters.pendingDailies ?? 0}
+                    label={t('home.pendingDailies')}
+                  />
+                  <IndicatorCard
+                    art="streak"
+                    value={home.data?.counters.bestStreak ?? 0}
+                    label={t('home.bestStreak')}
+                  />
+                  <IndicatorCard
+                    art="coin"
+                    gold
+                    value={me?.player.coins ?? 0}
+                    label={t('home.coins')}
+                    onPress={() => {
+                      setCoinsInfo(true);
+                    }}
+                  />
+                </View>
               </View>
             </View>
           )}
@@ -247,53 +264,65 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    height: 56,
+    gap: 12,
+    height: 64,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.subtle,
   },
+  logo: { width: 32, height: 28 },
   brand: {
     color: colors.brand.primaryLight,
     fontSize: 18,
     fontFamily: 'PixelifySans_700Bold',
-    marginRight: 20,
+    marginRight: 12,
+    flexShrink: 0,
   },
   spacer: { flex: 1 },
-  search: { width: 220 },
+  search: { width: 220, flexShrink: 1 },
   main: { flex: 1 },
   strip: {
-    flexDirection: 'row',
     height: SCENE_HEIGHT,
-    marginHorizontal: 16,
-    marginTop: 16,
+    marginHorizontal: STRIP_MARGIN,
+    marginTop: STRIP_MARGIN,
     borderRadius: radius.sm,
     overflow: 'hidden',
     backgroundColor: colors.bg.sunken,
   },
-  summary: { flex: 1, minWidth: 420, justifyContent: 'center', paddingHorizontal: 16 },
-  summaryContent: { gap: 8, maxWidth: 520 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  heroName: {
-    flex: 1,
-    color: colors.text.primary,
-    fontSize: 24,
-    fontFamily: 'PixelifySans_700Bold',
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
   },
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 6,
+    borderColor: colors.border.strong,
+    backgroundColor: 'rgba(18, 18, 42, 0.92)',
+  },
+  // the preview is wider than the portrait: only its middle, where the hero stands, shows
+  portrait: {
+    width: 80,
+    height: 104,
+    overflow: 'hidden',
+    alignItems: 'center',
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.brand.primary,
+  },
+  portraitArt: { width: 184 },
+  heroInfo: { width: 210, gap: 5 },
+  heroName: { color: colors.text.primary, fontSize: 22, fontFamily: 'PixelifySans_700Bold' },
   heroLevel: { color: colors.brand.primaryLight, fontSize: 13, fontWeight: '700' },
   track: { height: 14, borderRadius: 3, backgroundColor: colors.border.subtle, overflow: 'hidden' },
   fill: { height: 14, backgroundColor: colors.brand.primaryLight },
-  heroLeft: { color: colors.text.secondary, fontSize: 12, fontWeight: '400' },
-  counters: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  // the scenery has its own side of the strip, with nothing drawn over it
-  scene: {
-    width: SCENE_WIDTH,
-    flexShrink: 1,
-    height: SCENE_HEIGHT,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
-  // narrower than the drawing, it shrinks whole, so the hero never falls outside
-  sceneArt: { width: '100%', maxWidth: SCENE_WIDTH },
+  heroLeft: { color: colors.text.secondary, fontSize: 12 },
+  heroLinks: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  counters: { flexDirection: 'row', gap: 12 },
   columns: { flex: 1, flexDirection: 'row', gap: 12, minHeight: 0 },
 });

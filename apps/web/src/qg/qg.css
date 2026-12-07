@@ -42,6 +42,14 @@
   opacity: 1;
 }
 
+/* Wide strip (browser app): the scenery fills the height it is given and shows more to the sides */
+@media (min-aspect-ratio: 3/1) {
+  .banner[data-scene='qg'] {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+
 /* Change of scenery: the new picture opens from the middle under a flash */
 .qg.swap .qg-canvas {
   animation: qg-portal 0.55s ease-out;

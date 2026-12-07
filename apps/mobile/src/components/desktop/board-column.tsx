@@ -258,14 +258,14 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.text.primary, fontSize: 17, fontFamily: 'PixelifySans_700Bold' },
   count: { color: colors.text.secondary, fontSize: 12, fontWeight: '700' },
-  add: { marginHorizontal: 12, marginTop: 12, marginBottom: 10 },
+  add: { marginHorizontal: 14, marginTop: 16, marginBottom: 18 },
   filters: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'flex-start',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingBottom: 10,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 18,
   },
   list: { flex: 1 },
   row: {

@@ -1,5 +1,6 @@
 import { rect, scrolled } from './draw';
 import type { ExtraCharacter, Light, SceneDef, SceneEnv } from './types';
+import { SCENE_W } from './types';
 
 /**
  * Shared pieces of the scenery levels (see docs/SCENARIOS.md): list of objects per level, a
@@ -260,7 +261,7 @@ export function flagLine(
     const u = i / steps;
     const x = Math.round(x0 + (x1 - x0) * u);
     const y = Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag);
-    if (x < -10 || x > SCENE_W_KIT + 10) continue;
+    if (x < -10 || x > SCENE_W + 10) continue;
     rect(env, x, y, 2, 1, '#14161c');
     if (i % 2 === 0) {
       const color = FLAGS[(i / 2 + phase) % FLAGS.length] ?? '#e63946';
@@ -271,8 +272,6 @@ export function flagLine(
     }
   }
 }
-
-const SCENE_W_KIT = 390;
 
 /** Fireworks: each burst opens, falls and fades. Night only. */
 export function fireworks(env: SceneEnv, bursts: [number, number, string, number][]): void {
