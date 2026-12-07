@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, pixelText, radius, size, space } from '@/theme';
 
 import { PixelArt, type PixelArtName } from './pixel-art';
 
@@ -43,10 +43,16 @@ export function ChoiceList<T extends string>({
             onPress={() => {
               onChange(option.value);
             }}
-            style={[styles.row, selected && styles.selected]}
+            style={({ pressed }) => [
+              styles.row,
+              ledge(selected ? colors.brand.gold : colors.brand.primary, pressed),
+              selected && styles.selected,
+            ]}
           >
             {option.art ? <PixelArt name={option.art} size={28} /> : null}
-            <Text style={[styles.label, selected && styles.labelSelected]}>{option.label}</Text>
+            <Text style={[styles.label, selected && styles.labelSelected]}>
+              {pixelText(option.label)}
+            </Text>
           </Pressable>
         );
       })}
@@ -62,12 +68,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[12],
     paddingHorizontal: space[16],
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     backgroundColor: colors.bg.surface,
   },
-  selected: { borderWidth: 2, borderColor: colors.brand.primaryLight },
-  label: { color: colors.text.secondary, fontSize: fontSize[16] },
-  labelSelected: { color: colors.text.primary, fontWeight: '600' },
+  selected: { borderColor: colors.brand.gold, backgroundColor: colors.brand.primaryDark },
+  label: {
+    color: colors.text.secondary,
+    fontSize: fontSize[16],
+    fontFamily: 'PixelifySans_500Medium',
+  },
+  labelSelected: { color: colors.text.primary },
 });

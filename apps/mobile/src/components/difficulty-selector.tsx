@@ -3,7 +3,7 @@ import { IconStarFilled } from '@tabler/icons-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, radius, rgba, size, softGlow, space } from '@/theme';
+import { colors, fontSize, ledge, pixelText, radius, rgba, size, softGlow, space } from '@/theme';
 
 const OPTIONS: { value: Difficulty; stars: number; color: string }[] = [
   { value: 'easy', stars: 1, color: colors.status.success },
@@ -35,6 +35,7 @@ export function DifficultySelector({ value, onChange }: Props) {
             }}
             style={({ pressed }) => [
               styles.button,
+              ledge(option.color, pressed),
               selected && {
                 backgroundColor: option.color,
                 borderColor: option.color,
@@ -59,7 +60,7 @@ export function DifficultySelector({ value, onChange }: Props) {
                 />
               ))}
             </View>
-            <Text style={[styles.text, selected && styles.textSelected]}>{label}</Text>
+            <Text style={[styles.text, selected && styles.textSelected]}>{pixelText(label)}</Text>
           </Pressable>
         );
       })}
@@ -76,12 +77,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[4],
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.sm,
     borderColor: colors.border.strong,
     backgroundColor: colors.bg.surface,
   },
   stars: { flexDirection: 'row', gap: space[4] },
-  text: { color: colors.text.secondary, fontSize: fontSize[14], fontWeight: '500' },
-  textSelected: { color: colors.text.onPrimary, fontWeight: '700' },
+  text: {
+    color: colors.text.secondary,
+    fontSize: fontSize[14],
+    fontFamily: 'PixelifySans_500Medium',
+  },
+  textSelected: { color: colors.text.onPrimary, fontFamily: 'PixelifySans_700Bold' },
 });

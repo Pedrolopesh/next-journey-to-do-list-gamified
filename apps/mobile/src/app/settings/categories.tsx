@@ -76,14 +76,16 @@ export default function CategoriesScreen() {
             <View style={styles.actions}>
               <Button
                 label={t('categories.rename')}
-                variant="ghost"
+                variant="secondary"
+                backdrop={colors.bg.surface}
                 onPress={() => {
                   setEditing({ id: category.id, name: category.name });
                 }}
               />
               <Button
                 label={t('categories.delete')}
-                variant="ghost"
+                variant="secondary"
+                backdrop={colors.bg.surface}
                 onPress={() => {
                   setError(null);
                   setDeleting(category.id);

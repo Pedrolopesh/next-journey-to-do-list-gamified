@@ -19,7 +19,7 @@ import { toast } from '@/features/feedback/toast-store';
 import { dueDateFor, type DuePreset, endOfDayIso } from '@/features/items/due-presets';
 import type { ItemDraft } from '@/features/items/item-draft-store';
 import { deviceToday } from '@/features/items/local-date';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 /** Weekdays (0 = Sunday) in the order shown: Monday to Friday, then Saturday and Sunday below. */
 const WEEK_ROWS = [
@@ -158,7 +158,7 @@ export function ItemForm({
             disabled={submitting}
             accessibilityState={{ disabled: submitting }}
             hitSlop={8}
-            style={styles.close}
+            style={({ pressed }) => [styles.close, ledge(colors.brand.primary, pressed)]}
           >
             <IconX size={22} color={colors.text.primary} strokeWidth={2} />
           </Pressable>
@@ -286,7 +286,7 @@ export function ItemForm({
         loading={submitting}
       />
       {editing && onDelete ? (
-        <Button label={t('itemForm.delete')} variant="ghost" onPress={onDelete} />
+        <Button label={t('itemForm.delete')} variant="secondary" onPress={onDelete} />
       ) : null}
     </ScrollView>
   );
@@ -298,7 +298,8 @@ const styles = StyleSheet.create({
   close: {
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg.surface,

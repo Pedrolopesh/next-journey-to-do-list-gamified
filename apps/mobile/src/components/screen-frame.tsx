@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fontSize, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 type Props = { title: string; children: ReactNode; scroll?: boolean; canGoBack?: boolean };
 
@@ -38,7 +38,7 @@ export function ScreenFrame({ title, children, scroll = true, canGoBack = true }
             onPress={() => {
               router.back();
             }}
-            style={styles.back}
+            style={({ pressed }) => [styles.back, ledge(colors.brand.primary, pressed)]}
           >
             <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
           </Pressable>
@@ -71,6 +71,9 @@ const styles = StyleSheet.create({
   back: {
     width: size.touchTarget,
     height: size.touchTarget,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
+    backgroundColor: colors.bg.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

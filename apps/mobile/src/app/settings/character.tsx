@@ -15,7 +15,7 @@ import { CharacterStage } from '@/components/character-stage';
 import { playSfx } from '@/features/audio/sfx';
 import { toast } from '@/features/feedback/toast-store';
 import { characterLayers } from '@/features/qg/character-layers';
-import { colors, radius, size, space } from '@/theme';
+import { colors, ledge, radius, size, space } from '@/theme';
 
 /** Edit the character (RF-37). Achievement cosmetics show up unlocked here. */
 export default function EditCharacterScreen() {
@@ -39,7 +39,7 @@ export default function EditCharacterScreen() {
           onPress={() => {
             router.back();
           }}
-          style={styles.back}
+          style={({ pressed }) => [styles.back, ledge(colors.brand.primary, pressed)]}
         >
           <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
         </Pressable>
@@ -92,7 +92,8 @@ const styles = StyleSheet.create({
     left: space[8],
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15, 15, 25, 0.55)',

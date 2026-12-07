@@ -28,7 +28,7 @@ import { DEFAULT_STORY_SCENARIO, isStoryScenario } from '@/features/qg/options';
 import { useQgPrefs } from '@/features/qg/qg-store';
 import { useChapterTransition } from '@/features/qg/use-chapter-transition';
 import { useTimeOfDay } from '@/features/qg/use-time-of-day';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 const CHECK_STEP = 0.2;
 /** Where the character stands when only looking at a scenery. */
@@ -183,7 +183,7 @@ export function TabScreen({
               accessibilityRole="button"
               accessibilityLabel={t('common.back')}
               onPress={onBack}
-              style={styles.back}
+              style={({ pressed }) => [styles.back, ledge(colors.brand.primary, pressed)]}
             >
               <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
             </Pressable>
@@ -246,7 +246,8 @@ const styles = StyleSheet.create({
     left: space[8],
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15, 15, 25, 0.55)',
