@@ -12,16 +12,22 @@ import {
 
 import { useHome, useMe } from '@/api/queries';
 import { ActionButton } from '@/components/action-button';
+import { DesktopBoard } from '@/components/desktop/desktop-board';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { StatCard } from '@/components/stat-card';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { StoryProgressCard } from '@/components/story-progress-card';
 import { TabScreen } from '@/components/tab-screen';
+import { useDesktop } from '@/features/desktop/use-desktop';
 import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
 import { useTourReveal, useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, space } from '@/theme';
 
-export default function HomeScreen() {
+export default function HomeRoute() {
+  return useDesktop() ? <DesktopBoard /> : <HomeScreen />;
+}
+
+function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const home = useHome();

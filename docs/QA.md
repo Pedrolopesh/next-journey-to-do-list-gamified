@@ -117,4 +117,5 @@ Blocks submission to the stores. Go through **every screen and every button** an
 - Sign in with the e-mail code, finish the first steps, check a task off and reload the page: the session stays.
 - Two tabs open for longer than the access token lasts: both stay signed in.
 - Not offered in the browser: Apple sign-in and the daily reminder.
+- From 1100 px wide the home is a board: dailies, tasks and habits side by side with a side panel. `N` creates an item, `/` searches, `Escape` closes the panel. Narrower windows keep the app layout.
 - Publishing needs `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in the site build, the site origin in the API `CORS_ORIGINS` and in the Google OAuth web client origins.

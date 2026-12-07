@@ -701,5 +701,22 @@
     "on": "Ligado",
     "off": "Desligado",
     "title": "Som"
+  },
+  "desktop": {
+    "board": "Quadro",
+    "level": "Nível {{level}} · {{current}}/{{target}} EXP",
+    "story": "Minha história",
+    "achievements": "Conquistas",
+    "history": "Histórico",
+    "search": "Buscar",
+    "settings": "Configurações",
+    "everyDaily": "Todos",
+    "pending": "Pendentes",
+    "done": "Feitos",
+    "newDaily": "Novo diário",
+    "newTodo": "Nova tarefa",
+    "newHabit": "Novo hábito",
+    "nextAchievements": "Próximas conquistas",
+    "shortcuts": "N cria um item · / busca · Esc fecha o painel"
   }
 }

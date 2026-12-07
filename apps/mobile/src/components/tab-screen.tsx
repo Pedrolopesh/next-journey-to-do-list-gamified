@@ -44,6 +44,8 @@ type Props = {
   bannerLabel?: string;
   /** Discreet text below the banner. */
   bannerCaption?: string;
+  /** Places the banner inside another layout (the desktop board's scenery strip). */
+  frameBanner?: (banner: ReactNode) => ReactNode;
   /** Story being looked at: the banner shows its scenery instead of the active story's. */
   previewStory?: string | null;
   /** Shows a back button over the banner (stacked screens). */
@@ -60,6 +62,7 @@ export function TabScreen({
   bannerRef,
   bannerLabel,
   bannerCaption,
+  frameBanner = (node) => node,
   previewStory,
   onBack,
   debug = true,
@@ -166,25 +169,27 @@ export function TabScreen({
           {bannerLabel}
         </Text>
       ) : null}
-      <View>
-        <BannerView
-          ref={banner}
-          initMessage={initMessage}
-          onMessage={handleBannerMessage}
-          aspectRatio={QG_ASPECT_RATIO}
-          focused={focused}
-        />
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.back')}
-            onPress={onBack}
-            style={styles.back}
-          >
-            <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
-          </Pressable>
-        ) : null}
-      </View>
+      {frameBanner(
+        <View>
+          <BannerView
+            ref={banner}
+            initMessage={initMessage}
+            onMessage={handleBannerMessage}
+            aspectRatio={QG_ASPECT_RATIO}
+            focused={focused}
+          />
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              onPress={onBack}
+              style={styles.back}
+            >
+              <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
+            </Pressable>
+          ) : null}
+        </View>,
+      )}
       {bannerCaption ? <Text style={styles.bannerCaption}>{bannerCaption}</Text> : null}
       <View style={styles.body}>
         {children ?? (
