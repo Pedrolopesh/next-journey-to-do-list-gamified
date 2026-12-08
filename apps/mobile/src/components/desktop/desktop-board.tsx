@@ -11,6 +11,7 @@ import { CharacterPreview } from '@/components/character-preview';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { TabScreen } from '@/components/tab-screen';
 import { characterLayers } from '@/features/qg/character-layers';
+import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, ledge, radius } from '@/theme';
 
 import { BoardColumn } from './board-column';
@@ -39,6 +40,11 @@ export function DesktopBoard() {
   const searchField = useRef<ComponentRef<typeof TextInput>>(null);
   const [search, setSearch] = useState('');
   const [panel, setPanel] = useState<PanelState>({ kind: 'idle' });
+  const expTarget = useTourTarget('exp');
+  const hqTarget = useTourTarget('hq');
+  const columnsTarget = useTourTarget('desktop-columns');
+  const newTarget = useTourTarget('desktop-new');
+  const linksTarget = useTourTarget('desktop-links');
 
   // The chosen item follows the cache, so the panel never shows a deleted or stale one
   const dailies = useItems('daily');
@@ -109,17 +115,19 @@ export function DesktopBoard() {
         <Text style={styles.brand} numberOfLines={1}>
           {t('auth.welcomeTitle')}
         </Text>
-        {links.map((link) => (
-          <QuestButton
-            key={link.label}
-            link
-            label={link.label}
-            selected={!link.href}
-            onPress={() => {
-              if (link.href) router.push(link.href);
-            }}
-          />
-        ))}
+        <View ref={linksTarget} style={styles.links}>
+          {links.map((link) => (
+            <QuestButton
+              key={link.label}
+              link
+              label={link.label}
+              selected={!link.href}
+              onPress={() => {
+                if (link.href) router.push(link.href);
+              }}
+            />
+          ))}
+        </View>
         <View style={styles.spacer} />
         <QuestInput
           ref={searchField}
@@ -129,14 +137,16 @@ export function DesktopBoard() {
           placeholder={t('desktop.search')}
           accessibilityLabel={t('desktop.search')}
         />
-        <QuestButton
-          primary
-          label={t('items.newItem')}
-          icon={<IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />}
-          onPress={() => {
-            setPanel({ kind: 'new' });
-          }}
-        />
+        <View ref={newTarget}>
+          <QuestButton
+            primary
+            label={t('items.newItem')}
+            icon={<IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />}
+            onPress={() => {
+              setPanel({ kind: 'new' });
+            }}
+          />
+        </View>
         <QuestButton
           link
           accessibilityLabel={t('desktop.settings')}
@@ -156,7 +166,7 @@ export function DesktopBoard() {
             <View style={styles.strip}>
               {scene}
               <View style={styles.overlay} pointerEvents="box-none">
-                <View style={[styles.hero, ledge(colors.brand.primary, false)]}>
+                <View ref={expTarget} style={[styles.hero, ledge(colors.brand.primary, false)]}>
                   {width >= PORTRAIT_MIN_WIDTH ? (
                     <View style={styles.portrait}>
                       <View style={styles.portraitArt}>
@@ -186,7 +196,7 @@ export function DesktopBoard() {
                         })}
                       </Text>
                     ) : null}
-                    <View style={styles.heroLinks}>
+                    <View ref={hqTarget} style={styles.heroLinks}>
                       <QuestButton
                         link
                         small
@@ -234,7 +244,7 @@ export function DesktopBoard() {
           )}
           debug={false}
         >
-          <View style={styles.columns}>
+          <View ref={columnsTarget} style={styles.columns}>
             {column('daily', t('dailies.title'), t('desktop.newDaily'), t('dailies.empty'))}
             {column('todo', t('todos.title'), t('desktop.newTodo'), t('todos.empty'))}
             {column('habit', t('habits.title'), t('desktop.newHabit'), t('habits.empty'))}
@@ -278,6 +288,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
     flexShrink: 0,
   },
+  links: { flexDirection: 'row', gap: 12 },
   spacer: { flex: 1 },
   search: { width: 220, flexShrink: 1 },
   main: { flex: 1 },

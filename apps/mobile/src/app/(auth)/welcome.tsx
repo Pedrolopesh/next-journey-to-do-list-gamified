@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { SocialButtons } from '@/components/social-buttons';
 import { MusicToggle } from '@/features/audio/music-toggle';
+import { useInEntryColumn } from '@/features/desktop/entry-column';
 import { colors, fontSize, space } from '@/theme';
 
 const logo = require('../../../assets/images/logo-livro.png') as number;
@@ -15,18 +16,28 @@ export default function WelcomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const grouped = useInEntryColumn();
   return (
     <View
       style={[
         styles.container,
         { paddingTop: insets.top, paddingBottom: insets.bottom + space[16] },
+        grouped && styles.grouped,
       ]}
     >
-      <MusicToggle />
-      <View style={styles.hero}>
-        <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
+      {/* Beside the scenery the content is centred: the toggle stays in the corner */}
+      <View style={grouped ? styles.corner : undefined}>
+        <MusicToggle />
+      </View>
+      <View style={grouped ? styles.heroGrouped : styles.hero}>
+        <Image
+          source={logo}
+          style={grouped ? styles.logoSmall : styles.logo}
+          accessibilityIgnoresInvertColors
+        />
         <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
-        <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>
+        {/* The desktop scenery already carries the subtitle */}
+        {grouped ? null : <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>}
       </View>
       <View style={styles.actions}>
         <Text style={styles.tagline}>{t('entry.tagline')}</Text>
@@ -72,6 +83,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.screenMargin,
     backgroundColor: colors.bg.base,
   },
+  grouped: { justifyContent: 'center', gap: space[16] },
+  corner: { position: 'absolute', top: space[16], right: 0 },
+  heroGrouped: { alignItems: 'center', gap: space[8] },
+  logoSmall: { width: 64, height: 56 },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[8] },
   logo: { width: 160, height: 140, marginBottom: space[16] },
   title: { color: colors.brand.primaryLight, fontSize: fontSize[28], fontWeight: '700' },

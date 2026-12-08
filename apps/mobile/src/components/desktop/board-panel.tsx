@@ -41,6 +41,7 @@ export function BoardPanel({ state, newType, onClose }: Props) {
     <View style={styles.panel}>
       <ItemForm
         key={item?.id ?? 'new'}
+        docked
         item={item}
         initialType={item?.type ?? newType}
         submitting={create.isPending || update.isPending || remove.isPending}
@@ -128,7 +129,13 @@ function UpNext() {
 }
 
 const styles = StyleSheet.create({
-  panel: { width: 340, flexGrow: 0, backgroundColor: colors.bg.surface, borderRadius: radius.sm },
+  panel: {
+    width: 340,
+    flexGrow: 0,
+    minHeight: 0,
+    backgroundColor: colors.bg.surface,
+    borderRadius: radius.sm,
+  },
   upNext: { padding: 14, gap: 12 },
   title: { color: colors.text.primary, fontSize: 15, fontFamily: 'PixelifySans_700Bold' },
   achievement: { gap: 6 },

@@ -93,7 +93,7 @@ export default function TabsLayout() {
         />
       </Tabs>
       {/* Above the tabs, so the tour follows the person from one screen to another */}
-      {desktop ? null : <AppTour />}
+      <AppTour />
     </View>
   );
 }

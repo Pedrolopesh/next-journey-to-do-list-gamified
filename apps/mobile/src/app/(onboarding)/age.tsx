@@ -37,17 +37,19 @@ export default function AgeScreen() {
       subtitle={t('onboarding.age.subtitle')}
       footer={
         <>
-          {value ? (
-            <Button label={t('onboarding.save')} loading={loading} onPress={() => void next()} />
-          ) : (
-            <Button
-              label={t('onboarding.skip')}
-              variant="ghost"
-              onPress={() => {
-                router.push('/gender');
-              }}
-            />
-          )}
+          <Button
+            label={t('onboarding.continue')}
+            loading={loading}
+            disabled={!value}
+            onPress={() => void next()}
+          />
+          <Button
+            label={t('onboarding.skip')}
+            variant="ghost"
+            onPress={() => {
+              router.push('/gender');
+            }}
+          />
         </>
       }
     >

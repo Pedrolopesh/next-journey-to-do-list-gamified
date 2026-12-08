@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/back-button';
+import { useInEntryColumn } from '@/features/desktop/entry-column';
 import { colors, fontSize, space } from '@/theme';
 
 import { useKeyboardVisible } from './use-keyboard-visible';
@@ -66,13 +67,18 @@ export function OnboardingScreen({
   useNoReturn(noReturn);
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardVisible();
+  const grouped = useInEntryColumn();
   // The preview takes a third of the screen: with the keyboard open it would leave no room for
   // the field, so it steps aside until the keyboard closes
   const showPreview = preview && !keyboard;
   return (
     // The footer (primary action) rises with the keyboard instead of hiding behind it
     <KeyboardAvoidingView
-      style={[styles.container, showPreview ? null : { paddingTop: insets.top + space[8] }]}
+      style={[
+        styles.container,
+        showPreview ? null : { paddingTop: insets.top + space[8] },
+        grouped && styles.grouped,
+      ]}
       // Android draws edge to edge: the window does not shrink for the keyboard, so it pads too
       behavior="padding"
     >
@@ -91,7 +97,7 @@ export function OnboardingScreen({
         </View>
       )}
       <ScrollView
-        style={styles.flex}
+        style={grouped ? styles.hug : styles.flex}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -121,6 +127,9 @@ export function OnboardingScreen({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  hug: { flexGrow: 0 },
+  // Beside the desktop scenery the actions follow the fields instead of sitting at the bottom
+  grouped: { justifyContent: 'center' },
   container: { flex: 1, backgroundColor: colors.bg.base },
   backRow: { paddingHorizontal: space.screenMargin, paddingBottom: space[8] },
   overlayBack: { position: 'absolute', left: space[8], top: space[8] + 44 },

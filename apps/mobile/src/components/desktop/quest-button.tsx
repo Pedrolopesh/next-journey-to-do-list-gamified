@@ -5,8 +5,6 @@ import { colors, mix, pixelText } from '@/theme';
 
 /** Thickness of the ledge under the button; it sinks into it when pressed. */
 const LEDGE = 4;
-/** Face of the chosen option; gold is left for the coins. */
-const SELECTED_FACE = '#2A2150';
 
 type Props = {
   /** Text of the button; without it, `accessibilityLabel` names the icon. */
@@ -33,7 +31,7 @@ export function QuestButton({
   small = false,
   link = false,
 }: Props) {
-  const face = selected ? SELECTED_FACE : primary ? colors.brand.primary : colors.bg.raised;
+  const face = selected ? colors.bg.selected : primary ? colors.brand.primary : colors.bg.raised;
   const edge = selected
     ? colors.brand.primaryLight
     : primary
@@ -83,12 +81,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 2,
   },
-  small: { height: 32, paddingHorizontal: 10 },
+  small: { height: 36, paddingHorizontal: 10 },
   iconOnly: { width: 40, paddingHorizontal: 0 },
   label: {
     color: colors.text.primary,
     fontSize: 14,
-    fontFamily: 'PixelifySans_700Bold',
+    fontFamily: 'PixelifySans_500Medium',
     letterSpacing: 0.5,
   },
   smallLabel: { fontSize: 12 },

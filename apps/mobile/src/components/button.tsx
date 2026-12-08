@@ -38,7 +38,7 @@ export function Button({
   const filled = variant === 'primary' || variant === 'danger' || variant === 'google';
   const face =
     variant === 'danger'
-      ? colors.status.danger
+      ? colors.status.dangerFill
       : variant === 'google'
         ? GOOGLE_RED
         : colors.brand.primary;
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.text.onPrimary,
     fontSize: fontSize[16],
-    fontFamily: 'PixelifySans_700Bold',
+    fontFamily: 'PixelifySans_500Medium',
     letterSpacing: 0.5,
   },
   ghostLabel: { color: colors.brand.primaryLight },

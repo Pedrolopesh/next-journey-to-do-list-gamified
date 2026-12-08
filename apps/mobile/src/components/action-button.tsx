@@ -47,7 +47,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[16],
   },
   text: { flex: 1, gap: 2 },
-  title: { color: colors.text.primary, fontSize: fontSize[16], fontFamily: 'PixelifySans_700Bold' },
+  title: {
+    color: colors.text.primary,
+    fontSize: fontSize[16],
+    fontFamily: 'PixelifySans_500Medium',
+  },
   description: { color: colors.text.secondary, fontSize: fontSize[13] },
   disabled: { opacity: 0.45 },
 });

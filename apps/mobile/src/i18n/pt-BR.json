@@ -125,6 +125,7 @@
     "hqTitle": "Seu QG"
   },
   "itemForm": {
+    "editTitle": "Editar item",
     "created": "Item criado!",
     "updated": "Item atualizado.",
     "deleted": "Item excluído.",
@@ -187,6 +188,18 @@
     "profileTab": {
       "title": "Seu perfil",
       "text": "Pelo menu você também chega ao seu perfil."
+    },
+    "desktopMenu": {
+      "title": "Seu dia a dia",
+      "text": "Diárias, Tarefas e Hábitos ficam lado a lado aqui no quadro."
+    },
+    "desktopCreate": {
+      "title": "Crie em Novo item",
+      "text": "Diárias se repetem nos dias que você escolher, tarefas valem uma vez só e hábitos contam a sua sequência. Atalho: tecla N. Quanto mais difícil o item, mais EXP e moedas."
+    },
+    "desktopLinks": {
+      "title": "Tudo sobre a sua jornada",
+      "text": "Minha história, Conquistas e Histórico ficam aqui no topo, e a engrenagem abre as configurações. Bom caminho!"
     },
     "profileLinks": {
       "title": "Tudo sobre você, no perfil",
@@ -613,7 +626,6 @@
   "onboarding": {
     "continue": "Continuar",
     "skip": "Pular",
-    "save": "Salvar",
     "pickOne": "Escolha uma opção para continuar.",
     "saveFailed": "Não foi possível salvar. Tente de novo.",
     "goal": {

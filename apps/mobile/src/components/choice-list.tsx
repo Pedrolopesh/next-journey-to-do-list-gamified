@@ -45,7 +45,7 @@ export function ChoiceList<T extends string>({
             }}
             style={({ pressed }) => [
               styles.row,
-              ledge(selected ? colors.brand.gold : colors.brand.primary, pressed),
+              ledge(selected ? colors.brand.primaryLight : colors.brand.primary, pressed),
               selected && styles.selected,
             ]}
           >
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border.strong,
     backgroundColor: colors.bg.surface,
   },
-  selected: { borderColor: colors.brand.gold, backgroundColor: colors.brand.primaryDark },
+  selected: { borderColor: colors.brand.primaryLight, backgroundColor: colors.bg.selected },
   label: {
     color: colors.text.secondary,
     fontSize: fontSize[16],

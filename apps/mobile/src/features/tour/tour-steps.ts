@@ -23,3 +23,12 @@ export const TOUR_STEPS: TourStep[] = [
   { key: 'profileTab', art: 'character', route: '/dailies', tabs: [4] },
   { key: 'profileLinks', art: 'trophy', route: '/profile', target: 'profile-links' },
 ];
+
+/** The desktop board holds everything on one page, so its tour never leaves it. */
+export const DESKTOP_TOUR_STEPS: TourStep[] = [
+  { key: 'exp', art: 'story', route: '/', target: 'exp' },
+  { key: 'hq', art: 'scenery', route: '/', target: 'hq' },
+  { key: 'desktopMenu', art: 'dailies', route: '/', target: 'desktop-columns' },
+  { key: 'desktopCreate', art: 'tasks', route: '/', target: 'desktop-new' },
+  { key: 'desktopLinks', art: 'trophy', route: '/', target: 'desktop-links' },
+];

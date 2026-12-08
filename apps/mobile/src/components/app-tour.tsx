@@ -3,7 +3,8 @@ import { useCallback } from 'react';
 
 import { useMe } from '@/api/queries';
 import { GuidedTour } from '@/components/guided-tour';
-import { TOUR_STEPS, type TourStep } from '@/features/tour/tour-steps';
+import { useDesktop } from '@/features/desktop/use-desktop';
+import { DESKTOP_TOUR_STEPS, TOUR_STEPS, type TourStep } from '@/features/tour/tour-steps';
 import { shouldShowTour, useTourStore } from '@/features/tour/tour-store';
 
 const openStep = (step: TourStep): void => {
@@ -14,6 +15,7 @@ const openStep = (step: TourStep): void => {
 export function AppTour() {
   const { data: me } = useMe();
   const tour = useTourStore();
+  const desktop = useDesktop();
   // After the intro, the character and the story are done, the app shows its guided tour once
   const ready = Boolean(me?.onboarding.hasCharacter && me.onboarding.hasStory);
   const userId = me?.user.id;
@@ -28,13 +30,20 @@ export function AppTour() {
 
   return (
     <GuidedTour
-      steps={TOUR_STEPS}
+      // The two layouts have their own steps: a resize across them starts the tour over
+      key={desktop ? 'desktop' : 'phone'}
+      steps={desktop ? DESKTOP_TOUR_STEPS : TOUR_STEPS}
       onOpen={openStep}
       onFinish={finish}
-      onCreateFirst={() => {
-        finish();
-        router.push({ pathname: '/item/new', params: { type: 'todo' } });
-      }}
+      // The desktop creates in its side panel, already shown by one of the steps
+      {...(desktop
+        ? {}
+        : {
+            onCreateFirst: () => {
+              finish();
+              router.push({ pathname: '/item/new', params: { type: 'todo' } });
+            },
+          })}
     />
   );
 }

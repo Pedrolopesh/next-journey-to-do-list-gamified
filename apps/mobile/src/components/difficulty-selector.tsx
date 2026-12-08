@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
     fontSize: fontSize[14],
     fontFamily: 'PixelifySans_500Medium',
   },
-  textSelected: { color: colors.text.onPrimary, fontFamily: 'PixelifySans_700Bold' },
+  textSelected: { color: colors.text.onPrimary, fontFamily: 'PixelifySans_500Medium' },
 });
