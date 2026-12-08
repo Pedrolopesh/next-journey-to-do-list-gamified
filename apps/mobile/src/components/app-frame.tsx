@@ -5,7 +5,22 @@ import { StyleSheet, View } from 'react-native';
 import { useDesktop } from '@/features/desktop/use-desktop';
 import { colors, columnWidth } from '@/theme';
 
-const WIDE_PATHS = ['/', '/welcome', '/email', '/code'];
+const WIDE_PATHS = [
+  '/',
+  // entry
+  '/welcome',
+  '/email',
+  '/code',
+  // first steps
+  '/tutorial',
+  '/character',
+  '/customize',
+  '/name',
+  '/story',
+  '/goal',
+  '/age',
+  '/gender',
+];
 
 /**
  * Keeps the app in a centered column on wide screens (tablet, browser): the screens are drawn for a
@@ -13,7 +28,7 @@ const WIDE_PATHS = ['/', '/welcome', '/email', '/code'];
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const desktop = useDesktop();
-  // The desktop board and the entry screens are drawn for the whole window
+  // The desktop board, the entry and the first steps are drawn for the whole window
   const path = usePathname();
   const wide = desktop && WIDE_PATHS.includes(path);
   return (

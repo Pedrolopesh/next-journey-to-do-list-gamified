@@ -44,6 +44,7 @@ export default function GoalScreen() {
 
   return (
     <OnboardingScreen
+      step={{ current: 1, total: 3 }}
       noReturn
       title={t('onboarding.goal.title')}
       subtitle={t('onboarding.goal.subtitle')}

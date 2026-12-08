@@ -12,6 +12,7 @@ import { OnboardingScreen } from '@/components/onboarding-screen';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { playSfx } from '@/features/audio/sfx';
 import { useMusicPreview } from '@/features/audio/use-music-preview';
+import { useSplit } from '@/features/desktop/entry-column';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 import { useOnboardingFlow } from '@/features/onboarding/flow-store';
@@ -48,10 +49,13 @@ export default function StoryScreen() {
     } else useOnboardingFlow.getState().setFinishing(false);
   };
 
+  // Desktop: the six stories fit in a grid, so all are compared at once
+  const grid = useSplit() !== null;
   const detailStory = stories.data?.find((story) => story.slug === details);
 
   return (
     <OnboardingScreen
+      wide
       title={t('story.chooseTitle')}
       subtitle={t('story.chooseSubtitle')}
       footer={
@@ -74,50 +78,53 @@ export default function StoryScreen() {
           }}
         />
       ) : (
-        stories.data.map((story) => {
-          const isSelected = selected === story.slug;
-          return (
-            <Pressable
-              key={story.slug}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${story.name}. ${t(`story.tagline.${story.slug}`, { defaultValue: story.description })}`}
-              onPress={() => {
-                setSelected(story.slug);
-              }}
-              style={[
-                styles.card,
-                { borderColor: isSelected ? story.themeColor : colors.border.subtle },
-                isSelected && styles.cardSelected,
-              ]}
-            >
-              <View>
-                <Image
-                  source={STORY_IMAGES[story.slug]}
-                  style={styles.image}
-                  resizeMode="cover"
-                  accessibilityIgnoresInvertColors
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('story.info', { name: story.name })}
-                  onPress={() => {
-                    setDetails(story.slug);
-                  }}
-                  style={styles.info}
-                >
-                  <IconInfoCircle size={22} color={colors.text.primary} />
-                </Pressable>
-              </View>
-              <View style={styles.cardText}>
-                <Text style={[styles.name, { color: story.themeColor }]}>{story.name}</Text>
-                <Text style={styles.description}>
-                  {t(`story.tagline.${story.slug}`, { defaultValue: story.description })}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })
+        <View style={grid ? styles.grid : styles.list}>
+          {stories.data.map((story) => {
+            const isSelected = selected === story.slug;
+            return (
+              <Pressable
+                key={story.slug}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${story.name}. ${t(`story.tagline.${story.slug}`, { defaultValue: story.description })}`}
+                onPress={() => {
+                  setSelected(story.slug);
+                }}
+                style={[
+                  styles.card,
+                  grid && styles.cell,
+                  { borderColor: isSelected ? story.themeColor : colors.border.subtle },
+                  isSelected && styles.cardSelected,
+                ]}
+              >
+                <View>
+                  <Image
+                    source={STORY_IMAGES[story.slug]}
+                    style={styles.image}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('story.info', { name: story.name })}
+                    onPress={() => {
+                      setDetails(story.slug);
+                    }}
+                    style={styles.info}
+                  >
+                    <IconInfoCircle size={22} color={colors.text.primary} />
+                  </Pressable>
+                </View>
+                <View style={styles.cardText}>
+                  <Text style={[styles.name, { color: story.themeColor }]}>{story.name}</Text>
+                  <Text style={styles.description}>
+                    {t(`story.tagline.${story.slug}`, { defaultValue: story.description })}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
       )}
 
       <Modal
@@ -166,6 +173,9 @@ export default function StoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  list: { gap: space[12] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[12] },
+  cell: { width: '32%', flexGrow: 1 },
   card: {
     overflow: 'hidden',
     backgroundColor: colors.bg.surface,

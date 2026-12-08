@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
-import { EntryFrame } from '@/components/desktop/entry-frame';
+import { SplitFrame } from '@/components/desktop/split-frame';
+import { EntryColumn } from '@/features/desktop/entry-column';
 import { useDesktop } from '@/features/desktop/use-desktop';
 import { colors } from '@/theme';
 
@@ -14,5 +15,11 @@ export default function AuthLayout() {
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
     />
   );
-  return desktop ? <EntryFrame>{stack}</EntryFrame> : stack;
+  return desktop ? (
+    <SplitFrame>
+      <EntryColumn.Provider value>{stack}</EntryColumn.Provider>
+    </SplitFrame>
+  ) : (
+    stack
+  );
 }

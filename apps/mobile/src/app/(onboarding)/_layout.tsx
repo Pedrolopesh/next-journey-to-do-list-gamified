@@ -2,6 +2,9 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useMe } from '@/api/queries';
+import { renderSplit } from '@/components/desktop/split-frame';
+import { SplitContext } from '@/features/desktop/entry-column';
+import { useDesktop } from '@/features/desktop/use-desktop';
 import { useOnboardingFlow } from '@/features/onboarding/flow-store';
 import { nextOnboardingStep } from '@/features/onboarding/next-step';
 import { colors } from '@/theme';
@@ -14,6 +17,7 @@ import { colors } from '@/theme';
 export default function OnboardingLayout() {
   const { data: me } = useMe();
   const router = useRouter();
+  const desktop = useDesktop();
   const jumped = useRef(false);
   useEffect(() => {
     if (!me || jumped.current) return;
@@ -27,11 +31,13 @@ export default function OnboardingLayout() {
     else router.replace('/story');
   }, [me, router]);
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.bg.base },
-      }}
-    />
+    <SplitContext.Provider value={desktop ? renderSplit : null}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg.base },
+        }}
+      />
+    </SplitContext.Provider>
   );
 }

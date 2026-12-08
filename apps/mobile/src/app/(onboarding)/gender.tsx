@@ -38,6 +38,7 @@ export default function GenderScreen() {
 
   return (
     <OnboardingScreen
+      step={{ current: 3, total: 3 }}
       title={t('onboarding.gender.title')}
       subtitle={t('onboarding.gender.subtitle')}
       footer={

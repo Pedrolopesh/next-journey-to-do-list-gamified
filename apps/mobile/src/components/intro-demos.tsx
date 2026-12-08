@@ -21,7 +21,12 @@ import { StoryChips } from './story-chips';
 import { StoryProgressView } from './story-progress-card';
 
 /** The journey scene (the hero walking) for a look and a scenery: what the tabs show. */
-function journeyInit(look: LpcLook, sceneKey: StoryScenario, progress: number, time: string) {
+export function journeyInit(
+  look: LpcLook,
+  sceneKey: StoryScenario,
+  progress: number,
+  time: string,
+) {
   return {
     v: 1,
     type: 'INIT',
@@ -165,17 +170,28 @@ export function IntroCheckDemo() {
  * Intro slide 3: the sceneries of the stories. Picking one shows the hero walking in it, as in the
  * app. Nothing here is saved.
  */
-export function IntroScenery({ look }: LookProps) {
+export function IntroScenery({
+  look,
+  chosen,
+  onChoose,
+}: LookProps & {
+  /** Desktop: the scenery is drawn beside, so only the choices show here. */
+  chosen?: StoryScenario;
+  onChoose?: (scene: StoryScenario) => void;
+}) {
   const { t } = useTranslation();
   const time = useTimeOfDay('auto');
-  const [scene, setScene] = useState<StoryScenario>('beach');
+  const [own, setOwn] = useState<StoryScenario>('beach');
+  const scene = chosen ?? own;
   const initMessage = useMemo(() => journeyInit(look, scene, 0.5, time), [look, scene, time]);
   useMusicPreview(scene);
   return (
     <View style={styles.stack}>
-      <View style={styles.banner}>
-        <BannerView initMessage={initMessage} aspectRatio={QG_ASPECT_RATIO} />
-      </View>
+      {chosen ? null : (
+        <View style={styles.banner}>
+          <BannerView initMessage={initMessage} aspectRatio={QG_ASPECT_RATIO} />
+        </View>
+      )}
       <StoryChips
         stories={STORY_SCENARIOS.map((id) => ({
           slug: id,
@@ -185,7 +201,9 @@ export function IntroScenery({ look }: LookProps) {
         selected={scene}
         onSelect={(slug) => {
           const next = STORY_SCENARIOS.find((id) => id === slug);
-          if (next) setScene(next);
+          if (!next) return;
+          setOwn(next);
+          onChoose?.(next);
         }}
       />
     </View>

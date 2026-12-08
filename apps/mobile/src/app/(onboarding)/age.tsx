@@ -33,6 +33,7 @@ export default function AgeScreen() {
 
   return (
     <OnboardingScreen
+      step={{ current: 2, total: 3 }}
       title={t('onboarding.age.title')}
       subtitle={t('onboarding.age.subtitle')}
       footer={

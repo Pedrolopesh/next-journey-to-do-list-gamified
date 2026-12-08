@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 
 import { useMe } from '@/api/queries';
 import { BannerView, type InitMessage, QG_ASPECT_RATIO } from '@/banner/banner-view';
+import { TallScene } from '@/components/desktop/tall-scene';
+import { useArtPanel } from '@/features/desktop/entry-column';
 import { DEFAULT_SCENARIO, type Direction, isStoryScenario } from '@/features/qg/options';
 import { useQgPrefs } from '@/features/qg/qg-store';
 import { useTimeOfDay } from '@/features/qg/use-time-of-day';
@@ -35,6 +37,9 @@ type Props = {
 export function CharacterPreview({ layers, closeUp = true, time, direction = 'down' }: Props) {
   const { data: me } = useMe();
   const defaultTime = useDefaultPreviewTime();
+  const panel = useArtPanel();
+  // Filling the desktop side, the whole room is already big enough
+  const near = closeUp && !panel;
   const shownTime = time ?? defaultTime;
   const story = me?.story?.slug;
   const scenario = isStoryScenario(story) ? story : DEFAULT_SCENARIO;
@@ -48,11 +53,12 @@ export function CharacterPreview({ layers, closeUp = true, time, direction = 'do
         sceneKey: scenario,
         progress: 0,
         timeOfDay: shownTime,
-        closeUp,
+        closeUp: near,
         direction,
       },
     }),
-    [layers, scenario, shownTime, closeUp, direction],
+    [layers, scenario, shownTime, near, direction],
   );
-  return <BannerView initMessage={initMessage} aspectRatio={QG_ASPECT_RATIO} />;
+  const view = <BannerView initMessage={initMessage} aspectRatio={QG_ASPECT_RATIO} />;
+  return panel ? <TallScene panel={panel}>{view}</TallScene> : view;
 }

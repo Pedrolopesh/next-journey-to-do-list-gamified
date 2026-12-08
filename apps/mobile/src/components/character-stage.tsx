@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CharacterPreview, useDefaultPreviewTime } from '@/components/character-preview';
+import { useArtPanel } from '@/features/desktop/entry-column';
 import { DAY_MOMENTS, type Direction, turn } from '@/features/qg/options';
 import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
@@ -34,11 +35,12 @@ export function CharacterStage({ layers }: Props) {
   const [chosen, setChosen] = useState<TimeOfDay | null>(null);
   const [direction, setDirection] = useState<Direction>('down');
   const time = chosen ?? defaultTime;
+  const panel = useArtPanel();
 
   return (
-    <View>
+    <View style={panel ? { height: panel.height } : undefined}>
       <CharacterPreview layers={layers} time={time} direction={direction} />
-      <View style={styles.bar}>
+      <View style={[styles.bar, panel && styles.barOverArt]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('character.rotateLeft')}
@@ -104,6 +106,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[8],
     paddingVertical: space[8],
     backgroundColor: colors.bg.base,
+  },
+  barOverArt: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
   },
   rotate: {
     width: size.touchTarget,
