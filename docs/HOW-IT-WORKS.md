@@ -28,8 +28,9 @@ What is still missing: store builds of the app. The decision records are in `doc
 next-journey-to-do-list-gamified/
   apps/
     api/        NestJS + Prisma + PostgreSQL
-    banner/     Vite + TypeScript; Map in CSS and HQ on canvas (src/qg)
-    mobile/     Expo + React Native + Expo Router
+    web/        site, lab and banner (Vite + TypeScript); the HQ scenes on canvas (src/qg)
+    mobile/     Expo + React Native + Expo Router; also exported as the browser app (/app)
+    storybook/  the components of the app, one by one (see its README)
     infra/      server, containers, deploy and runbooks
     smoke/      smoke tests against a live environment
   packages/
