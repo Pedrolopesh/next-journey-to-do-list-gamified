@@ -14,6 +14,7 @@ import { indicatorsPage } from './pages/indicators';
 import { SCENERY_PAGES } from './pages/mapas';
 import { modifiersPage } from './pages/modificadores';
 import { petsPage } from './pages/pets-montarias';
+import { artFallbackPage } from './pages/plano-b-arte';
 import { portalPage } from './pages/portal';
 import { clothesPage } from './pages/roupas-acessorios';
 import { scenesPage } from './pages/scenes';
@@ -39,6 +40,7 @@ const PAGES: LabPage[] = [
   weaponsPage,
   petsPage,
   scoringPage,
+  artFallbackPage,
 ];
 
 const side = document.getElementById('menu');
