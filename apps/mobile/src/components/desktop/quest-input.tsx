@@ -26,11 +26,13 @@ export const QuestInput = forwardRef<ComponentRef<typeof TextInput>, Props>(func
         // the pixel font only on the placeholder: typed text stays easy to read
         style={[styles.input, !props.value && styles.empty]}
         placeholderTextColor={colors.text.muted}
-        onFocus={() => {
+        onFocus={(event) => {
           setFocused(true);
+          props.onFocus?.(event);
         }}
-        onBlur={() => {
+        onBlur={(event) => {
           setFocused(false);
+          props.onBlur?.(event);
         }}
       />
     </View>

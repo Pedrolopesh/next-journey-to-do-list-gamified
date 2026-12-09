@@ -17,10 +17,16 @@ import { QuestButton } from './quest-button';
 /** What the side panel shows: nothing in edit, a new item, or the chosen one. */
 export type PanelState = { kind: 'idle' } | { kind: 'new' } | { kind: 'edit'; item: Item };
 
-type Props = { state: PanelState; newType: ItemType; onClose: () => void };
+type Props = {
+  state: PanelState;
+  newType: ItemType;
+  onClose: () => void;
+  /** Wider than the desktop column, for the tablet drawer. */
+  width?: number;
+};
 
 /** Right column of the board: create and edit without leaving the page, or what comes next. */
-export function BoardPanel({ state, newType, onClose }: Props) {
+export function BoardPanel({ state, newType, onClose, width }: Props) {
   const { t } = useTranslation();
   const create = useCreateItem();
   const update = useUpdateItem();
@@ -42,7 +48,7 @@ export function BoardPanel({ state, newType, onClose }: Props) {
   const item = state.kind === 'edit' ? state.item : null;
 
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, width !== undefined && { width }]}>
       <ItemForm
         key={item?.id ?? 'new'}
         docked

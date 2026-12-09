@@ -13,6 +13,8 @@ type Props = {
   backdrop?: string;
   /** Drawn before the label (the Google sign-in button uses it for the logo). */
   icon?: ReactNode;
+  /** Little side room, for a row of short labels (the weekdays). */
+  tight?: boolean;
 };
 
 /** Red face of the Google sign-in button. */
@@ -33,6 +35,7 @@ export function Button({
   disabled = false,
   backdrop = colors.bg.base,
   icon,
+  tight = false,
 }: Props) {
   const inactive = disabled || loading;
   const filled = variant === 'primary' || variant === 'danger' || variant === 'google';
@@ -51,6 +54,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
+        tight && styles.tight,
         variant === 'ghost' && styles.ghost,
         filled && {
           backgroundColor: face,
@@ -89,6 +93,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: 16,
   },
+  tight: { paddingHorizontal: 2 },
   ghost: { backgroundColor: 'transparent' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   disabled: { opacity: 0.45 },

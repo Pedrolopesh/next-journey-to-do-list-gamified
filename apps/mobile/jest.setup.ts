@@ -1,5 +1,7 @@
 import '@/i18n';
 
+import { Dimensions } from 'react-native';
+
 // Audio is native: tests only need it to exist
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(() => Promise.resolve()),
@@ -17,3 +19,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 // The banner runs inside a native web view, which only exists in the app
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
+// The screens under test are the phone ones; the default test window is as wide as a tablet
+const phone = { width: 390, height: 844, scale: 3, fontScale: 1 };
+Dimensions.set({ window: phone, screen: phone });

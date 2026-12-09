@@ -52,6 +52,8 @@ type Props = {
   previewStory?: string | null;
   /** Sits on a panel (desktop) instead of on the page background. */
   onPanel?: boolean;
+  /** Sits under a top bar that already clears the status bar. */
+  flush?: boolean;
   /** Shows a back button over the banner (stacked screens). */
   onBack?: () => void;
   /** Simulation buttons (development only) to exercise the banner without the API. */
@@ -72,6 +74,7 @@ export function TabScreen({
   onBack,
   debug = true,
   onPanel = false,
+  flush = false,
   children,
 }: Props) {
   const { t } = useTranslation();
@@ -169,7 +172,9 @@ export function TabScreen({
   };
 
   return (
-    <View style={[styles.container, onPanel && styles.panel, { paddingTop: insets.top }]}>
+    <View
+      style={[styles.container, onPanel && styles.panel, { paddingTop: flush ? 0 : insets.top }]}
+    >
       {bannerLabel ? (
         <Text style={styles.bannerLabel} accessibilityRole="header">
           {bannerLabel}

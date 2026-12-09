@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { colors, pixelText, radius } from '@/theme';
 
 import { DesktopShell } from './desktop-shell';
@@ -31,6 +32,8 @@ export function HistoryTable(props: Props) {
   const { rows, done, sending, categoryName, date, onToggle } = props;
   const [picked, setPicked] = useState<string | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
+  // A tablet has no room for the extra columns: they are in the details below
+  const tablet = useTablet();
   const current = rows.find((row) => row.id === picked) ?? rows[0] ?? null;
 
   const toggle = (row: HistoryItem) => (
@@ -45,7 +48,7 @@ export function HistoryTable(props: Props) {
   );
 
   return (
-    <DesktopShell>
+    <DesktopShell stacked={tablet}>
       <View style={styles.table}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
@@ -67,10 +70,14 @@ export function HistoryTable(props: Props) {
           <>
             <View style={[styles.row, styles.head]}>
               <Text style={[styles.headText, styles.name]}>{t('desktop.historyTitle')}</Text>
-              <Text style={[styles.headText, styles.category]}>{t('history.category')}</Text>
-              <Text style={[styles.headText, styles.difficulty]}>
-                {t('history.difficultyField')}
-              </Text>
+              {tablet ? null : (
+                <>
+                  <Text style={[styles.headText, styles.category]}>{t('history.category')}</Text>
+                  <Text style={[styles.headText, styles.difficulty]}>
+                    {t('history.difficultyField')}
+                  </Text>
+                </>
+              )}
               <Text style={[styles.headText, styles.when]}>{t('history.completedAtField')}</Text>
             </View>
             <ScrollView>
@@ -78,7 +85,7 @@ export function HistoryTable(props: Props) {
                 <View
                   key={row.id}
                   onPointerEnter={() => {
-                    setPointed(row.id);
+                    if (!tablet) setPointed(row.id);
                   }}
                   onPointerLeave={() => {
                     setPointed(null);
@@ -108,13 +115,17 @@ export function HistoryTable(props: Props) {
                         {row.title}
                       </Text>
                     </View>
-                    <Text style={[styles.meta, styles.category]} numberOfLines={1}>
-                      {categoryName(row.categoryId)}
-                    </Text>
-                    <View style={[styles.difficulty, styles.nameRow]}>
-                      <DifficultyIcon difficulty={row.difficulty} />
-                      <Text style={styles.meta}>{t(`difficulty.${row.difficulty}`)}</Text>
-                    </View>
+                    {tablet ? null : (
+                      <>
+                        <Text style={[styles.meta, styles.category]} numberOfLines={1}>
+                          {categoryName(row.categoryId)}
+                        </Text>
+                        <View style={[styles.difficulty, styles.nameRow]}>
+                          <DifficultyIcon difficulty={row.difficulty} />
+                          <Text style={styles.meta}>{t(`difficulty.${row.difficulty}`)}</Text>
+                        </View>
+                      </>
+                    )}
                     <View style={[styles.when, styles.whenBox]}>
                       {pointed === row.id ? (
                         toggle(row)
@@ -135,7 +146,10 @@ export function HistoryTable(props: Props) {
         )}
       </View>
       {current ? (
-        <ScrollView style={styles.details} contentContainerStyle={styles.detailsContent}>
+        <ScrollView
+          style={[styles.details, tablet && styles.detailsBelow]}
+          contentContainerStyle={styles.detailsContent}
+        >
           <Text style={styles.title} accessibilityRole="header">
             {pixelText(t('desktop.historyDetails'))}
           </Text>
@@ -206,6 +220,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.bg.surface,
   },
+  detailsBelow: { width: '100%', maxHeight: 440 },
   detailsContent: { padding: 16, gap: 12 },
   chosen: { color: colors.text.primary, fontSize: 16, fontWeight: '700' },
   label: { color: colors.text.muted, fontSize: 12, fontWeight: '600' },

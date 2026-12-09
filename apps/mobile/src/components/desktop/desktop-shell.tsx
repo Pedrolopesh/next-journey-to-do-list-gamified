@@ -14,9 +14,11 @@ import { type Href, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSignOut } from '@/features/auth/use-sign-out';
 import type { ShellPage } from '@/features/desktop/shell-context';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { useGo } from '@/features/desktop/use-go';
 import { colors, ledge, pixelText, radius } from '@/theme';
 
@@ -30,14 +32,33 @@ const FULL_WIDTH_PATHS = ['/achievements', '/profile', '/settings/character'];
 const isAccount = (path: string): boolean =>
   path === '/profile' || path.startsWith('/settings') || path.startsWith('/legal');
 
-/** Page below the top bar; the account pages also get the side menu. */
-export function DesktopShell({ children }: { children: ReactNode }) {
+/**
+ * Page below the top bar. The account pages also get their menu: beside the content on desktop,
+ * a row of tabs above it on a tablet.
+ */
+export function DesktopShell({
+  children,
+  stacked = false,
+}: {
+  children: ReactNode;
+  /** Puts the parts of the page one under the other. */
+  stacked?: boolean;
+}) {
   const path = usePathname();
+  const tablet = useTablet();
+  const insets = useSafeAreaInsets();
+  const account = isAccount(path);
   return (
     <View style={styles.page}>
       <TopBar />
-      <View style={styles.body}>
-        {isAccount(path) ? <AccountMenu /> : null}
+      <View
+        style={[
+          styles.body,
+          (stacked || (tablet && account)) && styles.stacked,
+          { paddingBottom: Math.max(16, insets.bottom) },
+        ]}
+      >
+        {account ? <AccountMenu row={tablet} /> : null}
         {children}
       </View>
     </View>
@@ -57,8 +78,9 @@ export function renderShell({ title, children, scroll }: ShellPage): ReactNode {
 
 function Page({ title, children, scroll }: ShellPage) {
   const full = FULL_WIDTH_PATHS.includes(usePathname());
+  const tablet = useTablet();
   const Body = scroll ? ScrollView : View;
-  const content = [styles.content, !full && styles.reading];
+  const content = [styles.content, tablet && styles.contentTablet, !full && styles.reading];
   return (
     <View style={styles.panel}>
       <Body
@@ -76,7 +98,7 @@ function Page({ title, children, scroll }: ShellPage) {
   );
 }
 
-function AccountMenu() {
+function AccountMenu({ row: sideways }: { row: boolean }) {
   const { t } = useTranslation();
   const path = usePathname();
   const go = useGo();
@@ -151,19 +173,26 @@ function AccountMenu() {
       onPress={onPress}
       style={({ pressed }) => [
         styles.item,
+        sideways && styles.tab,
         ledge(selected ? colors.brand.primaryLight : colors.brand.primaryDark, pressed),
         selected && styles.itemSelected,
       ]}
     >
-      <Icon size={18} color={danger ? colors.status.danger : colors.text.primary} strokeWidth={2} />
+      {sideways ? null : (
+        <Icon
+          size={18}
+          color={danger ? colors.status.danger : colors.text.primary}
+          strokeWidth={2}
+        />
+      )}
       <Text style={[styles.itemText, danger && styles.itemDanger]} numberOfLines={1}>
         {pixelText(label)}
       </Text>
     </Pressable>
   );
 
-  return (
-    <ScrollView style={styles.menu} contentContainerStyle={styles.menuContent}>
+  const rows = (
+    <>
       {items.map(({ label, href, at, Icon, danger }) =>
         row(
           label,
@@ -174,7 +203,7 @@ function AccountMenu() {
           { selected: at === path, danger: danger ?? false },
         ),
       )}
-      <View style={styles.rule} />
+      {sideways ? null : <View style={styles.rule} />}
       {row(
         t('auth.logout'),
         IconLogout,
@@ -183,6 +212,15 @@ function AccountMenu() {
         },
         { busy: signingOut },
       )}
+    </>
+  );
+
+  // Tabs wrap to a second line, so none of them hides past the edge
+  return sideways ? (
+    <View style={styles.tabs}>{rows}</View>
+  ) : (
+    <ScrollView style={styles.menu} contentContainerStyle={styles.menuContent}>
+      {rows}
     </ScrollView>
   );
 }
@@ -197,6 +235,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg.surface,
   },
   fill: { flex: 1 },
+  stacked: { flexDirection: 'column' },
+  contentTablet: { padding: 16 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tab: { height: 44 },
   content: { padding: 32, gap: 12 },
   reading: { width: '100%', maxWidth: READING_WIDTH },
   title: {

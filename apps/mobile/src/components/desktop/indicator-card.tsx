@@ -13,10 +13,20 @@ type Props = {
   gain?: number;
   /** With it the card opens the explanation of the number. */
   onPress?: () => void;
+  /** Narrower tile, for the tablet strip. */
+  compact?: boolean;
 };
 
 /** Counter of the desktop board, drawn as a game tile: square corners, ledge and pixel font. */
-export function IndicatorCard({ art, value, label, gold = false, gain = 0, onPress }: Props) {
+export function IndicatorCard({
+  art,
+  value,
+  label,
+  gold = false,
+  gain = 0,
+  onPress,
+  compact,
+}: Props) {
   const tone = gold ? colors.brand.gold : colors.brand.primary;
   return (
     <Pressable
@@ -26,6 +36,7 @@ export function IndicatorCard({ art, value, label, gold = false, gain = 0, onPre
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
+        compact && styles.compact,
         ledge(tone, pressed),
         { borderColor: gold ? colors.brand.gold : colors.border.strong },
       ]}
@@ -53,6 +64,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: 'rgba(18, 18, 42, 0.92)',
   },
+  compact: { width: 96, paddingHorizontal: 8 },
   gain: {
     position: 'absolute',
     top: -10,

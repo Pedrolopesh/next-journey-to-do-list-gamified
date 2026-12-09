@@ -199,7 +199,15 @@
     },
     "desktopLinks": {
       "title": "Tudo sobre a sua jornada",
-      "text": "Minha história, Conquistas e Histórico ficam aqui no topo, e a engrenagem abre as configurações. Bom caminho!"
+      "text": "Minha história, Conquistas e Histórico ficam aqui no topo, e o seu avatar abre o perfil e as configurações. Bom caminho!"
+    },
+    "tabletMenu": {
+      "title": "Seu dia a dia",
+      "text": "Diárias, Tarefas e Hábitos ficam juntos aqui no quadro."
+    },
+    "tabletCreate": {
+      "title": "Crie em Novo",
+      "text": "Diárias se repetem nos dias que você escolher, tarefas valem uma vez só e hábitos contam a sua sequência. Quanto mais difícil o item, mais EXP e moedas."
     },
     "profileLinks": {
       "title": "Tudo sobre você, no perfil",
@@ -716,6 +724,7 @@
     "title": "Som"
   },
   "desktop": {
+    "new": "Novo",
     "accountMenu": "Menu da conta",
     "allAchievements": "Ver todas as conquistas",
     "confirmDelete": "Excluir?",

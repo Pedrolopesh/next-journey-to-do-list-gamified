@@ -2,11 +2,12 @@ import type { StorySummary, Timeline } from '@nextjourney/contracts';
 import { IconCheck, IconLock } from '@tabler/icons-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ChapterReader } from '@/components/chapter-reader';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { TabScreen } from '@/components/tab-screen';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { STORY_IMAGES } from '@/features/onboarding/story-art';
 import { colors, ledge, pixelText, radius } from '@/theme';
 
@@ -34,6 +35,7 @@ export function DesktopStory(props: Props) {
   const { t } = useTranslation();
   const { stories, slug, chapters, reading, onRead } = props;
   const [width, setWidth] = useState(0);
+  const tablet = useTablet();
   const selected = stories?.find((story) => story.slug === slug);
   const readable = (chapters ?? []).filter(
     (chapter) => chapter.state === 'completed' && chapter.text,
@@ -43,6 +45,7 @@ export function DesktopStory(props: Props) {
   const previous = readable.find((chapter) => chapter.number === (open?.number ?? 0) - 1);
 
   useEffect(() => {
+    if (Platform.OS !== 'web') return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'ArrowRight' && next) onRead(next.number);
       if (event.key === 'ArrowLeft' && previous) onRead(previous.number);
@@ -55,105 +58,110 @@ export function DesktopStory(props: Props) {
 
   return (
     <DesktopShell>
-      <ScrollView style={styles.stories} contentContainerStyle={styles.column}>
-        <Text style={styles.title} accessibilityRole="header">
-          {pixelText(t('desktop.stories'))}
-        </Text>
-        {(stories ?? []).map((story) => {
-          const picked = story.slug === slug;
-          return (
-            <Pressable
-              key={story.slug}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: picked }}
-              accessibilityLabel={t('timeline.storyTab', { name: story.name })}
-              onPress={() => {
-                props.onPickStory(story.slug);
-              }}
-              style={({ pressed }) => [
-                styles.story,
-                ledge(picked ? colors.brand.primaryLight : colors.brand.primaryDark, pressed),
-                picked && styles.storyPicked,
-              ]}
-            >
-              <Image
-                source={STORY_IMAGES[story.slug]}
-                style={styles.thumb}
-                accessibilityIgnoresInvertColors
-              />
-              <View style={styles.fill}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {story.name}
-                </Text>
-                <Text style={styles.meta}>
-                  {t('timeline.chaptersDone', {
-                    done: story.chaptersCompleted,
-                    total: story.chapterCount,
-                  })}
-                </Text>
-              </View>
-              {story.isActive ? (
-                <Text style={styles.active}>{pixelText(t('timeline.activeBadge'))}</Text>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      <ScrollView style={styles.chapters}>
-        <Text style={[styles.title, styles.pad]} accessibilityRole="header">
-          {pixelText(t('timeline.chapters'))}
-        </Text>
-        {props.failed ? (
-          <ErrorState
-            message={t('items.load')}
-            retryLabel={t('items.retry')}
-            onRetry={props.onRetry}
-          />
-        ) : !chapters ? (
-          <SkeletonList />
-        ) : (
-          chapters.map((chapter) => {
-            const canRead = readable.some((entry) => entry.number === chapter.number);
+      <View style={tablet ? styles.lists : styles.side}>
+        <ScrollView
+          style={[styles.stories, tablet && styles.fullColumn]}
+          contentContainerStyle={styles.column}
+        >
+          <Text style={styles.title} accessibilityRole="header">
+            {pixelText(t('desktop.stories'))}
+          </Text>
+          {(stories ?? []).map((story) => {
+            const picked = story.slug === slug;
             return (
               <Pressable
-                key={chapter.number}
-                disabled={!canRead}
-                accessibilityRole="button"
-                accessibilityState={{ selected: open?.number === chapter.number }}
-                accessibilityLabel={`${t('timeline.chapter', { number: chapter.number })}: ${chapter.title}. ${t(`timeline.state.${chapter.state}`)}`}
+                key={story.slug}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: picked }}
+                accessibilityLabel={t('timeline.storyTab', { name: story.name })}
                 onPress={() => {
-                  onRead(chapter.number);
+                  props.onPickStory(story.slug);
                 }}
-                style={[styles.chapter, open?.number === chapter.number && styles.chapterOpen]}
+                style={({ pressed }) => [
+                  styles.story,
+                  ledge(picked ? colors.brand.primaryLight : colors.brand.primaryDark, pressed),
+                  picked && styles.storyPicked,
+                ]}
               >
-                {chapter.state === 'completed' ? (
-                  <IconCheck size={18} color={colors.status.success} strokeWidth={2.5} />
-                ) : chapter.state === 'locked' ? (
-                  <IconLock size={16} color={colors.text.muted} />
-                ) : (
-                  <View style={styles.dot} />
-                )}
+                <Image
+                  source={STORY_IMAGES[story.slug]}
+                  style={styles.thumb}
+                  accessibilityIgnoresInvertColors
+                />
                 <View style={styles.fill}>
-                  <Text style={[styles.name, chapter.state === 'locked' && styles.locked]}>
-                    {`${chapter.number}. ${chapter.title}`}
+                  <Text style={styles.name} numberOfLines={1}>
+                    {story.name}
                   </Text>
                   <Text style={styles.meta}>
-                    {chapter.state === 'current' &&
-                    chapter.expInLevel !== null &&
-                    chapter.expForNextLevel
-                      ? t('timeline.progress', {
-                          exp: chapter.expInLevel,
-                          next: chapter.expForNextLevel,
-                        })
-                      : t(`timeline.state.${chapter.state}`)}
+                    {t('timeline.chaptersDone', {
+                      done: story.chaptersCompleted,
+                      total: story.chapterCount,
+                    })}
                   </Text>
                 </View>
+                {story.isActive ? (
+                  <Text style={styles.active}>{pixelText(t('timeline.activeBadge'))}</Text>
+                ) : null}
               </Pressable>
             );
-          })
-        )}
-      </ScrollView>
+          })}
+        </ScrollView>
+
+        <ScrollView style={[styles.chapters, tablet && styles.fullColumn]}>
+          <Text style={[styles.title, styles.pad]} accessibilityRole="header">
+            {pixelText(t('timeline.chapters'))}
+          </Text>
+          {props.failed ? (
+            <ErrorState
+              message={t('items.load')}
+              retryLabel={t('items.retry')}
+              onRetry={props.onRetry}
+            />
+          ) : !chapters ? (
+            <SkeletonList />
+          ) : (
+            chapters.map((chapter) => {
+              const canRead = readable.some((entry) => entry.number === chapter.number);
+              return (
+                <Pressable
+                  key={chapter.number}
+                  disabled={!canRead}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: open?.number === chapter.number }}
+                  accessibilityLabel={`${t('timeline.chapter', { number: chapter.number })}: ${chapter.title}. ${t(`timeline.state.${chapter.state}`)}`}
+                  onPress={() => {
+                    onRead(chapter.number);
+                  }}
+                  style={[styles.chapter, open?.number === chapter.number && styles.chapterOpen]}
+                >
+                  {chapter.state === 'completed' ? (
+                    <IconCheck size={18} color={colors.status.success} strokeWidth={2.5} />
+                  ) : chapter.state === 'locked' ? (
+                    <IconLock size={16} color={colors.text.muted} />
+                  ) : (
+                    <View style={styles.dot} />
+                  )}
+                  <View style={styles.fill}>
+                    <Text style={[styles.name, chapter.state === 'locked' && styles.locked]}>
+                      {`${chapter.number}. ${chapter.title}`}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {chapter.state === 'current' &&
+                      chapter.expInLevel !== null &&
+                      chapter.expForNextLevel
+                        ? t('timeline.progress', {
+                            exp: chapter.expInLevel,
+                            next: chapter.expForNextLevel,
+                          })
+                        : t(`timeline.state.${chapter.state}`)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })
+          )}
+        </ScrollView>
+      </View>
 
       <View
         style={styles.reader}
@@ -214,6 +222,10 @@ export function DesktopStory(props: Props) {
 const panel = { borderRadius: radius.sm, backgroundColor: colors.bg.surface } as const;
 
 const styles = StyleSheet.create({
+  side: { flexDirection: 'row', gap: 12 },
+  lists: { width: 280, gap: 12 },
+  // spelled out: the columns set flexGrow 0, which would win over the `flex` shorthand
+  fullColumn: { width: '100%', flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   stories: { ...panel, width: 300, flexGrow: 0 },
   chapters: { ...panel, width: 320, flexGrow: 0 },
   reader: { ...panel, flex: 1, overflow: 'hidden' },

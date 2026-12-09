@@ -2,7 +2,17 @@ import type { Item, ItemType } from '@nextjourney/contracts';
 import { usePathname, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chapterProgress, useHome, useItems, useMe } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
@@ -10,6 +20,7 @@ import { CharacterPreview } from '@/components/character-preview';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { TabScreen } from '@/components/tab-screen';
 import { useBoardStore } from '@/features/desktop/board-store';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { useGain } from '@/features/desktop/use-gain';
 import { characterLayers } from '@/features/qg/character-layers';
 import { useTourTarget } from '@/features/tour/tour-targets';
@@ -24,6 +35,7 @@ import { TopBar } from './top-bar';
 /** The scenery strip takes the whole width, this tall, with the summary and counters over it. */
 const SCENE_HEIGHT = 200;
 const STRIP_MARGIN = 16;
+const DRAWER_WIDTH = 380;
 /** Narrower than this, the portrait leaves so the card does not cover the hero. */
 const PORTRAIT_MIN_WIDTH = 1280;
 
@@ -34,6 +46,8 @@ export function DesktopBoard() {
   const { data: me } = useMe();
   const home = useHome();
   const { width } = useWindowDimensions();
+  const tablet = useTablet();
+  const insets = useSafeAreaInsets();
   const [coinsInfo, setCoinsInfo] = useState(false);
   const banner = useRef<BannerViewHandle>(null);
   const searchField = useRef<ComponentRef<typeof TextInput>>(null);
@@ -72,7 +86,7 @@ export function DesktopBoard() {
 
   // Keyboard: N creates, / searches, Escape closes the panel
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || Platform.OS !== 'web') return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPanel({ kind: 'idle' });
@@ -112,6 +126,18 @@ export function DesktopBoard() {
     />
   );
 
+  const closePanel = (): void => {
+    setPanel({ kind: 'idle' });
+  };
+  const panelView = (
+    <BoardPanel
+      state={shown}
+      newType="todo"
+      onClose={closePanel}
+      {...(tablet ? { width: DRAWER_WIDTH } : {})}
+    />
+  );
+
   return (
     <View style={styles.page}>
       <TopBar
@@ -140,7 +166,7 @@ export function DesktopBoard() {
                       </View>
                     </View>
                   ) : null}
-                  <View style={styles.heroInfo}>
+                  <View style={[styles.heroInfo, tablet && styles.heroInfoTablet]}>
                     <Text style={styles.heroName} accessibilityRole="header" numberOfLines={1}>
                       {me?.character?.name ?? me?.user.name ?? ''}
                     </Text>
@@ -185,18 +211,21 @@ export function DesktopBoard() {
                     </View>
                   </View>
                 </View>
-                <View style={styles.counters}>
+                <View style={[styles.counters, tablet && styles.countersTablet]}>
                   <IndicatorCard
+                    compact={tablet}
                     art="dailies"
                     value={home.data?.counters.pendingDailies ?? 0}
                     label={t('home.pendingDailies')}
                   />
                   <IndicatorCard
+                    compact={tablet}
                     art="streak"
                     value={home.data?.counters.bestStreak ?? 0}
                     label={t('home.bestStreak')}
                   />
                   <IndicatorCard
+                    compact={tablet}
                     art="coin"
                     gold
                     gain={coinGain}
@@ -211,21 +240,41 @@ export function DesktopBoard() {
             </View>
           )}
           debug={false}
+          flush
         >
-          <View ref={columnsTarget} style={styles.columns}>
-            {column('daily', t('dailies.title'), t('desktop.newDaily'), t('dailies.empty'))}
-            {column('todo', t('todos.title'), t('desktop.newTodo'), t('todos.empty'))}
-            {column('habit', t('habits.title'), t('desktop.newHabit'), t('habits.empty'))}
-            <BoardPanel
-              state={shown}
-              newType="todo"
-              onClose={() => {
-                setPanel({ kind: 'idle' });
-              }}
-            />
-          </View>
+          {tablet ? (
+            <ScrollView contentContainerStyle={styles.stacked}>
+              <View ref={columnsTarget} style={styles.stacked}>
+                <View style={styles.upperRow}>
+                  {column('daily', t('dailies.title'), t('desktop.newDaily'), t('dailies.empty'))}
+                  {column('todo', t('todos.title'), t('desktop.newTodo'), t('todos.empty'))}
+                </View>
+                <View style={styles.lowerRow}>
+                  {column('habit', t('habits.title'), t('desktop.newHabit'), t('habits.empty'))}
+                </View>
+              </View>
+            </ScrollView>
+          ) : (
+            <View ref={columnsTarget} style={styles.columns}>
+              {column('daily', t('dailies.title'), t('desktop.newDaily'), t('dailies.empty'))}
+              {column('todo', t('todos.title'), t('desktop.newTodo'), t('todos.empty'))}
+              {column('habit', t('habits.title'), t('desktop.newHabit'), t('habits.empty'))}
+              {panelView}
+            </View>
+          )}
         </TabScreen>
       </View>
+      {/* On a tablet the form slides over the lists, and only while there is something to edit */}
+      {tablet && shown.kind !== 'idle' ? (
+        <View style={styles.drawerLayer}>
+          <Pressable
+            style={styles.scrim}
+            accessibilityLabel={t('story.close')}
+            onPress={closePanel}
+          />
+          <View style={[styles.drawer, { paddingTop: insets.top }]}>{panelView}</View>
+        </View>
+      ) : null}
       <CoinsInfoModal
         visible={coinsInfo}
         coins={me?.player.coins ?? 0}
@@ -297,4 +346,13 @@ const styles = StyleSheet.create({
   heroLinks: { flexDirection: 'row', gap: 8, marginTop: 4 },
   counters: { flexDirection: 'row', gap: 12 },
   columns: { flex: 1, flexDirection: 'row', gap: 12, minHeight: 0 },
+  heroInfoTablet: { width: 196 },
+  countersTablet: { gap: 8 },
+  stacked: { gap: 12 },
+  upperRow: { flexDirection: 'row', gap: 12, height: 468 },
+  lowerRow: { flexDirection: 'row', height: 320 },
+  drawerLayer: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
+  scrim: { flex: 1, backgroundColor: 'rgba(8, 8, 20, 0.7)' },
+  // a row, so the panel stretches to the full height as it does beside the columns
+  drawer: { width: DRAWER_WIDTH, flexDirection: 'row', backgroundColor: colors.bg.surface },
 });

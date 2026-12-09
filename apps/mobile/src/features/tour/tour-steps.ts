@@ -32,3 +32,10 @@ export const DESKTOP_TOUR_STEPS: TourStep[] = [
   { key: 'desktopCreate', art: 'tasks', route: '/', target: 'desktop-new' },
   { key: 'desktopLinks', art: 'trophy', route: '/', target: 'desktop-links' },
 ];
+
+/** The tablet board: same page and targets, with texts for a touch screen. */
+export const TABLET_TOUR_STEPS: TourStep[] = DESKTOP_TOUR_STEPS.map((step) =>
+  step.key === 'desktopMenu' || step.key === 'desktopCreate'
+    ? { ...step, key: step.key.replace('desktop', 'tablet') }
+    : step,
+);

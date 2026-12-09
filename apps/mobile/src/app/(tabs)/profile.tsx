@@ -7,12 +7,12 @@ import { Button } from '@/components/button';
 import { DesktopProfile } from '@/components/desktop/desktop-profile';
 import { TabScreen } from '@/components/tab-screen';
 import { useSignOut } from '@/features/auth/use-sign-out';
-import { useDesktop } from '@/features/desktop/use-desktop';
+import { useWide } from '@/features/desktop/use-desktop';
 import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, space } from '@/theme';
 
 export default function ProfileRoute() {
-  return useDesktop() ? <DesktopProfile /> : <ProfileScreen />;
+  return useWide() ? <DesktopProfile /> : <ProfileScreen />;
 }
 
 function ProfileScreen() {
