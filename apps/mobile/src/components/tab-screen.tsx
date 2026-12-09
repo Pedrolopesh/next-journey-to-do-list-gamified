@@ -50,6 +50,8 @@ type Props = {
   bannerAspectRatio?: number;
   /** Story being looked at: the banner shows its scenery instead of the active story's. */
   previewStory?: string | null;
+  /** Sits on a panel (desktop) instead of on the page background. */
+  onPanel?: boolean;
   /** Shows a back button over the banner (stacked screens). */
   onBack?: () => void;
   /** Simulation buttons (development only) to exercise the banner without the API. */
@@ -69,6 +71,7 @@ export function TabScreen({
   previewStory,
   onBack,
   debug = true,
+  onPanel = false,
   children,
 }: Props) {
   const { t } = useTranslation();
@@ -166,7 +169,7 @@ export function TabScreen({
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, onPanel && styles.panel, { paddingTop: insets.top }]}>
       {bannerLabel ? (
         <Text style={styles.bannerLabel} accessibilityRole="header">
           {bannerLabel}
@@ -226,6 +229,7 @@ export function TabScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.base },
+  panel: { backgroundColor: colors.bg.surface },
   body: { flex: 1, padding: space.screenMargin, gap: space[8] },
   bannerLabel: {
     color: colors.text.secondary,

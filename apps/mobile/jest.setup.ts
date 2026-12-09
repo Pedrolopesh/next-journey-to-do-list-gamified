@@ -15,3 +15,5 @@ jest.mock('expo-audio', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+// The banner runs inside a native web view, which only exists in the app
+jest.mock('react-native-webview', () => ({ WebView: () => null }));

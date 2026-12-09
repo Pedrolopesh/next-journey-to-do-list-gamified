@@ -1,15 +1,16 @@
 import type { Item, ItemType } from '@nextjourney/contracts';
-import { IconPlus, IconSettings } from '@tabler/icons-react-native';
-import { type Href, useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { chapterProgress, useHome, useItems, useMe } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
 import { CharacterPreview } from '@/components/character-preview';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { TabScreen } from '@/components/tab-screen';
+import { useBoardStore } from '@/features/desktop/board-store';
+import { useGain } from '@/features/desktop/use-gain';
 import { characterLayers } from '@/features/qg/character-layers';
 import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, ledge, radius } from '@/theme';
@@ -18,9 +19,7 @@ import { BoardColumn } from './board-column';
 import { BoardPanel, type PanelState } from './board-panel';
 import { IndicatorCard } from './indicator-card';
 import { QuestButton } from './quest-button';
-import { QuestInput } from './quest-input';
-
-const logo = require('../../../assets/images/logo-livro.png') as number;
+import { TopBar } from './top-bar';
 
 /** The scenery strip takes the whole width, this tall, with the summary and counters over it. */
 const SCENE_HEIGHT = 200;
@@ -38,7 +37,12 @@ export function DesktopBoard() {
   const [coinsInfo, setCoinsInfo] = useState(false);
   const banner = useRef<BannerViewHandle>(null);
   const searchField = useRef<ComponentRef<typeof TextInput>>(null);
-  const [search, setSearch] = useState('');
+  const search = useBoardStore((state) => state.search);
+  const newRequested = useBoardStore((state) => state.newRequested);
+  // The board stays mounted under the other pages: its shortcuts only work when it is in view
+  const inView = usePathname() === '/';
+  const expGain = useGain(me?.player.expInLevel);
+  const coinGain = useGain(me?.player.coins);
   const [panel, setPanel] = useState<PanelState>({ kind: 'idle' });
   const expTarget = useTourTarget('exp');
   const hqTarget = useTourTarget('hq');
@@ -60,8 +64,15 @@ export function DesktopBoard() {
         : { kind: 'idle' }
       : panel;
 
+  // "New item" pressed on another page (adjusted during render, then the request is cleared)
+  if (newRequested && panel.kind !== 'new') setPanel({ kind: 'new' });
+  useEffect(() => {
+    if (newRequested) useBoardStore.getState().requestNew(false);
+  }, [newRequested]);
+
   // Keyboard: N creates, / searches, Escape closes the panel
   useEffect(() => {
+    if (!inView) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPanel({ kind: 'idle' });
@@ -82,18 +93,11 @@ export function DesktopBoard() {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [inView]);
 
   const select = (item: Item): void => {
     setPanel({ kind: 'edit', item });
   };
-
-  const links: { label: string; href: Href | null }[] = [
-    { label: t('desktop.board'), href: null },
-    { label: t('desktop.story'), href: '/story/timeline' },
-    { label: t('desktop.achievements'), href: '/achievements' },
-    { label: t('desktop.history'), href: '/history' },
-  ];
 
   const column = (type: ItemType, title: string, addLabel: string, emptyTitle: string) => (
     <BoardColumn
@@ -110,52 +114,14 @@ export function DesktopBoard() {
 
   return (
     <View style={styles.page}>
-      <View style={styles.bar}>
-        <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
-        <Text style={styles.brand} numberOfLines={1}>
-          {t('auth.welcomeTitle')}
-        </Text>
-        <View ref={linksTarget} style={styles.links}>
-          {links.map((link) => (
-            <QuestButton
-              key={link.label}
-              link
-              label={link.label}
-              selected={!link.href}
-              onPress={() => {
-                if (link.href) router.push(link.href);
-              }}
-            />
-          ))}
-        </View>
-        <View style={styles.spacer} />
-        <QuestInput
-          ref={searchField}
-          box={styles.search}
-          value={search}
-          onChangeText={setSearch}
-          placeholder={t('desktop.search')}
-          accessibilityLabel={t('desktop.search')}
-        />
-        <View ref={newTarget}>
-          <QuestButton
-            primary
-            label={t('items.newItem')}
-            icon={<IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />}
-            onPress={() => {
-              setPanel({ kind: 'new' });
-            }}
-          />
-        </View>
-        <QuestButton
-          link
-          accessibilityLabel={t('desktop.settings')}
-          icon={<IconSettings size={20} color={colors.text.primary} strokeWidth={2} />}
-          onPress={() => {
-            router.push('/settings');
-          }}
-        />
-      </View>
+      <TopBar
+        linksRef={linksTarget}
+        newRef={newTarget}
+        searchRef={searchField}
+        onNew={() => {
+          setPanel({ kind: 'new' });
+        }}
+      />
 
       <View style={styles.main}>
         <TabScreen
@@ -178,6 +144,7 @@ export function DesktopBoard() {
                     <Text style={styles.heroName} accessibilityRole="header" numberOfLines={1}>
                       {me?.character?.name ?? me?.user.name ?? ''}
                     </Text>
+                    {expGain > 0 ? <Text style={styles.expGain}>{`+${expGain} EXP`}</Text> : null}
                     <Text style={styles.heroLevel} numberOfLines={1}>
                       {t('desktop.level', {
                         level: me?.player.level ?? 1,
@@ -232,6 +199,7 @@ export function DesktopBoard() {
                   <IndicatorCard
                     art="coin"
                     gold
+                    gain={coinGain}
                     value={me?.player.coins ?? 0}
                     label={t('home.coins')}
                     onPress={() => {
@@ -271,26 +239,6 @@ export function DesktopBoard() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg.base },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    height: 64,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  logo: { width: 32, height: 28 },
-  brand: {
-    color: colors.brand.primaryLight,
-    fontSize: 18,
-    fontFamily: 'PixelifySans_700Bold',
-    marginRight: 12,
-    flexShrink: 0,
-  },
-  links: { flexDirection: 'row', gap: 12 },
-  spacer: { flex: 1 },
-  search: { width: 220, flexShrink: 1 },
   main: { flex: 1 },
   strip: {
     height: SCENE_HEIGHT,
@@ -328,6 +276,19 @@ const styles = StyleSheet.create({
   },
   portraitArt: { width: 184 },
   heroInfo: { width: 210, gap: 5 },
+  expGain: {
+    position: 'absolute',
+    top: 4,
+    right: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+    color: colors.text.onPrimary,
+    backgroundColor: colors.brand.primary,
+    fontSize: 12,
+    fontWeight: '800',
+  },
   heroName: { color: colors.text.primary, fontSize: 22, fontFamily: 'PixelifySans_700Bold' },
   heroLevel: { color: colors.brand.primaryLight, fontSize: 13, fontWeight: '700' },
   track: { height: 14, borderRadius: 3, backgroundColor: colors.border.subtle, overflow: 'hidden' },

@@ -1,40 +1,26 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { logout } from '@/api/endpoints';
 import { useMe } from '@/api/queries';
-import { useSessionStore } from '@/auth/session-store';
 import { Button } from '@/components/button';
+import { DesktopProfile } from '@/components/desktop/desktop-profile';
 import { TabScreen } from '@/components/tab-screen';
-import { useFeedbackStore } from '@/features/feedback/feedback-store';
-import { useAction } from '@/features/feedback/use-action';
+import { useSignOut } from '@/features/auth/use-sign-out';
+import { useDesktop } from '@/features/desktop/use-desktop';
 import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, space } from '@/theme';
 
-export default function ProfileScreen() {
+export default function ProfileRoute() {
+  return useDesktop() ? <DesktopProfile /> : <ProfileScreen />;
+}
+
+function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const { signOut, signingOut } = useSignOut();
   const { data: me } = useMe();
   const linksTarget = useTourTarget('profile-links');
-
-  const { run, loading: signingOut } = useAction({
-    name: 'auth.logout',
-    success: t('auth.logoutSuccess'),
-    error: () => t('auth.genericError'),
-  });
-
-  const signOut = (): Promise<boolean> =>
-    run(async () => {
-      const { refreshToken, clear } = useSessionStore.getState();
-      // Revokes the session on the server (best effort) and clears the device either way
-      if (refreshToken) await logout(refreshToken).catch(() => undefined);
-      queryClient.clear();
-      useFeedbackStore.getState().clear();
-      await clear();
-    });
 
   const menuButton = (label: string, href: Href) => (
     <Button

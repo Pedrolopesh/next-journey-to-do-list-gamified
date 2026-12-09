@@ -17,7 +17,8 @@ type Props = {
   /** Color of the story, for the number and the hook. */
   accent: string;
   onNext: () => void;
-  onClose: () => void;
+  /** Without it (desktop, where the list stays beside the text) there is nothing to go back to. */
+  onClose?: () => void;
 };
 
 /**
@@ -63,11 +64,13 @@ export function ChapterReader({
       ) : null}
       <View style={styles.actions}>
         {hasNext ? <Button label={t('timeline.nextChapter')} onPress={onNext} /> : null}
-        <Button
-          label={t('timeline.backToChapters')}
-          variant={hasNext ? 'ghost' : 'primary'}
-          onPress={onClose}
-        />
+        {onClose ? (
+          <Button
+            label={t('timeline.backToChapters')}
+            variant={hasNext ? 'ghost' : 'primary'}
+            onPress={onClose}
+          />
+        ) : null}
       </View>
     </View>
   );

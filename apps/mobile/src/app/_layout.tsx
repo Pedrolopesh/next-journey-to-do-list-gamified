@@ -17,9 +17,12 @@ import { useMe } from '@/api/queries';
 import { useSessionStore } from '@/auth/session-store';
 import { AppFrame } from '@/components/app-frame';
 import { Button } from '@/components/button';
+import { renderShell } from '@/components/desktop/desktop-shell';
 import { ProgressionModalHost } from '@/components/progression-modal-host';
 import { ToastHost } from '@/components/toast-host';
 import { BackgroundMusic } from '@/features/audio/background-music';
+import { ShellContext } from '@/features/desktop/shell-context';
+import { useDesktop } from '@/features/desktop/use-desktop';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useItemDraftStore } from '@/features/items/item-draft-store';
 import { useCheckSync } from '@/features/offline/use-check-sync';
@@ -54,6 +57,7 @@ function Gate() {
   const me = useMe();
   const finishing = useOnboardingFlow((state) => state.finishing);
   const signedIn = status === 'signedIn';
+  const desktop = useDesktop();
   useCheckSync();
   const notifyAt = me.data?.user.notifyAt;
   // Reschedules the reminder on open (covers reinstall and device change), without asking permission
@@ -79,7 +83,7 @@ function Gate() {
   const ready = signedIn && me.data ? isOnboardingComplete(me.data.onboarding) : false;
 
   return (
-    <>
+    <ShellContext value={desktop && ready && !finishing ? renderShell : null}>
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
       >
@@ -102,7 +106,7 @@ function Gate() {
         <Stack.Screen name="legal/[slug]" />
       </Stack>
       <ProgressionModalHost />
-    </>
+    </ShellContext>
   );
 }
 

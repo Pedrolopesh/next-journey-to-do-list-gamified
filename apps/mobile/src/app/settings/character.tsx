@@ -12,7 +12,9 @@ import { toApiError } from '@/api/errors';
 import { queryKeys, showNextPending, useMe } from '@/api/queries';
 import { CharacterForm } from '@/components/character-form';
 import { CharacterStage } from '@/components/character-stage';
+import { ScreenFrame } from '@/components/screen-frame';
 import { playSfx } from '@/features/audio/sfx';
+import { useShell } from '@/features/desktop/shell-context';
 import { toast } from '@/features/feedback/toast-store';
 import { characterLayers } from '@/features/qg/character-layers';
 import { colors, ledge, radius, size, space } from '@/theme';
@@ -21,6 +23,7 @@ import { colors, ledge, radius, size, space } from '@/theme';
 export default function EditCharacterScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const desktop = useShell() !== null;
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const insets = useSafeAreaInsets();
@@ -28,11 +31,47 @@ export default function EditCharacterScreen() {
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<CharacterLayers | null>(null);
 
+  const stage = <CharacterStage layers={preview ?? characterLayers(me?.character ?? null)} />;
+  const form = (
+    <CharacterForm
+      {...(desktop ? { stage } : {})}
+      initial={me?.character ?? null}
+      submitLabel={t('character.save')}
+      submitting={saving}
+      error={error}
+      onPreview={setPreview}
+      onSubmit={(character) => {
+        setSaving(true);
+        setError(null);
+        putCharacter(character)
+          .then(async () => {
+            await queryClient.invalidateQueries({ queryKey: queryKeys.me });
+            // the class picks passages of the chapters already read
+            void queryClient.invalidateQueries({ queryKey: queryKeys.timeline });
+            void showNextPending(queryClient);
+            playSfx('confirm');
+            toast.success(t('character.saved'));
+            router.back();
+          })
+          .catch((cause: unknown) => {
+            const message = toApiError(cause)?.message ?? t('character.saveFailed');
+            setError(message);
+            toast.error(message);
+          })
+          .finally(() => {
+            setSaving(false);
+          });
+      }}
+    />
+  );
+
+  if (desktop) return <ScreenFrame title={t('profile.customize')}>{form}</ScreenFrame>;
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Edge-to-edge banner at the top, as on the Home: the options scroll below */}
       <View>
-        <CharacterStage layers={preview ?? characterLayers(me?.character ?? null)} />
+        {stage}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
@@ -49,35 +88,7 @@ export default function EditCharacterScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <CharacterForm
-          initial={me?.character ?? null}
-          submitLabel={t('character.save')}
-          submitting={saving}
-          error={error}
-          onPreview={setPreview}
-          onSubmit={(character) => {
-            setSaving(true);
-            setError(null);
-            putCharacter(character)
-              .then(async () => {
-                await queryClient.invalidateQueries({ queryKey: queryKeys.me });
-                // the class picks passages of the chapters already read
-                void queryClient.invalidateQueries({ queryKey: queryKeys.timeline });
-                void showNextPending(queryClient);
-                playSfx('confirm');
-                toast.success(t('character.saved'));
-                router.back();
-              })
-              .catch((cause: unknown) => {
-                const message = toApiError(cause)?.message ?? t('character.saveFailed');
-                setError(message);
-                toast.error(message);
-              })
-              .finally(() => {
-                setSaving(false);
-              });
-          }}
-        />
+        {form}
       </ScrollView>
     </View>
   );

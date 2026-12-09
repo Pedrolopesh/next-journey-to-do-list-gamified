@@ -6,9 +6,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { toApiError } from '@/api/errors';
 import { useAchievements, useCreateItem, useDeleteItem, useUpdateItem } from '@/api/queries';
 import { ItemForm } from '@/components/item-form';
+import { Insignia } from '@/components/pixel-art';
 import { StoryProgressCard } from '@/components/story-progress-card';
+import { useGo } from '@/features/desktop/use-go';
 import { toast } from '@/features/feedback/toast-store';
 import { colors, radius } from '@/theme';
+
+import { QuestButton } from './quest-button';
 
 /** What the side panel shows: nothing in edit, a new item, or the chosen one. */
 export type PanelState = { kind: 'idle' } | { kind: 'new' } | { kind: 'edit'; item: Item };
@@ -90,14 +94,15 @@ export function BoardPanel({ state, newType, onClose }: Props) {
 function UpNext() {
   const { t } = useTranslation();
   const achievements = useAchievements();
+  const go = useGo();
   const next = (achievements.data ?? [])
     .flatMap((entry) =>
       !entry.unlockedAt && entry.progress
-        ? [{ slug: entry.slug, name: entry.name, ...entry.progress }]
+        ? [{ slug: entry.slug, name: entry.name, glyph: entry.glyph, ...entry.progress }]
         : [],
     )
     .sort((a, b) => b.current / b.target - a.current / a.target)
-    .slice(0, 4);
+    .slice(0, 3);
 
   return (
     <ScrollView style={styles.panel} contentContainerStyle={styles.upNext}>
@@ -107,22 +112,31 @@ function UpNext() {
       </Text>
       {next.map((entry) => (
         <View key={entry.slug} style={styles.achievement}>
-          <View style={styles.achievementRow}>
-            <Text style={styles.achievementName}>{entry.name}</Text>
-            <Text style={styles.achievementCount}>
-              {t('achievements.progress', { current: entry.current, target: entry.target })}
-            </Text>
-          </View>
-          <View style={styles.track}>
-            <View
-              style={[
-                styles.fill,
-                { width: `${Math.min(100, (entry.current / entry.target) * 100)}%` },
-              ]}
-            />
+          <Insignia glyph={entry.glyph} size={36} />
+          <View style={styles.achievementText}>
+            <View style={styles.achievementRow}>
+              <Text style={styles.achievementName}>{entry.name}</Text>
+              <Text style={styles.achievementCount}>
+                {t('achievements.progress', { current: entry.current, target: entry.target })}
+              </Text>
+            </View>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${Math.min(100, (entry.current / entry.target) * 100)}%` },
+                ]}
+              />
+            </View>
           </View>
         </View>
       ))}
+      <QuestButton
+        label={t('desktop.allAchievements')}
+        onPress={() => {
+          go('/achievements');
+        }}
+      />
       <Text style={styles.hint}>{t('desktop.shortcuts')}</Text>
     </ScrollView>
   );
@@ -138,7 +152,8 @@ const styles = StyleSheet.create({
   },
   upNext: { padding: 14, gap: 12 },
   title: { color: colors.text.primary, fontSize: 15, fontFamily: 'PixelifySans_700Bold' },
-  achievement: { gap: 6 },
+  achievement: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  achievementText: { flex: 1, gap: 6 },
   achievementRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   achievementName: { color: colors.text.primary, fontSize: 13, flexShrink: 1 },
   achievementCount: { color: colors.text.muted, fontSize: 12 },

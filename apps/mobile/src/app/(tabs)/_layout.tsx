@@ -19,8 +19,9 @@ const ICON_STROKE = 1.75;
 export default function TabsLayout() {
   const { t } = useTranslation();
   const desktop = useDesktop();
-  // The desktop board has its own navigation and holds the three lists
-  const board = usePathname() === '/' && desktop;
+  // The desktop pages have their own navigation, and the board holds the three lists
+  const path = usePathname();
+  const board = desktop && (path === '/' || path === '/profile');
   const dailies = useItems('daily');
   const pending = dailies.data?.filter((item) => !item.doneToday).length ?? 0;
 

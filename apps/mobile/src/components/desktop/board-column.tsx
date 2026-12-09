@@ -1,14 +1,13 @@
 import type { Item, ItemType } from '@nextjourney/contracts';
-import { IconPencil, IconPlus } from '@tabler/icons-react-native';
+import { IconCheck, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react-native';
 import { type RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useCategories, useCreateItem, useItems } from '@/api/queries';
+import { useCategories, useCreateItem, useDeleteItem, useItems } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
 import { CheckBox } from '@/components/check-box';
 import { DifficultyIcon } from '@/components/difficulty-icon';
-import { ExpToast } from '@/components/exp-toast';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
 import { useCheckFlow } from '@/features/check/use-check-flow';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
@@ -18,6 +17,7 @@ import { colors, radius } from '@/theme';
 
 import { QuestButton } from './quest-button';
 import { QuestInput } from './quest-input';
+import { UndoToast } from './undo-toast';
 
 /** A new daily starts on the working days only, as in the item form. */
 const WEEKDAYS = [1, 2, 3, 4, 5];
@@ -56,6 +56,18 @@ export function BoardColumn({
   const [draft, setDraft] = useState('');
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState(false);
+  const remove = useDeleteItem();
+  // Row under the mouse, tracked by hand: the buttons inside it would otherwise end its hover
+  const [pointed, setPointed] = useState<string | null>(null);
+  // Deleting from the row takes a second click on the same button
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [lastChecked, setLastChecked] = useState<Item | null>(null);
+  const lastUndo = lastChecked ? lastUndoableCheck(checks, lastChecked.id) : null;
+
+  const markDone = (item: Item): void => {
+    setLastChecked(item);
+    flow.handleCheck(item, () => undefined);
+  };
 
   const filters =
     type === 'daily'
@@ -178,61 +190,115 @@ export function BoardColumn({
             const canUndo = item.doneToday && Boolean(undoId);
             const locked = item.doneToday && !canUndo && item.type !== 'habit';
             return (
-              <Pressable
+              <View
                 key={item.id}
-                accessibilityLabel={t('items.openLabel', { title: item.title })}
-                onPress={() => {
-                  onSelect(item);
+                onPointerEnter={() => {
+                  setPointed(item.id);
                 }}
-                style={(state) => [
-                  styles.row,
-                  (state as { hovered?: boolean }).hovered && styles.rowHover,
-                  selectedId === item.id && styles.rowSelected,
-                ]}
+                onPointerLeave={() => {
+                  setPointed(null);
+                  setRemoving(null);
+                }}
               >
-                {(state) => (
-                  <>
-                    <CheckBox
-                      checked={item.doneToday}
-                      disabled={locked}
-                      label={
-                        canUndo
-                          ? t('items.uncheckLabel', { title: item.title })
-                          : t('items.checkLabel', { title: item.title })
-                      }
-                      onPress={() => {
-                        if (canUndo && undoId) flow.handleUndo(item, undoId);
-                        else flow.handleCheck(item, () => undefined);
-                      }}
-                    />
-                    <View style={styles.body}>
-                      <Text style={[styles.name, locked && styles.nameDone]} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      <Text style={[styles.meta, item.overdue && !item.doneToday && styles.late]}>
-                        {item.overdue && !item.doneToday
-                          ? t('items.overdue')
-                          : type === 'habit'
-                            ? t('items.counters', {
-                                today: item.checksToday,
-                                week: item.checksThisWeek,
-                              })
-                            : (categories.data?.find((c) => c.id === item.categoryId)?.name ?? '')}
-                      </Text>
+                <Pressable
+                  accessibilityLabel={t('items.openLabel', { title: item.title })}
+                  onPress={() => {
+                    onSelect(item);
+                  }}
+                  style={[
+                    styles.row,
+                    pointed === item.id && styles.rowHover,
+                    selectedId === item.id && styles.rowSelected,
+                  ]}
+                >
+                  <CheckBox
+                    checked={item.doneToday}
+                    disabled={locked}
+                    label={
+                      canUndo
+                        ? t('items.uncheckLabel', { title: item.title })
+                        : t('items.checkLabel', { title: item.title })
+                    }
+                    onPress={() => {
+                      if (canUndo && undoId) flow.handleUndo(item, undoId);
+                      else markDone(item);
+                    }}
+                  />
+                  <View style={styles.body}>
+                    <Text style={[styles.name, locked && styles.nameDone]} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <Text style={[styles.meta, item.overdue && !item.doneToday && styles.late]}>
+                      {item.overdue && !item.doneToday
+                        ? t('items.overdue')
+                        : type === 'habit'
+                          ? t('items.counters', {
+                              today: item.checksToday,
+                              week: item.checksThisWeek,
+                            })
+                          : (categories.data?.find((c) => c.id === item.categoryId)?.name ?? '')}
+                    </Text>
+                  </View>
+                  {pointed === item.id ? (
+                    <View style={styles.actions}>
+                      {item.doneToday && type !== 'habit' ? null : (
+                        <QuestButton
+                          small
+                          accessibilityLabel={t('items.checkLabel', { title: item.title })}
+                          icon={<IconCheck size={16} color={colors.text.primary} />}
+                          onPress={() => {
+                            markDone(item);
+                          }}
+                        />
+                      )}
+                      <QuestButton
+                        small
+                        accessibilityLabel={t('items.openLabel', { title: item.title })}
+                        icon={<IconPencil size={16} color={colors.text.primary} />}
+                        onPress={() => {
+                          onSelect(item);
+                        }}
+                      />
+                      <QuestButton
+                        small
+                        {...(removing === item.id ? { label: t('desktop.confirmDelete') } : {})}
+                        accessibilityLabel={t('desktop.deleteItem', { title: item.title })}
+                        icon={<IconTrash size={16} color={colors.status.danger} />}
+                        onPress={() => {
+                          if (removing !== item.id) {
+                            setRemoving(item.id);
+                            return;
+                          }
+                          remove.mutate(item.id, {
+                            onSuccess: () => {
+                              toast.success(t('itemForm.deleted'));
+                            },
+                            onError: () => {
+                              toast.error(t('itemForm.saveFailed'));
+                            },
+                          });
+                        }}
+                      />
                     </View>
-                    {(state as { hovered?: boolean }).hovered ? (
-                      <IconPencil size={16} color={colors.text.secondary} strokeWidth={2} />
-                    ) : null}
+                  ) : (
                     <DifficultyIcon difficulty={item.difficulty} />
-                  </>
-                )}
-              </Pressable>
+                  )}
+                </Pressable>
+              </View>
             );
           })
         )}
       </ScrollView>
-      <ExpToast
+      <UndoToast
         message={flow.toast}
+        onUndo={
+          lastChecked && lastUndo
+            ? () => {
+                flow.setToast(null);
+                flow.handleUndo(lastChecked, lastUndo);
+              }
+            : null
+        }
         onHidden={() => {
           flow.setToast(null);
         }}
@@ -280,6 +346,7 @@ const styles = StyleSheet.create({
   rowHover: { backgroundColor: colors.bg.base },
   rowSelected: { backgroundColor: colors.bg.raised },
   body: { flex: 1, gap: 2 },
+  actions: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   name: { color: colors.text.primary, fontSize: 14 },
   nameDone: { color: colors.text.secondary, textDecorationLine: 'line-through' },
   meta: { color: colors.text.muted, fontSize: 12 },

@@ -5,7 +5,7 @@ import {
   characterSchema,
   type LpcLook,
 } from '@nextjourney/contracts';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -25,6 +25,8 @@ type Props = {
   onSubmit: (character: Character) => void;
   /** Reports each appearance change so the preview (banner) shows the combination. */
   onPreview?: (character: CharacterLayers) => void;
+  /** Desktop: the preview given here stays on the left while the options are tried on the right. */
+  stage?: ReactNode;
 };
 
 /**
@@ -38,6 +40,7 @@ export function CharacterForm({
   error,
   onSubmit,
   onPreview,
+  stage,
 }: Props) {
   const { t } = useTranslation();
   const [look, setLook] = useState<LpcLook>(initial?.look ?? DEFAULT_LOOK);
@@ -81,9 +84,9 @@ export function CharacterForm({
     onSubmit(parsed.data);
   };
 
-  return (
-    <View style={styles.container}>
-      <ReadyLooks look={look} onChange={applyLook} title={t('character.editTitle')} />
+  const looks = <ReadyLooks look={look} onChange={applyLook} title={t('character.editTitle')} />;
+  const details = (
+    <>
       <LookDetails look={look} onChange={applyLook} />
       <ClassPicker value={characterClass} onChange={setCharacterClass} />
       {(formError ?? error) ? (
@@ -92,11 +95,33 @@ export function CharacterForm({
         </Text>
       ) : null}
       <Button label={submitLabel} onPress={submit} loading={submitting} />
+    </>
+  );
+
+  if (stage) {
+    return (
+      <View style={styles.columns}>
+        <View style={styles.left}>
+          {stage}
+          {looks}
+        </View>
+        <View style={styles.right}>{details}</View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      {looks}
+      {details}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: space[16] },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[24] },
+  left: { width: 420, gap: space[12] },
+  right: { flex: 1, gap: space[16] },
   error: { color: colors.status.danger, fontSize: fontSize[13] },
 });

@@ -9,12 +9,14 @@ type Props = {
   label: string;
   /** The reward the person collects: gold edge and number. */
   gold?: boolean;
+  /** Shown on a badge for a moment after the number goes up. */
+  gain?: number;
   /** With it the card opens the explanation of the number. */
   onPress?: () => void;
 };
 
 /** Counter of the desktop board, drawn as a game tile: square corners, ledge and pixel font. */
-export function IndicatorCard({ art, value, label, gold = false, onPress }: Props) {
+export function IndicatorCard({ art, value, label, gold = false, gain = 0, onPress }: Props) {
   const tone = gold ? colors.brand.gold : colors.brand.primary;
   return (
     <Pressable
@@ -28,6 +30,9 @@ export function IndicatorCard({ art, value, label, gold = false, onPress }: Prop
         { borderColor: gold ? colors.brand.gold : colors.border.strong },
       ]}
     >
+      {gain > 0 ? (
+        <Text style={styles.gain} accessibilityLiveRegion="polite">{`+${gain}`}</Text>
+      ) : null}
       <View style={styles.top}>
         <PixelArt name={art} size={30} />
         <Text style={[styles.value, gold && styles.gold]}>{value}</Text>
@@ -47,6 +52,19 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 6,
     backgroundColor: 'rgba(18, 18, 42, 0.92)',
+  },
+  gain: {
+    position: 'absolute',
+    top: -10,
+    right: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+    color: colors.bg.base,
+    backgroundColor: colors.brand.gold,
+    fontSize: 13,
+    fontWeight: '800',
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   // system font: the pixel one draws 2 like 8 and 5 like S

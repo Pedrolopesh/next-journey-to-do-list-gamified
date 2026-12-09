@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useShell } from '@/features/desktop/shell-context';
 import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 type Props = { title: string; children: ReactNode; scroll?: boolean; canGoBack?: boolean };
@@ -23,6 +24,9 @@ export function ScreenFrame({ title, children, scroll = true, canGoBack = true }
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const Body = scroll ? ScrollView : View;
+  const shell = useShell();
+  // Desktop: the top bar and the menu take the place of the back button
+  if (shell) return shell({ title, children, scroll });
 
   return (
     // The keyboard pushes the content up, so a field near the bottom never hides behind it

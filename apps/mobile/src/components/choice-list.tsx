@@ -14,6 +14,8 @@ type Props<T extends string> = {
   label: string;
   /** Rows work as checkboxes: `onChange` toggles the tapped value. */
   multiple?: boolean;
+  /** Two per row, for short answers on the desktop layout. */
+  grid?: boolean;
 };
 
 /** List of full-width rows with one choice, or several with `multiple` (onboarding questions). */
@@ -23,12 +25,13 @@ export function ChoiceList<T extends string>({
   onChange,
   label,
   multiple = false,
+  grid = false,
 }: Props<T>) {
   const isSelected = (candidate: T): boolean =>
     Array.isArray(value) ? (value as readonly T[]).includes(candidate) : candidate === value;
   return (
     <View
-      style={styles.list}
+      style={[styles.list, grid && styles.grid]}
       accessibilityRole={multiple ? 'list' : 'radiogroup'}
       accessibilityLabel={label}
     >
@@ -45,6 +48,7 @@ export function ChoiceList<T extends string>({
             }}
             style={({ pressed }) => [
               styles.row,
+              grid && styles.cell,
               ledge(selected ? colors.brand.primaryLight : colors.brand.primary, pressed),
               selected && styles.selected,
             ]}
@@ -62,6 +66,8 @@ export function ChoiceList<T extends string>({
 
 const styles = StyleSheet.create({
   list: { gap: space[8] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: '48%', flexGrow: 1 },
   row: {
     minHeight: size.touchTarget + space[8],
     flexDirection: 'row',
