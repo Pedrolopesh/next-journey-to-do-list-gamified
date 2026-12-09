@@ -5,18 +5,23 @@ import {
   IconHome,
   IconUser,
 } from '@tabler/icons-react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useItems } from '@/api/queries';
 import { AppTour } from '@/components/app-tour';
+import { useDesktop } from '@/features/desktop/use-desktop';
 import { colors, size } from '@/theme';
 
 const ICON_STROKE = 1.75;
 
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const desktop = useDesktop();
+  // The desktop pages have their own navigation, and the board holds the three lists
+  const path = usePathname();
+  const board = desktop && (path === '/' || path === '/profile');
   const dailies = useItems('daily');
   const pending = dailies.data?.filter((item) => !item.doneToday).length ?? 0;
 
@@ -29,7 +34,7 @@ export default function TabsLayout() {
           // Tab switch with a short fade, no hard cut
           animation: 'fade',
           // All tabs mount at once: the first visit to each one does not wait for the banner to load
-          lazy: false,
+          lazy: desktop,
           sceneStyle: { backgroundColor: colors.bg.base },
           tabBarActiveTintColor: colors.brand.primaryLight,
           tabBarInactiveTintColor: colors.text.secondary,
@@ -37,6 +42,7 @@ export default function TabsLayout() {
             backgroundColor: colors.bg.surface,
             borderTopColor: colors.border.subtle,
             height: size.navBarHeight,
+            ...(board ? { display: 'none' as const } : {}),
           },
         }}
       >

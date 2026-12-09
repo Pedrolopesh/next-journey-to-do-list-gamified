@@ -32,6 +32,8 @@ type Props = {
 };
 
 const TAB_COUNT = 5;
+/** On a wide screen the card keeps a reading width, next to what it explains. */
+const CARD_MAX = 420;
 /** Breathing room between the lit element and the dimmed area. */
 const PAD = space[8];
 /** The tab switch and the scroll take a moment: the target is measured a few times until it settles. */
@@ -139,6 +141,16 @@ export function GuidedTour({ steps, onOpen, onFinish, onCreateFirst }: Props) {
       : hole.top - space[24] - insets.top - space[8]
     : null;
 
+  const wide = area.width > CARD_MAX * 2;
+  const cardSide =
+    hole && wide
+      ? {
+          width: CARD_MAX,
+          left: Math.min(Math.max(space[16], hole.left), area.width - CARD_MAX - space[16]),
+          right: undefined,
+        }
+      : null;
+
   const next = (): void => {
     if (last) onFinish();
     else setIndex(index + 1);
@@ -191,6 +203,8 @@ export function GuidedTour({ steps, onOpen, onFinish, onCreateFirst }: Props) {
           styles.card,
           cardPlacement ? styles.cardPlaced : null,
           cardPlacement,
+          cardSide,
+          !hole && wide ? styles.cardCentered : null,
           room !== null && room > 0 ? { maxHeight: room } : null,
         ]}
       >
@@ -257,6 +271,7 @@ const styles = StyleSheet.create({
     padding: space[16],
   },
   cardPlaced: { position: 'absolute', left: space.screenMargin, right: space.screenMargin },
+  cardCentered: { width: CARD_MAX, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   counter: { color: colors.text.muted, fontSize: fontSize[12], fontWeight: '600' },
   title: { flex: 1, color: colors.text.primary, fontSize: fontSize[18], fontWeight: '700' },

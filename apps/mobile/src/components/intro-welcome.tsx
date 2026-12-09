@@ -16,13 +16,16 @@ const STEPS: readonly { art: PixelArtName; key: 'character' | 'story' | 'check' 
  * First screen of the intro below the title: the animated book of the app, a welcome and the three
  * steps ahead. Nothing here is saved.
  */
-export function IntroWelcome() {
+export function IntroWelcome({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   return (
     <View style={styles.stack}>
-      <View style={styles.frame}>
-        <AnimatedLogo />
-      </View>
+      {/* On the desktop the art side takes the place of the book */}
+      {compact ? null : (
+        <View style={styles.frame}>
+          <AnimatedLogo />
+        </View>
+      )}
       <Text style={styles.speechText}>{t('tutorial.welcome.text')}</Text>
       <Text style={styles.kicker}>{t('tutorial.welcome.kicker')}</Text>
       <View style={styles.steps}>

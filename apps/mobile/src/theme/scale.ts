@@ -1,4 +1,4 @@
-import { Dimensions, PixelRatio } from 'react-native';
+import { Dimensions, PixelRatio, Platform } from 'react-native';
 
 /** Width of the frames in the Figma (iPhone 14 Pro): every design value is written for it. */
 const REFERENCE_WIDTH = 390;
@@ -14,7 +14,10 @@ const factor = (width: number): number =>
  * type follow the device width instead of staying fixed. Rounded to a physical pixel.
  */
 export const scale = (value: number, width: number = Dimensions.get('window').width): number =>
-  PixelRatio.roundToNearestPixel(value * factor(width));
+  // A wide browser window is not a big phone: design values stay as drawn
+  Platform.OS === 'web' && width > 600
+    ? value
+    : PixelRatio.roundToNearestPixel(value * factor(width));
 
 // The tokens are computed once at start: the app is locked to portrait (app.config.ts), so the
 // window width does not change while it runs.

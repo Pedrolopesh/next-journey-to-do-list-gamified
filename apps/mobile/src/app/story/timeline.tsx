@@ -10,10 +10,12 @@ import { toApiError } from '@/api/errors';
 import { refreshGameData, useMe, useStories, useStoryTimeline } from '@/api/queries';
 import { Button } from '@/components/button';
 import { ChapterReader } from '@/components/chapter-reader';
+import { DesktopStory } from '@/components/desktop/desktop-story';
 import { ErrorState, SkeletonList } from '@/components/states';
 import { TabScreen } from '@/components/tab-screen';
 import { playSfx } from '@/features/audio/sfx';
 import { useMusicPreview } from '@/features/audio/use-music-preview';
+import { useShell } from '@/features/desktop/shell-context';
 import { useAction } from '@/features/feedback/use-action';
 import { colors, fontSize, mix, pixelText, radius, rgba, space } from '@/theme';
 
@@ -32,6 +34,7 @@ export default function TimelineScreen() {
     playSfx('open');
   }, []);
   const { t } = useTranslation();
+  const desktop = useShell() !== null;
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
@@ -62,6 +65,29 @@ export default function TimelineScreen() {
       await chooseStory(slug);
       refreshGameData(queryClient);
     });
+
+  if (desktop) {
+    return (
+      <DesktopStory
+        stories={stories.data}
+        slug={slug}
+        chapters={timeline.data?.chapters}
+        failed={timeline.isError || stories.isError}
+        onRetry={() => {
+          void stories.refetch();
+          void timeline.refetch();
+        }}
+        onPickStory={(next) => {
+          setPicked(next);
+          setReading(null);
+        }}
+        reading={reading}
+        onRead={setReading}
+        onPlay={() => void play()}
+        playing={loading}
+      />
+    );
+  }
 
   return (
     <TabScreen

@@ -32,7 +32,7 @@ import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedbac
 import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
 import { useOfflineStore } from '@/features/offline/offline-store';
 import { useTourTarget } from '@/features/tour/tour-targets';
-import { colors, fontSize, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 type Props = {
   type: ItemType;
@@ -161,7 +161,7 @@ export function ItemListScreen({
               router.push('/settings/categories');
             }}
             hitSlop={8}
-            style={styles.editCategories}
+            style={({ pressed }) => [styles.editCategories, ledge(colors.brand.primary, pressed)]}
           >
             <IconPencil size={18} color={colors.text.secondary} strokeWidth={2} />
           </Pressable>
@@ -324,6 +324,9 @@ const styles = StyleSheet.create({
   editCategories: {
     width: size.touchTarget,
     height: size.touchTarget,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
+    backgroundColor: colors.bg.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

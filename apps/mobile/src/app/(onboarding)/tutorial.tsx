@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,18 +9,23 @@ import { patchMe } from '@/api/endpoints';
 import { queryKeys } from '@/api/queries';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
+import { SceneArt } from '@/components/desktop/split-frame';
+import { StepDashes } from '@/components/desktop/step-dashes';
 import {
   IntroCheckDemo,
   IntroItemTypes,
   IntroRewards,
   IntroScenery,
   IntroWalkingHero,
+  journeyInit,
 } from '@/components/intro-demos';
 import { IntroWelcome } from '@/components/intro-welcome';
 import { PixelTitle } from '@/components/pixel-title';
+import { useSplit } from '@/features/desktop/entry-column';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
-import { DEFAULT_LOOK } from '@/features/qg/options';
+import { DEFAULT_LOOK, type StoryScenario } from '@/features/qg/options';
+import { useTimeOfDay } from '@/features/qg/use-time-of-day';
 import { colors, fontSize, space } from '@/theme';
 
 const STEPS = ['welcome', 'slide1', 'slide2', 'slide3'] as const;
@@ -43,6 +48,15 @@ export default function TutorialScreen() {
   const step = STEPS[index] ?? STEPS[0];
   const welcome = step === 'welcome';
   const last = index === STEPS.length - 1;
+  const split = useSplit();
+  const [scene, setScene] = useState<StoryScenario>('beach');
+  const time = useTimeOfDay('auto');
+  // Desktop: the two slides about scenery draw it on the art side
+  const shownScene = step === 'slide1' ? 'beach' : step === 'slide3' ? scene : null;
+  const sceneInit = useMemo(
+    () => (shownScene ? journeyInit(DEFAULT_LOOK, shownScene, 0.5, time) : null),
+    [shownScene, time],
+  );
 
   const finish = (): Promise<boolean> =>
     run(async () => {
@@ -50,6 +64,66 @@ export default function TutorialScreen() {
       queryClient.setQueryData(queryKeys.me, me);
       router.push('/character');
     });
+
+  const copy = welcome ? null : (
+    <View style={styles.copy}>
+      <Text style={styles.title} accessibilityRole="header">
+        {t(`tutorial.${step}.title`)}
+      </Text>
+      <Text style={styles.text}>{t(`tutorial.${step}.text`)}</Text>
+    </View>
+  );
+  const advance = (
+    <Button
+      label={welcome ? t('tutorial.begin') : last ? t('tutorial.start') : t('tutorial.next')}
+      loading={saving}
+      onPress={() => {
+        if (last) void finish();
+        else setIndex(index + 1);
+      }}
+    />
+  );
+  const skip = <Button label={t('tutorial.skip')} variant="ghost" onPress={() => void finish()} />;
+
+  if (split) {
+    return split({
+      ...(sceneInit ? { art: <SceneArt initMessage={sceneInit} /> } : {}),
+      caption: true,
+      back:
+        index > 0 ? (
+          <BackButton
+            overlay
+            onPress={() => {
+              setIndex(index - 1);
+            }}
+          />
+        ) : null,
+      children: (
+        <>
+          <ScrollView style={styles.flex} contentContainerStyle={styles.deskBody}>
+            <StepDashes current={index + 1} total={STEPS.length} />
+            {welcome ? (
+              <IntroWelcome compact />
+            ) : (
+              <>
+                {copy}
+                {step === 'slide1' ? <IntroItemTypes /> : null}
+                {step === 'slide2' ? <IntroCheckDemo /> : null}
+                {step === 'slide2' ? <IntroRewards /> : null}
+                {step === 'slide3' ? (
+                  <IntroScenery look={DEFAULT_LOOK} chosen={scene} onChoose={setScene} />
+                ) : null}
+              </>
+            )}
+          </ScrollView>
+          <View style={styles.deskActions}>
+            {advance}
+            {welcome ? null : skip}
+          </View>
+        </>
+      ),
+    });
+  }
 
   return (
     <View
@@ -81,26 +155,14 @@ export default function TutorialScreen() {
             {step === 'slide1' ? <IntroWalkingHero look={DEFAULT_LOOK} /> : null}
             {step === 'slide2' ? <IntroCheckDemo /> : null}
             {step === 'slide3' ? <IntroScenery look={DEFAULT_LOOK} /> : null}
-            <View style={styles.copy}>
-              <Text style={styles.title} accessibilityRole="header">
-                {t(`tutorial.${step}.title`)}
-              </Text>
-              <Text style={styles.text}>{t(`tutorial.${step}.text`)}</Text>
-            </View>
+            {copy}
             {step === 'slide1' ? <IntroItemTypes /> : null}
             {step === 'slide2' ? <IntroRewards /> : null}
           </>
         )}
       </ScrollView>
       <View style={styles.actions}>
-        <Button
-          label={welcome ? t('tutorial.begin') : last ? t('tutorial.start') : t('tutorial.next')}
-          loading={saving}
-          onPress={() => {
-            if (last) void finish();
-            else setIndex(index + 1);
-          }}
-        />
+        {advance}
         {/* The space of "Pular" stays reserved on the welcome so the button does not jump */}
         <View
           style={welcome ? styles.reserved : undefined}
@@ -108,7 +170,7 @@ export default function TutorialScreen() {
           accessibilityElementsHidden={welcome}
           importantForAccessibility={welcome ? 'no-hide-descendants' : 'auto'}
         >
-          <Button label={t('tutorial.skip')} variant="ghost" onPress={() => void finish()} />
+          {skip}
         </View>
       </View>
     </View>
@@ -125,4 +187,17 @@ const styles = StyleSheet.create({
   text: { color: colors.text.secondary, fontSize: fontSize[14] },
   actions: { gap: space[8] },
   reserved: { opacity: 0 },
+  deskBody: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: space[16],
+    padding: space.screenMargin,
+  },
+  deskActions: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    gap: space[12],
+    paddingHorizontal: space.screenMargin,
+    paddingVertical: space[24],
+  },
 });

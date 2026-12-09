@@ -125,6 +125,7 @@
     "hqTitle": "Seu QG"
   },
   "itemForm": {
+    "editTitle": "Editar item",
     "created": "Item criado!",
     "updated": "Item atualizado.",
     "deleted": "Item excluído.",
@@ -187,6 +188,18 @@
     "profileTab": {
       "title": "Seu perfil",
       "text": "Pelo menu você também chega ao seu perfil."
+    },
+    "desktopMenu": {
+      "title": "Seu dia a dia",
+      "text": "Diárias, Tarefas e Hábitos ficam lado a lado aqui no quadro."
+    },
+    "desktopCreate": {
+      "title": "Crie em Novo item",
+      "text": "Diárias se repetem nos dias que você escolher, tarefas valem uma vez só e hábitos contam a sua sequência. Atalho: tecla N. Quanto mais difícil o item, mais EXP e moedas."
+    },
+    "desktopLinks": {
+      "title": "Tudo sobre a sua jornada",
+      "text": "Minha história, Conquistas e Histórico ficam aqui no topo, e a engrenagem abre as configurações. Bom caminho!"
     },
     "profileLinks": {
       "title": "Tudo sobre você, no perfil",
@@ -560,6 +573,7 @@
     "empty": "Nada concluído ainda",
     "emptyHint": "Quando você concluir uma tarefa, ela fica guardada aqui para você rever depois.",
     "completedOn": "Concluída em {{date}}",
+    "redo": "Refazer",
     "undo": "Desfazer",
     "undoHint": "Desmarcar faz com que a tarefa volte à lista e você perde moedas mas mantém seu EXP.",
     "more": "Carregar mais",
@@ -613,7 +627,6 @@
   "onboarding": {
     "continue": "Continuar",
     "skip": "Pular",
-    "save": "Salvar",
     "pickOne": "Escolha uma opção para continuar.",
     "saveFailed": "Não foi possível salvar. Tente de novo.",
     "goal": {
@@ -701,5 +714,37 @@
     "on": "Ligado",
     "off": "Desligado",
     "title": "Som"
+  },
+  "desktop": {
+    "accountMenu": "Menu da conta",
+    "allAchievements": "Ver todas as conquistas",
+    "confirmDelete": "Excluir?",
+    "deleteItem": "Excluir {{title}}",
+    "historyTitle": "Título",
+    "historyDetails": "Detalhes",
+    "historyPick": "Escolha uma tarefa para ver os detalhes.",
+    "chapterKeys": "← → muda de capítulo",
+    "stories": "Histórias",
+    "edit": "Personalizar",
+    "board": "Quadro",
+    "expLeft": "faltam {{left}} para o nível {{level}}",
+    "character": "Personagem",
+    "changeStory": "História",
+    "more": "Mais",
+    "less": "Menos",
+    "level": "Nível {{level}} · {{current}}/{{target}} EXP",
+    "story": "Minha história",
+    "achievements": "Conquistas",
+    "history": "Histórico",
+    "search": "Buscar",
+    "settings": "Configurações",
+    "everyDaily": "Todos",
+    "pending": "Pendentes",
+    "done": "Feitos",
+    "newDaily": "Novo diário",
+    "newTodo": "Nova tarefa",
+    "newHabit": "Novo hábito",
+    "nextAchievements": "Próximas conquistas",
+    "shortcuts": "N cria um item · / busca · Esc fecha o painel"
   }
 }

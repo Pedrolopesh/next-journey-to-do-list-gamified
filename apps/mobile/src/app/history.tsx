@@ -9,9 +9,11 @@ import { toApiError } from '@/api/errors';
 import { useCategories, useCheckItem, useHistory, useMe, useUndoCheck } from '@/api/queries';
 import { Button } from '@/components/button';
 import { CheckBox } from '@/components/check-box';
+import { HistoryTable } from '@/components/desktop/history-table';
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { ScreenFrame } from '@/components/screen-frame';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
+import { useShell } from '@/features/desktop/shell-context';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { buildModalQueue } from '@/features/feedback/modal-queue';
 import { toast } from '@/features/feedback/toast-store';
@@ -24,6 +26,7 @@ import { colors, fontSize, radius, size, space } from '@/theme';
  */
 export default function HistoryScreen() {
   const { t } = useTranslation();
+  const desktop = useShell() !== null;
   const history = useHistory();
   const categories = useCategories();
   const undo = useUndoCheck();
@@ -103,6 +106,34 @@ export default function HistoryScreen() {
       },
     );
   };
+
+  if (desktop) {
+    return (
+      <HistoryTable
+        rows={shown}
+        done={live}
+        sending={sending}
+        pending={history.isPending}
+        failed={history.isError}
+        onRetry={() => {
+          void history.refetch();
+        }}
+        onMore={
+          history.hasNextPage
+            ? () => {
+                void history.fetchNextPage();
+              }
+            : null
+        }
+        onToggle={(row) => {
+          if (!live.has(row.id)) checkRow(row);
+          else uncheckRow(row);
+        }}
+        categoryName={categoryName}
+        date={date}
+      />
+    );
+  }
 
   return (
     <ScreenFrame title={t('history.title')} scroll={false}>

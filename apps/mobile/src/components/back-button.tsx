@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, radius, size } from '@/theme';
+import { colors, ledge, radius, size } from '@/theme';
 
 type Props = {
   /** Floats over a banner image instead of sitting on the plain background. */
@@ -12,7 +12,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/** Round back button of the onboarding screens; hidden when there is nowhere to go back to. */
+/** Quest-style back button of the onboarding screens; hidden when there is nowhere to go back to. */
 export function BackButton({ overlay = false, onPress }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -22,7 +22,11 @@ export function BackButton({ overlay = false, onPress }: Props) {
       accessibilityRole="button"
       accessibilityLabel={t('common.back')}
       onPress={onPress ?? (() => router.back())}
-      style={[styles.button, overlay && styles.overlay]}
+      style={({ pressed }) => [
+        styles.button,
+        ledge(colors.brand.primary, pressed),
+        overlay && styles.overlay,
+      ]}
     >
       <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2.5} />
     </Pressable>
@@ -33,11 +37,10 @@ const styles = StyleSheet.create({
   button: {
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg.surface,
-    borderWidth: 1,
     borderColor: colors.border.strong,
   },
   overlay: { backgroundColor: colors.bg.sunken, opacity: 0.85 },

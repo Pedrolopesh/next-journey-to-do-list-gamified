@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, pixelText, radius, size, space } from '@/theme';
 
 import { PixelArt, type PixelArtName } from './pixel-art';
 
@@ -14,6 +14,8 @@ type Props<T extends string> = {
   label: string;
   /** Rows work as checkboxes: `onChange` toggles the tapped value. */
   multiple?: boolean;
+  /** Two per row, for short answers on the desktop layout. */
+  grid?: boolean;
 };
 
 /** List of full-width rows with one choice, or several with `multiple` (onboarding questions). */
@@ -23,12 +25,13 @@ export function ChoiceList<T extends string>({
   onChange,
   label,
   multiple = false,
+  grid = false,
 }: Props<T>) {
   const isSelected = (candidate: T): boolean =>
     Array.isArray(value) ? (value as readonly T[]).includes(candidate) : candidate === value;
   return (
     <View
-      style={styles.list}
+      style={[styles.list, grid && styles.grid]}
       accessibilityRole={multiple ? 'list' : 'radiogroup'}
       accessibilityLabel={label}
     >
@@ -43,10 +46,17 @@ export function ChoiceList<T extends string>({
             onPress={() => {
               onChange(option.value);
             }}
-            style={[styles.row, selected && styles.selected]}
+            style={({ pressed }) => [
+              styles.row,
+              grid && styles.cell,
+              ledge(selected ? colors.brand.primaryLight : colors.brand.primary, pressed),
+              selected && styles.selected,
+            ]}
           >
             {option.art ? <PixelArt name={option.art} size={28} /> : null}
-            <Text style={[styles.label, selected && styles.labelSelected]}>{option.label}</Text>
+            <Text style={[styles.label, selected && styles.labelSelected]}>
+              {pixelText(option.label)}
+            </Text>
           </Pressable>
         );
       })}
@@ -56,18 +66,23 @@ export function ChoiceList<T extends string>({
 
 const styles = StyleSheet.create({
   list: { gap: space[8] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: '48%', flexGrow: 1 },
   row: {
     minHeight: size.touchTarget + space[8],
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[12],
     paddingHorizontal: space[16],
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     backgroundColor: colors.bg.surface,
   },
-  selected: { borderWidth: 2, borderColor: colors.brand.primaryLight },
-  label: { color: colors.text.secondary, fontSize: fontSize[16] },
-  labelSelected: { color: colors.text.primary, fontWeight: '600' },
+  selected: { borderColor: colors.brand.primaryLight, backgroundColor: colors.bg.selected },
+  label: {
+    color: colors.text.secondary,
+    fontSize: fontSize[16],
+    fontFamily: 'PixelifySans_500Medium',
+  },
+  labelSelected: { color: colors.text.primary },
 });

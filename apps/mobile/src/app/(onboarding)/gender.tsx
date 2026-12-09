@@ -38,15 +38,18 @@ export default function GenderScreen() {
 
   return (
     <OnboardingScreen
+      step={{ current: 3, total: 3 }}
       title={t('onboarding.gender.title')}
       subtitle={t('onboarding.gender.subtitle')}
       footer={
         <>
-          {value ? (
-            <Button label={t('onboarding.save')} loading={loading} onPress={() => void next()} />
-          ) : (
-            <Button label={t('onboarding.skip')} variant="ghost" onPress={finish} />
-          )}
+          <Button
+            label={t('onboarding.continue')}
+            loading={loading}
+            disabled={!value}
+            onPress={() => void next()}
+          />
+          <Button label={t('onboarding.skip')} variant="ghost" onPress={finish} />
         </>
       }
     >

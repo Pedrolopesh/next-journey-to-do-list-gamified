@@ -1,6 +1,8 @@
 // Color tokens of the design system (dark theme). Source: the Figma design system, `Color` collection.
 export const colors = {
   bg: {
+    // face of the chosen option
+    selected: '#2A2150',
     base: '#1a1a2e',
     surface: '#16213e',
     raised: '#0f3460',
@@ -33,6 +35,8 @@ export const colors = {
     success: '#10b981',
     warning: '#f59e0b',
     danger: '#ef4444',
+    // face of a destructive button: white text needs the darker red
+    dangerFill: '#dc2626',
     info: '#3b82f6',
   },
 } as const;

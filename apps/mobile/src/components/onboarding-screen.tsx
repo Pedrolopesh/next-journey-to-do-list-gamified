@@ -11,6 +11,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/back-button';
+import { StepDashes } from '@/components/desktop/step-dashes';
+import { useInEntryColumn, useSplit } from '@/features/desktop/entry-column';
 import { colors, fontSize, space } from '@/theme';
 
 import { useKeyboardVisible } from './use-keyboard-visible';
@@ -30,6 +32,10 @@ type Props = {
    * of no return (the character is already created).
    */
   noReturn?: boolean;
+  /** Desktop only: place in a short sequence of questions. */
+  step?: { current: number; total: number };
+  /** Desktop only: takes the whole width, without the art side. */
+  wide?: boolean;
 };
 
 function useNoReturn(enabled: boolean): void {
@@ -61,18 +67,66 @@ export function OnboardingScreen({
   preview,
   hideBack: hideBackProp,
   noReturn = false,
+  step,
+  wide = false,
 }: Props) {
   const hideBack = hideBackProp || noReturn;
   useNoReturn(noReturn);
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardVisible();
+  const grouped = useInEntryColumn();
   // The preview takes a third of the screen: with the keyboard open it would leave no room for
   // the field, so it steps aside until the keyboard closes
   const showPreview = preview && !keyboard;
+  const split = useSplit();
+  if (split) {
+    const body = (
+      <>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.deskContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {step ? <StepDashes {...step} /> : null}
+          {title ? (
+            <Text style={styles.title} accessibilityRole="header">
+              {title}
+            </Text>
+          ) : null}
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.deskFooter}>{footer}</View> : null}
+      </>
+    );
+    if (wide) {
+      return (
+        <View style={styles.widePage}>
+          <View style={styles.wideInner}>
+            {hideBack ? null : (
+              <View style={styles.deskBack}>
+                <BackButton />
+              </View>
+            )}
+            {body}
+          </View>
+        </View>
+      );
+    }
+    return split({
+      ...(preview ? { art: preview } : {}),
+      back: hideBack ? null : <BackButton overlay />,
+      children: body,
+    });
+  }
   return (
     // The footer (primary action) rises with the keyboard instead of hiding behind it
     <KeyboardAvoidingView
-      style={[styles.container, showPreview ? null : { paddingTop: insets.top + space[8] }]}
+      style={[
+        styles.container,
+        showPreview ? null : { paddingTop: insets.top + space[8] },
+        grouped && styles.grouped,
+      ]}
       // Android draws edge to edge: the window does not shrink for the keyboard, so it pads too
       behavior="padding"
     >
@@ -91,7 +145,7 @@ export function OnboardingScreen({
         </View>
       )}
       <ScrollView
-        style={styles.flex}
+        style={grouped ? styles.hug : styles.flex}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -121,6 +175,26 @@ export function OnboardingScreen({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  widePage: { flex: 1, alignItems: 'center', backgroundColor: colors.bg.base },
+  wideInner: { flex: 1, width: '100%', maxWidth: 1120 },
+  deskBack: { paddingHorizontal: space.screenMargin, paddingTop: space[16] },
+  deskContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: space[12],
+    padding: space.screenMargin,
+  },
+  // the main action on the right, the way out on the left
+  deskFooter: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    gap: space[12],
+    paddingHorizontal: space.screenMargin,
+    paddingVertical: space[24],
+  },
+  hug: { flexGrow: 0 },
+  // Beside the desktop scenery the actions follow the fields instead of sitting at the bottom
+  grouped: { justifyContent: 'center' },
   container: { flex: 1, backgroundColor: colors.bg.base },
   backRow: { paddingHorizontal: space.screenMargin, paddingBottom: space[8] },
   overlayBack: { position: 'absolute', left: space[8], top: space[8] + 44 },

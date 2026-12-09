@@ -19,7 +19,7 @@ import { toast } from '@/features/feedback/toast-store';
 import { dueDateFor, type DuePreset, endOfDayIso } from '@/features/items/due-presets';
 import type { ItemDraft } from '@/features/items/item-draft-store';
 import { deviceToday } from '@/features/items/local-date';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, pixelText, radius, size, space } from '@/theme';
 
 /** Weekdays (0 = Sunday) in the order shown: Monday to Friday, then Saturday and Sunday below. */
 const WEEK_ROWS = [
@@ -44,6 +44,8 @@ type Props = {
   onDraftChange?: (draft: ItemDraft) => void;
   /** Closes the modal (X button in the corner). */
   onClose?: () => void;
+  /** Desktop side panel: title and actions stay put, only the fields scroll. */
+  docked?: boolean;
 };
 
 /** Create and edit item form. Validated with the same schema the API uses. */
@@ -58,6 +60,7 @@ export function ItemForm({
   draft = null,
   onDraftChange,
   onClose,
+  docked = false,
 }: Props) {
   const { t } = useTranslation();
   const categories = useCategories();
@@ -142,28 +145,34 @@ export function ItemForm({
     onSubmitCreate(parsed.data);
   };
 
-  return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      showsVerticalScrollIndicator={false}
+  const closeButton = onClose ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('common.close')}
+      onPress={onClose}
+      disabled={submitting}
+      accessibilityState={{ disabled: submitting }}
+      hitSlop={8}
+      style={({ pressed }) => [styles.close, ledge(colors.brand.primary, pressed)]}
     >
-      {onClose ? (
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            onPress={onClose}
-            disabled={submitting}
-            accessibilityState={{ disabled: submitting }}
-            hitSlop={8}
-            style={styles.close}
-          >
-            <IconX size={22} color={colors.text.primary} strokeWidth={2} />
-          </Pressable>
-        </View>
-      ) : null}
+      <IconX size={22} color={colors.text.primary} strokeWidth={2} />
+    </Pressable>
+  ) : null;
+
+  const save = (
+    <Button
+      label={t(editing ? 'itemForm.save' : 'itemForm.create')}
+      onPress={submit}
+      loading={submitting}
+    />
+  );
+  const erase =
+    editing && onDelete ? (
+      <Button label={t('itemForm.delete')} variant="secondary" onPress={onDelete} />
+    ) : null;
+
+  const fields = (
+    <>
       {!editing ? (
         <View style={styles.group}>
           <Text style={styles.label}>{t('itemForm.type')}</Text>
@@ -279,15 +288,44 @@ export function ItemForm({
           {error}
         </Text>
       ) : null}
+    </>
+  );
 
-      <Button
-        label={t(editing ? 'itemForm.save' : 'itemForm.create')}
-        onPress={submit}
-        loading={submitting}
-      />
-      {editing && onDelete ? (
-        <Button label={t('itemForm.delete')} variant="ghost" onPress={onDelete} />
-      ) : null}
+  if (docked) {
+    return (
+      <View style={styles.docked}>
+        <View style={styles.dockedHeader}>
+          <Text style={styles.dockedTitle} accessibilityRole="header">
+            {pixelText(t(editing ? 'itemForm.editTitle' : 'items.newItem'))}
+          </Text>
+          {closeButton}
+        </View>
+        <ScrollView
+          style={styles.dockedScroll}
+          contentContainerStyle={styles.dockedFields}
+          keyboardShouldPersistTaps="handled"
+        >
+          {fields}
+        </ScrollView>
+        <View style={styles.dockedFooter}>
+          <View style={styles.footerAction}>{save}</View>
+          {erase ? <View style={styles.footerAction}>{erase}</View> : null}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      showsVerticalScrollIndicator={false}
+    >
+      {closeButton ? <View style={styles.header}>{closeButton}</View> : null}
+      {fields}
+      {save}
+      {erase}
     </ScrollView>
   );
 }
@@ -295,10 +333,30 @@ export function ItemForm({
 const styles = StyleSheet.create({
   container: { padding: space.screenMargin, gap: space[16], paddingBottom: space[40] },
   header: { alignItems: 'flex-end' },
+  docked: { flex: 1, minHeight: 0 },
+  dockedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space[16],
+    paddingVertical: space[8],
+  },
+  dockedTitle: { color: colors.text.primary, fontSize: 15, fontFamily: 'PixelifySans_700Bold' },
+  dockedScroll: { flex: 1 },
+  dockedFields: { paddingHorizontal: space[16], paddingBottom: space[16], gap: space[12] },
+  dockedFooter: {
+    flexDirection: 'row',
+    gap: space[8],
+    padding: space[16],
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+  },
+  footerAction: { flex: 1 },
   close: {
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg.surface,

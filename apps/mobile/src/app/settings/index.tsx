@@ -14,6 +14,7 @@ import { Pills } from '@/components/pills';
 import { ScreenFrame } from '@/components/screen-frame';
 import { TextField } from '@/components/text-field';
 import { useAudioStore } from '@/features/audio/audio-store';
+import { useShell } from '@/features/desktop/shell-context';
 import { toast } from '@/features/feedback/toast-store';
 import { parseNotifyTime } from '@/features/settings/notify-time';
 import { syncDailyReminder } from '@/features/settings/reminder';
@@ -25,6 +26,8 @@ import { colors, fontSize, space } from '@/theme';
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  // On desktop the side menu already leads to the other account pages
+  const desktop = useShell() !== null;
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -151,43 +154,49 @@ export default function SettingsScreen() {
             useTourStore.getState().replay();
           }}
         />
-        <NavRow
-          label={t('settings.categories')}
-          onPress={() => {
-            router.push('/settings/categories');
-          }}
-        />
-        <NavRow
-          label={t('sessions.title')}
-          onPress={() => {
-            router.push('/settings/sessions');
-          }}
-        />
-        <NavRow
-          label={t('credits.title')}
-          onPress={() => {
-            router.push('/settings/credits');
-          }}
-        />
-        <NavRow
-          label={t('legal.terms')}
-          onPress={() => {
-            router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
-          }}
-        />
-        <NavRow
-          label={t('legal.privacy')}
-          onPress={() => {
-            router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-          }}
-        />
+        {desktop ? null : (
+          <>
+            <NavRow
+              label={t('settings.categories')}
+              onPress={() => {
+                router.push('/settings/categories');
+              }}
+            />
+            <NavRow
+              label={t('sessions.title')}
+              onPress={() => {
+                router.push('/settings/sessions');
+              }}
+            />
+            <NavRow
+              label={t('credits.title')}
+              onPress={() => {
+                router.push('/settings/credits');
+              }}
+            />
+            <NavRow
+              label={t('legal.terms')}
+              onPress={() => {
+                router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+              }}
+            />
+            <NavRow
+              label={t('legal.privacy')}
+              onPress={() => {
+                router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+              }}
+            />
+          </>
+        )}
         <ExportDataButton />
-        <NavRow
-          label={t('settings.delete')}
-          onPress={() => {
-            router.push('/settings/delete-account');
-          }}
-        />
+        {desktop ? null : (
+          <NavRow
+            label={t('settings.delete')}
+            onPress={() => {
+              router.push('/settings/delete-account');
+            }}
+          />
+        )}
       </View>
       <Text style={styles.about}>
         {t('settings.about', {

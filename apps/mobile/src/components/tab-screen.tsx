@@ -28,7 +28,7 @@ import { DEFAULT_STORY_SCENARIO, isStoryScenario } from '@/features/qg/options';
 import { useQgPrefs } from '@/features/qg/qg-store';
 import { useChapterTransition } from '@/features/qg/use-chapter-transition';
 import { useTimeOfDay } from '@/features/qg/use-time-of-day';
-import { colors, fontSize, radius, size, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
 const CHECK_STEP = 0.2;
 /** Where the character stands when only looking at a scenery. */
@@ -44,8 +44,14 @@ type Props = {
   bannerLabel?: string;
   /** Discreet text below the banner. */
   bannerCaption?: string;
+  /** Places the banner inside another layout (the desktop board's scenery strip). */
+  frameBanner?: (banner: ReactNode) => ReactNode;
+  /** Wider than the phone banner on the desktop layout. */
+  bannerAspectRatio?: number;
   /** Story being looked at: the banner shows its scenery instead of the active story's. */
   previewStory?: string | null;
+  /** Sits on a panel (desktop) instead of on the page background. */
+  onPanel?: boolean;
   /** Shows a back button over the banner (stacked screens). */
   onBack?: () => void;
   /** Simulation buttons (development only) to exercise the banner without the API. */
@@ -60,9 +66,12 @@ export function TabScreen({
   bannerRef,
   bannerLabel,
   bannerCaption,
+  frameBanner = (node) => node,
+  bannerAspectRatio = QG_ASPECT_RATIO,
   previewStory,
   onBack,
   debug = true,
+  onPanel = false,
   children,
 }: Props) {
   const { t } = useTranslation();
@@ -160,31 +169,33 @@ export function TabScreen({
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, onPanel && styles.panel, { paddingTop: insets.top }]}>
       {bannerLabel ? (
         <Text style={styles.bannerLabel} accessibilityRole="header">
           {bannerLabel}
         </Text>
       ) : null}
-      <View>
-        <BannerView
-          ref={banner}
-          initMessage={initMessage}
-          onMessage={handleBannerMessage}
-          aspectRatio={QG_ASPECT_RATIO}
-          focused={focused}
-        />
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.back')}
-            onPress={onBack}
-            style={styles.back}
-          >
-            <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
-          </Pressable>
-        ) : null}
-      </View>
+      {frameBanner(
+        <View>
+          <BannerView
+            ref={banner}
+            initMessage={initMessage}
+            onMessage={handleBannerMessage}
+            aspectRatio={bannerAspectRatio}
+            focused={focused}
+          />
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              onPress={onBack}
+              style={({ pressed }) => [styles.back, ledge(colors.brand.primary, pressed)]}
+            >
+              <IconChevronLeft size={22} color={colors.text.primary} strokeWidth={2} />
+            </Pressable>
+          ) : null}
+        </View>,
+      )}
       {bannerCaption ? <Text style={styles.bannerCaption}>{bannerCaption}</Text> : null}
       <View style={styles.body}>
         {children ?? (
@@ -218,6 +229,7 @@ export function TabScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.base },
+  panel: { backgroundColor: colors.bg.surface },
   body: { flex: 1, padding: space.screenMargin, gap: space[8] },
   bannerLabel: {
     color: colors.text.secondary,
@@ -241,7 +253,8 @@ const styles = StyleSheet.create({
     left: space[8],
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
+    borderColor: colors.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15, 15, 25, 0.55)',

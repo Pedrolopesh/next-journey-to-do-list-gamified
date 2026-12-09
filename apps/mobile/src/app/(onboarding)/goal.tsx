@@ -44,16 +44,26 @@ export default function GoalScreen() {
 
   return (
     <OnboardingScreen
+      step={{ current: 1, total: 3 }}
       noReturn
       title={t('onboarding.goal.title')}
       subtitle={t('onboarding.goal.subtitle')}
       footer={
-        <Button
-          label={t('onboarding.continue')}
-          loading={loading}
-          disabled={goals.length === 0}
-          onPress={() => void next()}
-        />
+        <>
+          <Button
+            label={t('onboarding.continue')}
+            loading={loading}
+            disabled={goals.length === 0}
+            onPress={() => void next()}
+          />
+          <Button
+            label={t('onboarding.skip')}
+            variant="ghost"
+            onPress={() => {
+              router.push('/age');
+            }}
+          />
+        </>
       }
     >
       <ChoiceList

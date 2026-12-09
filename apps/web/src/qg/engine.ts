@@ -13,7 +13,15 @@ import {
 import { extrasOf, followSpot, journeySpot, patrolSpot } from './extras';
 import { SCENES } from './scenes';
 import { applyTint, drawLights, vignette } from './scenes/lighting';
-import { type PortalStage, SCENE_H, SCENE_W, type SceneEnv, type TimeOfDay } from './scenes/types';
+import {
+  PHONE_SCENE_W,
+  type PortalStage,
+  SCENE_H,
+  SCENE_W,
+  type SceneEnv,
+  setSceneWidth,
+  type TimeOfDay,
+} from './scenes/types';
 
 const FPS: Record<AnimationName, number> = { idle: 2, walk: 9, run: 12 };
 /** Scenery speed (logical px per second) when the character walks or runs on the journey. */
@@ -46,6 +54,17 @@ export function closeUpView(heroX: number, feetY: number): { x: number; y: numbe
     x: inside(heroX - width / 2, SCENE_W - width),
     y: inside(feetY - CLOSE_UP_CENTER - height / 2, SCENE_H - height),
   };
+}
+
+/** From this width/height on, the picture is a wide strip instead of the phone frame. */
+const WIDE_RATIO = 3;
+/** Height of the scenery a wide strip shows, counted from the bottom. */
+const WIDE_VIEW_H = 130;
+
+/** Part of the scenery drawn on a canvas of this size: the phone frame, or a wide low strip. */
+export function viewFor(width: number, height: number): { width: number; height: number } {
+  if (height <= 0 || width / height < WIDE_RATIO) return { width: PHONE_SCENE_W, height: SCENE_H };
+  return { width: Math.round((WIDE_VIEW_H * width) / height), height: WIDE_VIEW_H };
 }
 
 /** Recolored sheets kept in memory; past this, the oldest ones leave the cache. */
@@ -241,12 +260,14 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
 
   // ---- Internal resolution: integer factor for crisp sprites and the rest smooth ----
   let scale = 1;
+  let view = viewFor(PHONE_SCENE_W, SCENE_H);
   const resize = (): void => {
-    const wanted = (canvas.clientWidth || SCENE_W) * (window.devicePixelRatio || 1);
-    scale = Math.min(maxScale, Math.max(2, Math.round(wanted / SCENE_W)));
+    view = viewFor(canvas.clientWidth, canvas.clientHeight);
+    const wanted = (canvas.clientWidth || view.width) * (window.devicePixelRatio || 1);
+    scale = Math.min(maxScale, Math.max(2, Math.round(wanted / view.width)));
     // Resizing clears the canvas: only touch it when the size really changes
-    if (canvas.width !== SCENE_W * scale) canvas.width = SCENE_W * scale;
-    if (canvas.height !== SCENE_H * scale) canvas.height = SCENE_H * scale;
+    if (canvas.width !== view.width * scale) canvas.width = view.width * scale;
+    if (canvas.height !== view.height * scale) canvas.height = view.height * scale;
   };
   resize();
 
@@ -298,14 +319,25 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
       level: state.level,
       hidePortal: options.portal?.enabled() ?? false,
     };
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    setSceneWidth(view.width);
+    // a wide strip keeps the ground and cuts the sky
+    const top = view.height - SCENE_H;
+    /** How far the character, and what moves with them, goes right to stay in the middle. */
+    const middle = (SCENE_W - PHONE_SCENE_W) / 2;
+    ctx.setTransform(scale, 0, 0, scale, 0, top * scale);
     ctx.imageSmoothingEnabled = false; // sprites and tiles stay crisp
     ctx.clearRect(0, 0, SCENE_W, SCENE_H);
     if (state.closeUp && !walking) {
-      const view = closeUpView(SCENE_W / 2, def.groundY);
+      const close = closeUpView(SCENE_W / 2, def.groundY);
       const zoomed = scale * CLOSE_UP_ZOOM;
-      ctx.setTransform(zoomed, 0, 0, zoomed, -view.x * zoomed, -view.y * zoomed);
+      ctx.setTransform(zoomed, 0, 0, zoomed, -close.x * zoomed, -close.y * zoomed);
     }
+    const centered = (paint: () => void) => (): void => {
+      ctx.save();
+      ctx.translate(middle, 0);
+      paint();
+      ctx.restore();
+    };
     (walking ? def.journey : def.back)?.(env);
     const list = extrasOf(def, state.level, walking);
     // Everything that has a ground position (level objects, extras and the character) is drawn in the order of
@@ -318,7 +350,8 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
         y: extra.feetY,
         draw: () => {
           let spot = { x: extra.x, direction: extra.direction };
-          if (walking && extra.follow) spot = followSpot(extra.follow, heroX, clock, chase);
+          if (walking && extra.follow)
+            spot = followSpot(extra.follow, heroX + middle, clock, chase);
           else if (walking) spot = journeySpot(extra, scroll, clock, def.journeyPeriod ?? 820);
           else if (extra.patrol) spot = patrolSpot(extra.patrol, clock);
           drawCharacter(layers, extra.anim, spot.direction, spot.x, extra.feetY, clock);
@@ -326,9 +359,12 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
       });
     }
     const direction = state.journey ? 'right' : state.direction;
-    const heroPosition = state.journey ? heroX : SCENE_W / 2;
+    const heroPosition = state.journey ? heroX + middle : SCENE_W / 2;
     const stage = walking ? options.portal : undefined;
-    if (stage) drawables.push(...stage.items(env, def.groundY));
+    if (stage)
+      drawables.push(
+        ...stage.items(env, def.groundY).map((item) => ({ y: item.y, draw: centered(item.draw) })),
+      );
     drawables.push({
       y: def.groundY,
       draw: () => {
@@ -341,7 +377,7 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
         // Scales around the feet, so that the character seems to walk into the distance
         ctx.save();
         ctx.globalAlpha = pose.alpha;
-        ctx.translate(pose.x, def.groundY - pose.lift);
+        ctx.translate(pose.x + middle, def.groundY - pose.lift);
         ctx.scale(pose.scale, pose.scale);
         drawCharacter(hero, heroAnim, direction, 0, 0, clock);
         ctx.restore();
@@ -353,7 +389,7 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
     applyTint(env, def.tint?.[state.time]);
     drawLights(env, [...(def.lights?.(env) ?? []), ...(def.levelLights?.(env) ?? [])]);
     // the darkened edges belong to the picture, not to the scenery: they ignore the camera
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, top * scale);
     vignette(env);
     stage?.overlay?.(env, def.groundY);
   };

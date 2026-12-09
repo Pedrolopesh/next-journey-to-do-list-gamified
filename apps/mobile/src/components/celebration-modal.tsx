@@ -74,7 +74,8 @@ export function CelebrationModal({
 }: Props) {
   const { t } = useTranslation();
   const bodyColor = colors.bg.surface;
-  const ink = mix(tone, colors.bg.base, 0.75);
+  // Dark ink on the bright tones; the neutral one is already dark and takes light ink
+  const ink = tone === colors.bg.raised ? colors.text.primary : mix(tone, colors.bg.base, 0.75);
 
   return (
     <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
