@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   BackHandler,
   type LayoutChangeEvent,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -90,6 +91,7 @@ export function GuidedTour({ steps, onOpen, onFinish, onCreateFirst }: Props) {
 
   // The Android back button leaves the tour instead of moving the screen under it
   useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       onFinish();
       return true;
@@ -221,7 +223,7 @@ export function GuidedTour({ steps, onOpen, onFinish, onCreateFirst }: Props) {
         <ScrollView style={styles.textArea} showsVerticalScrollIndicator={false}>
           <Text style={styles.text}>{t(`tour.${step.key}.text`)}</Text>
         </ScrollView>
-        <View style={styles.dots} accessibilityElementsHidden>
+        <View style={styles.dots} aria-hidden>
           {steps.map((entry, position) => (
             <View key={entry.key} style={[styles.dot, position === index && styles.dotOn]} />
           ))}

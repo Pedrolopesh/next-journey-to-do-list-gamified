@@ -1,6 +1,6 @@
 import type { Item, ItemType } from '@nextjourney/contracts';
-import { usePathname, useRouter } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -17,11 +16,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chapterProgress, useHome, useItems, useMe } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
 import { CharacterPreview } from '@/components/character-preview';
+import { FadeIn } from '@/components/fade-in';
 import { CoinsInfoModal } from '@/components/info-modals';
 import { TabScreen } from '@/components/tab-screen';
 import { useBoardStore } from '@/features/desktop/board-store';
+import { searchField } from '@/features/desktop/search-field';
 import { useTablet } from '@/features/desktop/use-desktop';
 import { useGain } from '@/features/desktop/use-gain';
+import { useGo } from '@/features/desktop/use-go';
 import { characterLayers } from '@/features/qg/character-layers';
 import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, ledge, radius } from '@/theme';
@@ -30,7 +32,6 @@ import { BoardColumn } from './board-column';
 import { BoardPanel, type PanelState } from './board-panel';
 import { IndicatorCard } from './indicator-card';
 import { QuestButton } from './quest-button';
-import { TopBar } from './top-bar';
 
 /** The scenery strip takes the whole width, this tall, with the summary and counters over it. */
 const SCENE_HEIGHT = 200;
@@ -39,10 +40,10 @@ const DRAWER_WIDTH = 380;
 /** Narrower than this, the portrait leaves so the card does not cover the hero. */
 const PORTRAIT_MIN_WIDTH = 1280;
 
-/** Desktop home: top navigation, a low scenery strip, the three lists side by side and a side panel. */
+/** Desktop home: a low scenery strip, the three lists side by side and a side panel. */
 export function DesktopBoard() {
   const { t } = useTranslation();
-  const router = useRouter();
+  const go = useGo();
   const { data: me } = useMe();
   const home = useHome();
   const { width } = useWindowDimensions();
@@ -50,7 +51,6 @@ export function DesktopBoard() {
   const insets = useSafeAreaInsets();
   const [coinsInfo, setCoinsInfo] = useState(false);
   const banner = useRef<BannerViewHandle>(null);
-  const searchField = useRef<ComponentRef<typeof TextInput>>(null);
   const search = useBoardStore((state) => state.search);
   const newRequested = useBoardStore((state) => state.newRequested);
   // The board stays mounted under the other pages: its shortcuts only work when it is in view
@@ -61,8 +61,6 @@ export function DesktopBoard() {
   const expTarget = useTourTarget('exp');
   const hqTarget = useTourTarget('hq');
   const columnsTarget = useTourTarget('desktop-columns');
-  const newTarget = useTourTarget('desktop-new');
-  const linksTarget = useTourTarget('desktop-links');
 
   // The chosen item follows the cache, so the panel never shows a deleted or stale one
   const dailies = useItems('daily');
@@ -140,16 +138,7 @@ export function DesktopBoard() {
 
   return (
     <View style={styles.page}>
-      <TopBar
-        linksRef={linksTarget}
-        newRef={newTarget}
-        searchRef={searchField}
-        onNew={() => {
-          setPanel({ kind: 'new' });
-        }}
-      />
-
-      <View style={styles.main}>
+      <FadeIn style={styles.main}>
         <TabScreen
           title={t('desktop.board')}
           bannerRef={banner}
@@ -196,7 +185,7 @@ export function DesktopBoard() {
                         label={t('desktop.character')}
                         accessibilityLabel={t('qg.changeCharacter')}
                         onPress={() => {
-                          router.push('/settings/character');
+                          go('/settings/character');
                         }}
                       />
                       <QuestButton
@@ -205,7 +194,7 @@ export function DesktopBoard() {
                         label={t('desktop.changeStory')}
                         accessibilityLabel={t('qg.changeStory')}
                         onPress={() => {
-                          router.push('/story/change');
+                          go('/story/change');
                         }}
                       />
                     </View>
@@ -263,7 +252,7 @@ export function DesktopBoard() {
             </View>
           )}
         </TabScreen>
-      </View>
+      </FadeIn>
       {/* On a tablet the form slides over the lists, and only while there is something to edit */}
       {tablet && shown.kind !== 'idle' ? (
         <View style={styles.drawerLayer}>

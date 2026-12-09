@@ -88,8 +88,7 @@ export function CelebrationModal({
               viewBox={`0 0 360 ${HEADER_HEIGHT}`}
               preserveAspectRatio="xMidYMid slice"
               style={StyleSheet.absoluteFill}
-              accessibilityElementsHidden
-              importantForAccessibility="no"
+              aria-hidden
             >
               {rays(180, 112).map((points) => (
                 <Polygon key={points} points={points} fill={rgba(colors.text.onPrimary, 0.14)} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 'react-native';
 
-import { space } from '@/theme';
+import { NATIVE_DRIVER, space } from '@/theme';
 
 const logo = require('../../assets/images/logo-livro.png') as number;
 
@@ -23,13 +23,13 @@ export function AnimatedLogo() {
             toValue: 1,
             duration: 1400,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: NATIVE_DRIVER,
           }),
           Animated.timing(float, {
             toValue: 0,
             duration: 1400,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: NATIVE_DRIVER,
           }),
         ]),
       );
@@ -44,7 +44,7 @@ export function AnimatedLogo() {
   const translateY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
 
   return (
-    <View style={styles.box} accessibilityElementsHidden importantForAccessibility="no">
+    <View style={styles.box} aria-hidden>
       <Animated.View style={{ transform: [{ translateY }] }}>
         <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
       </Animated.View>

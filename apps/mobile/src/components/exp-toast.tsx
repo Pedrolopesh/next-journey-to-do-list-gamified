@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, radius, space } from '@/theme';
+import { colors, fontSize, NATIVE_DRIVER, radius, space } from '@/theme';
 
 type Props = { message: string | null; onHidden: () => void };
 
@@ -12,9 +12,9 @@ export function ExpToast({ message, onHidden }: Props) {
   useEffect(() => {
     if (!message) return;
     Animated.sequence([
-      Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: NATIVE_DRIVER }),
       Animated.delay(1300),
-      Animated.timing(opacity, { toValue: 0, duration: 250, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0, duration: 250, useNativeDriver: NATIVE_DRIVER }),
     ]).start(({ finished }) => {
       if (finished) onHidden();
     });

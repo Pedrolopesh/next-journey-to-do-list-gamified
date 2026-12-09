@@ -5,7 +5,7 @@ import { colors } from '@/theme';
 /** Where the person is in a short sequence of steps. */
 export function StepDashes({ current, total }: { current: number; total: number }) {
   return (
-    <View style={styles.row} accessibilityElementsHidden>
+    <View style={styles.row} aria-hidden>
       {Array.from({ length: total }, (_, step) => (
         <View key={step} style={[styles.dash, step < current && styles.done]} />
       ))}

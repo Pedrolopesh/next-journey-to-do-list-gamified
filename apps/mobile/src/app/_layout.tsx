@@ -17,6 +17,7 @@ import { useMe } from '@/api/queries';
 import { useSessionStore } from '@/auth/session-store';
 import { AppFrame } from '@/components/app-frame';
 import { Button } from '@/components/button';
+import { DesktopChrome } from '@/components/desktop/desktop-chrome';
 import { renderShell } from '@/components/desktop/desktop-shell';
 import { ProgressionModalHost } from '@/components/progression-modal-host';
 import { ToastHost } from '@/components/toast-host';
@@ -82,29 +83,39 @@ function Gate() {
 
   const ready = signedIn && me.data ? isOnboardingComplete(me.data.onboarding) : false;
 
+  const shell = desktop && ready && !finishing;
+
   return (
-    <ShellContext value={desktop && ready && !finishing ? renderShell : null}>
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
-      >
-        <Stack.Protected guard={status === 'signedOut'}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && (!ready || finishing)}>
-          <Stack.Screen name="(onboarding)" />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && ready && !finishing}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="item/new" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="story/timeline" />
-          <Stack.Screen name="achievements" />
-          <Stack.Screen name="history" />
-          <Stack.Screen name="settings" />
-        </Stack.Protected>
-        {/* The legal texts are public: open from the sign-in screen and from the settings */}
-        <Stack.Screen name="legal/[slug]" />
-      </Stack>
+    <ShellContext value={shell ? renderShell : null}>
+      <DesktopChrome bar={shell}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg.base },
+            // The pages of the wide layout swap in place, under a top bar that does not move
+            animation: shell ? 'none' : 'default',
+          }}
+        >
+          <Stack.Protected guard={status === 'signedOut'}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn && (!ready || finishing)}>
+            <Stack.Screen name="(onboarding)" />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn && ready && !finishing}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="item/new" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="item/[id]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="story/timeline" />
+            <Stack.Screen name="story/change" />
+            <Stack.Screen name="achievements" />
+            <Stack.Screen name="history" />
+            <Stack.Screen name="settings" />
+          </Stack.Protected>
+          {/* The legal texts are public: open from the sign-in screen and from the settings */}
+          <Stack.Screen name="legal/[slug]" />
+        </Stack>
+      </DesktopChrome>
       <ProgressionModalHost />
     </ShellContext>
   );

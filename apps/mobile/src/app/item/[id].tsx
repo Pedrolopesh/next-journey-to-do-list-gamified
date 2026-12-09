@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -7,10 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toApiError } from '@/api/errors';
 import { useDeleteItem, useItems, useUpdateItem } from '@/api/queries';
 import { ItemForm } from '@/components/item-form';
+import { useWide } from '@/features/desktop/use-desktop';
 import { toast } from '@/features/feedback/toast-store';
 import { colors, modalTop } from '@/theme';
 
-export default function EditItemScreen() {
+function EditItemScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -85,3 +86,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg.base },
   message: { color: colors.text.secondary, padding: 24, textAlign: 'center' },
 });
+
+/** The wide layouts edit items in the board panel, so this phone modal sends them there. */
+export default function EditItemRoute() {
+  return useWide() ? <Redirect href="/" /> : <EditItemScreen />;
+}

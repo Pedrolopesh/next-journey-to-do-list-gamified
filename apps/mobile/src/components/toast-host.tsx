@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSfx } from '@/features/audio/sfx';
 import { type ToastKind, useToastStore } from '@/features/feedback/toast-store';
-import { colors, fontSize, radius, space } from '@/theme';
+import { colors, fontSize, NATIVE_DRIVER, radius, space } from '@/theme';
 
 const DURATION_MS: Record<ToastKind, number> = {
   success: 2500,
@@ -37,11 +37,13 @@ export function ToastHost() {
     if (!current) return;
     if (current.kind === 'error') playSfx('error');
     opacity.setValue(0);
-    Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+    Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: NATIVE_DRIVER }).start();
     const timer = setTimeout(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
-        hide(current.id);
-      });
+      Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: NATIVE_DRIVER }).start(
+        () => {
+          hide(current.id);
+        },
+      );
     }, DURATION_MS[current.kind]);
     return () => {
       clearTimeout(timer);

@@ -15,6 +15,7 @@ import { ScreenFrame } from '@/components/screen-frame';
 import { TextField } from '@/components/text-field';
 import { useAudioStore } from '@/features/audio/audio-store';
 import { useShell } from '@/features/desktop/shell-context';
+import { useWide } from '@/features/desktop/use-desktop';
 import { toast } from '@/features/feedback/toast-store';
 import { parseNotifyTime } from '@/features/settings/notify-time';
 import { syncDailyReminder } from '@/features/settings/reminder';
@@ -25,6 +26,7 @@ import { colors, fontSize, space } from '@/theme';
 /** Settings (RF-38): time zone, reminder, categories and about. */
 export default function SettingsScreen() {
   const { t } = useTranslation();
+  const wide = useWide();
   const router = useRouter();
   // On desktop the side menu already leads to the other account pages
   const desktop = useShell() !== null;
@@ -61,7 +63,8 @@ export default function SettingsScreen() {
         <Text style={styles.label}>{t('settings.timezone')}</Text>
         <Text style={styles.hint}>{t('settings.timezoneHint')}</Text>
         <Pills
-          scroll
+          // A mouse has no swipe: on wide screens the zones wrap into rows
+          scroll={!wide}
           label={t('settings.timezone')}
           value={me?.user.timezone ?? null}
           onChange={(zone) => {
