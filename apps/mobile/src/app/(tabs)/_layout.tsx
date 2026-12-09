@@ -11,14 +11,14 @@ import { View } from 'react-native';
 
 import { useItems } from '@/api/queries';
 import { AppTour } from '@/components/app-tour';
-import { useDesktop } from '@/features/desktop/use-desktop';
+import { useWide } from '@/features/desktop/use-desktop';
 import { colors, size } from '@/theme';
 
 const ICON_STROKE = 1.75;
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const desktop = useDesktop();
+  const desktop = useWide();
   // The desktop pages have their own navigation, and the board holds the three lists
   const path = usePathname();
   const board = desktop && (path === '/' || path === '/profile');

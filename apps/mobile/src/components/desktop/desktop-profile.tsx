@@ -7,6 +7,7 @@ import { useAchievements, useMe, useStories } from '@/api/queries';
 import { AchievementCard } from '@/components/achievement-card';
 import { AchievementSheet } from '@/components/achievement-sheet';
 import { CharacterPreview } from '@/components/character-preview';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { useGo } from '@/features/desktop/use-go';
 import { STORY_IMAGES } from '@/features/onboarding/story-art';
 import { characterLayers } from '@/features/qg/character-layers';
@@ -22,6 +23,7 @@ export function DesktopProfile() {
   const { t } = useTranslation();
   const router = useRouter();
   const go = useGo();
+  const tablet = useTablet();
   const { data: me } = useMe();
   const achievements = useAchievements();
   const stories = useStories();
@@ -35,7 +37,10 @@ export function DesktopProfile() {
 
   return (
     <DesktopShell>
-      <ScrollView style={styles.panel} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.panel}
+        contentContainerStyle={[styles.content, tablet && styles.contentTablet]}
+      >
         <Text style={styles.title} accessibilityRole="header">
           {pixelText(t('tabs.profile'))}
         </Text>
@@ -129,6 +134,7 @@ export function DesktopProfile() {
 const styles = StyleSheet.create({
   panel: { flex: 1, borderRadius: radius.sm, backgroundColor: colors.bg.surface },
   content: { padding: 32, gap: 16 },
+  contentTablet: { padding: 16 },
   title: { color: colors.text.primary, fontSize: 22, fontFamily: 'PixelifySans_700Bold' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   portrait: {

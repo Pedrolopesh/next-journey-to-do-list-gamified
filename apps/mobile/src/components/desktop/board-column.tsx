@@ -10,6 +10,7 @@ import { CheckBox } from '@/components/check-box';
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
 import { useCheckFlow } from '@/features/check/use-check-flow';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
 import { toast } from '@/features/feedback/toast-store';
 import { useOfflineStore } from '@/features/offline/offline-store';
@@ -48,6 +49,7 @@ export function BoardColumn({
 }: Props) {
   const { t } = useTranslation();
   const items = useItems(type);
+  const tablet = useTablet();
   const categories = useCategories();
   const create = useCreateItem();
   const flow = useCheckFlow({ type, bannerRef });
@@ -193,7 +195,7 @@ export function BoardColumn({
               <View
                 key={item.id}
                 onPointerEnter={() => {
-                  setPointed(item.id);
+                  if (!tablet) setPointed(item.id);
                 }}
                 onPointerLeave={() => {
                   setPointed(null);

@@ -22,7 +22,7 @@ import { ProgressionModalHost } from '@/components/progression-modal-host';
 import { ToastHost } from '@/components/toast-host';
 import { BackgroundMusic } from '@/features/audio/background-music';
 import { ShellContext } from '@/features/desktop/shell-context';
-import { useDesktop } from '@/features/desktop/use-desktop';
+import { useWide } from '@/features/desktop/use-desktop';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useItemDraftStore } from '@/features/items/item-draft-store';
 import { useCheckSync } from '@/features/offline/use-check-sync';
@@ -57,7 +57,7 @@ function Gate() {
   const me = useMe();
   const finishing = useOnboardingFlow((state) => state.finishing);
   const signedIn = status === 'signedIn';
-  const desktop = useDesktop();
+  const desktop = useWide();
   useCheckSync();
   const notifyAt = me.data?.user.notifyAt;
   // Reschedules the reminder on open (covers reinstall and device change), without asking permission

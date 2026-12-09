@@ -4,6 +4,7 @@ import {
   IconHome,
   IconLogout,
   IconPlus,
+  IconSearch,
   IconSettings,
   IconSparkles,
   IconTrophy,
@@ -13,6 +14,7 @@ import { type Href, usePathname } from 'expo-router';
 import { type ComponentProps, type ComponentRef, type Ref, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMe } from '@/api/queries';
 import { CharacterPreview } from '@/components/character-preview';
@@ -20,6 +22,7 @@ import { CoinsInfoModal } from '@/components/info-modals';
 import { PixelArt } from '@/components/pixel-art';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import { useBoardStore } from '@/features/desktop/board-store';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { useGo } from '@/features/desktop/use-go';
 import { characterLayers } from '@/features/qg/character-layers';
 import { useTourStore } from '@/features/tour/tour-store';
@@ -52,6 +55,11 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
   const [menu, setMenu] = useState(false);
   const [coinsInfo, setCoinsInfo] = useState(false);
   const board = onNew !== undefined;
+  const tablet = useTablet();
+  const insets = useSafeAreaInsets();
+  // On a tablet the field only opens from the magnifier, and stays while there is a search
+  const [searching, setSearching] = useState(false);
+  const searchOpen = !tablet || searching || search !== '';
 
   const links: { label: string; href: Href; Icon: typeof IconHome }[] = [
     { label: t('desktop.board'), href: '/', Icon: IconHome },
@@ -79,41 +87,69 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
   );
 
   return (
-    <View style={styles.bar}>
+    <View
+      style={[
+        styles.bar,
+        tablet && styles.barTablet,
+        { paddingTop: insets.top, height: BAR_HEIGHT + insets.top },
+      ]}
+    >
       <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
-      <Text style={styles.brand} numberOfLines={1}>
-        {t('auth.welcomeTitle')}
-      </Text>
-      <View ref={linksRef} style={styles.links}>
-        {links.map(({ label, href, Icon }) => (
-          <QuestButton
-            key={label}
-            link
-            label={label}
-            icon={<Icon size={16} color={colors.text.primary} strokeWidth={2} />}
-            selected={href === path}
-            onPress={() => {
-              go(href);
-            }}
-          />
-        ))}
-      </View>
+      {tablet ? null : (
+        <Text style={styles.brand} numberOfLines={1}>
+          {t('auth.welcomeTitle')}
+        </Text>
+      )}
+      {/* The search takes the place of the links while it is open on a tablet */}
+      {tablet && searchOpen ? null : (
+        <View ref={linksRef} style={[styles.links, tablet && styles.linksTablet]}>
+          {links.map(({ label, href, Icon }) => (
+            <QuestButton
+              key={label}
+              link
+              small={tablet}
+              label={label}
+              {...(tablet
+                ? {}
+                : { icon: <Icon size={16} color={colors.text.primary} strokeWidth={2} /> })}
+              selected={href === path}
+              onPress={() => {
+                go(href);
+              }}
+            />
+          ))}
+        </View>
+      )}
       <View style={styles.spacer} />
-      <QuestInput
-        ref={searchRef}
-        box={styles.search}
-        value={search}
-        onChangeText={useBoardStore.getState().setSearch}
-        onSubmitEditing={() => {
-          if (!board) go('/');
-        }}
-        placeholder={t('desktop.search')}
-        accessibilityLabel={t('desktop.search')}
-      />
+      {searchOpen ? (
+        <QuestInput
+          ref={searchRef}
+          box={tablet ? styles.searchTablet : styles.search}
+          autoFocus={searching}
+          value={search}
+          onChangeText={useBoardStore.getState().setSearch}
+          onSubmitEditing={() => {
+            if (!board) go('/');
+          }}
+          onBlur={() => {
+            setSearching(false);
+          }}
+          placeholder={t('desktop.search')}
+          accessibilityLabel={t('desktop.search')}
+        />
+      ) : (
+        <QuestButton
+          accessibilityLabel={t('desktop.search')}
+          icon={<IconSearch size={18} color={colors.text.primary} strokeWidth={2} />}
+          onPress={() => {
+            setSearching(true);
+          }}
+        />
+      )}
       <View ref={newRef}>
         <QuestButton
           primary
-          label={t('items.newItem')}
+          label={tablet ? t('desktop.new') : t('items.newItem')}
           icon={<IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />}
           onPress={() => {
             if (onNew) {
@@ -163,7 +199,10 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
             setMenu(false);
           }}
         >
-          <View style={styles.menu} accessibilityRole="menu">
+          <View
+            style={[styles.menu, { top: BAR_HEIGHT - 4 + insets.top }]}
+            accessibilityRole="menu"
+          >
             {entry(t('tabs.profile'), IconUser, () => {
               go('/profile');
             })}
@@ -201,11 +240,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: BAR_HEIGHT,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.subtle,
   },
+  barTablet: { gap: 8, paddingHorizontal: 12 },
+  linksTablet: { gap: 6 },
+  searchTablet: { flex: 1 },
   logo: { width: 32, height: 28 },
   brand: {
     color: colors.brand.primaryLight,
@@ -230,7 +271,6 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   menu: {
     position: 'absolute',
-    top: BAR_HEIGHT - 4,
     right: 20,
     minWidth: 220,
     padding: 8,

@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSessionStore } from '@/auth/session-store';
-import { useDesktop } from '@/features/desktop/use-desktop';
+import { useDesktop, useWide } from '@/features/desktop/use-desktop';
 import { colors, columnWidth } from '@/theme';
 
-const WIDE_PATHS = [
-  '/',
+/** Drawn for the whole window on desktop only: a tablet keeps them in the centered column. */
+const FIRST_PATHS = [
   // entry
   '/welcome',
   '/email',
@@ -21,7 +21,10 @@ const WIDE_PATHS = [
   '/goal',
   '/age',
   '/gender',
-  // pages
+];
+/** The app's pages, wide on desktop and on tablet. */
+const PAGE_PATHS = [
+  '/',
   '/profile',
   '/achievements',
   '/history',
@@ -40,11 +43,13 @@ const WIDE_PATHS = [
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const desktop = useDesktop();
-  // These pages are drawn for the whole window on desktop
+  const pages = useWide();
   const path = usePathname();
   const signedIn = useSessionStore((state) => state.status === 'signedIn');
   // The legal texts take the window only inside the app; from the sign-in they keep the column
-  const wide = desktop && (WIDE_PATHS.includes(path) || (signedIn && path.startsWith('/legal/')));
+  const wide =
+    (desktop && FIRST_PATHS.includes(path)) ||
+    (pages && (PAGE_PATHS.includes(path) || (signedIn && path.startsWith('/legal/'))));
   return (
     <View style={styles.outer}>
       <View style={[styles.column, wide && styles.wide]}>{children}</View>

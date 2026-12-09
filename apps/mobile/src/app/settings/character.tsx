@@ -15,6 +15,7 @@ import { CharacterStage } from '@/components/character-stage';
 import { ScreenFrame } from '@/components/screen-frame';
 import { playSfx } from '@/features/audio/sfx';
 import { useShell } from '@/features/desktop/shell-context';
+import { useTablet } from '@/features/desktop/use-desktop';
 import { toast } from '@/features/feedback/toast-store';
 import { characterLayers } from '@/features/qg/character-layers';
 import { colors, ledge, radius, size, space } from '@/theme';
@@ -23,7 +24,9 @@ import { colors, ledge, radius, size, space } from '@/theme';
 export default function EditCharacterScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const desktop = useShell() !== null;
+  const page = useShell() !== null;
+  // A tablet is too narrow for the scene beside the options: it stays on top of them
+  const tablet = useTablet();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const insets = useSafeAreaInsets();
@@ -34,7 +37,7 @@ export default function EditCharacterScreen() {
   const stage = <CharacterStage layers={preview ?? characterLayers(me?.character ?? null)} />;
   const form = (
     <CharacterForm
-      {...(desktop ? { stage } : {})}
+      {...(page && !tablet ? { stage } : {})}
       initial={me?.character ?? null}
       submitLabel={t('character.save')}
       submitting={saving}
@@ -65,7 +68,14 @@ export default function EditCharacterScreen() {
     />
   );
 
-  if (desktop) return <ScreenFrame title={t('profile.customize')}>{form}</ScreenFrame>;
+  if (page) {
+    return (
+      <ScreenFrame title={t('profile.customize')}>
+        {tablet ? stage : null}
+        {form}
+      </ScreenFrame>
+    );
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>

@@ -227,6 +227,7 @@ export function ItemForm({
                 return (
                   <View key={day} style={styles.day}>
                     <Button
+                      tight={docked}
                       label={t(`itemForm.weekday.${day}`)}
                       variant={selected ? 'primary' : 'secondary'}
                       onPress={() => {
