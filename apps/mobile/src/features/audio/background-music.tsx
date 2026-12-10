@@ -3,6 +3,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useMe } from '@/api/queries';
+import { useSessionStore } from '@/auth/session-store';
 import { log } from '@/logging';
 
 import { useAudioStore } from './audio-store';
@@ -30,14 +31,19 @@ const mayPlay = (): boolean =>
   useAudioStore.getState().musicOn &&
   AppState.currentState !== 'background';
 
-/** Theme or story track, low and in loop, crossfading when the scenery changes. */
+/**
+ * The track of the scenery in use, low and in loop, crossfading when the scenery changes. The theme
+ * plays only when there is no scenery saved; while the session, the profile or the track is loading, the music
+ * waits (or keeps the previous track) instead of starting with the theme.
+ */
 export function BackgroundMusic() {
   const choiceRead = useSavedChoiceRead();
   const musicOn = useAudioStore((state) => state.musicOn) && choiceRead;
   const ducked = useAudioStore((state) => state.ducked);
   const preview = useAudioStore((state) => state.preview);
-  const { data: me } = useMe();
-  const scene = preview ?? me?.story?.slug ?? null;
+  const { data: me, isLoading: profileLoading } = useMe();
+  const restoring = useSessionStore((state) => state.status === 'loading');
+  const scene = preview ?? (restoring || profileLoading ? undefined : (me?.story?.slug ?? null));
   const source = useTrackSource(scene, musicOn);
   const current = useRef<AudioPlayer | null>(null);
   /** Players on their way out; each one is released when its fade ends. */
@@ -63,6 +69,7 @@ export function BackgroundMusic() {
   }, []);
 
   useEffect(() => {
+    if (source === null) return;
     const previous = current.current;
     if (previous) leaving.current.add(previous);
     const next = createAudioPlayer(source);

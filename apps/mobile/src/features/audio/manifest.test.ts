@@ -22,6 +22,12 @@ describe('loadManifest', () => {
     expect(device.fetchJson).not.toHaveBeenCalled();
   });
 
+  it('accepts a same-origin path, as the web app uses', async () => {
+    const device = io();
+    expect(await loadManifest('/audio/manifest.json', device)).toEqual(manifest);
+    expect(device.fetchJson).toHaveBeenCalledWith('/audio/manifest.json');
+  });
+
   it('keeps the fresh list', async () => {
     const device = io();
     expect(await loadManifest(url, device)).toEqual(manifest);
