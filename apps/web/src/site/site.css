@@ -348,23 +348,6 @@ h3 {
   gap: 14px;
   margin: 24px 0 20px;
 }
-/* A store button without its link yet: it reads as unavailable and does not react to the pointer */
-.button.store[aria-disabled='true'] {
-  flex-direction: column;
-  gap: 0;
-  filter: saturate(0.6);
-  cursor: default;
-}
-.button.store[aria-disabled='true']:hover,
-.button.store[aria-disabled='true']:active {
-  box-shadow: 0 4px 0 var(--ledge);
-  filter: saturate(0.6);
-  transform: none;
-}
-.button.store small {
-  color: var(--gold);
-  font-size: 13px;
-}
 
 /* ---- Scenes ---- */
 

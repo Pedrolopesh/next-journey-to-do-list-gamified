@@ -22,12 +22,16 @@ describe('presentation page', () => {
     expect(BADGES).toHaveLength(8);
   });
 
-  it('offers the web app and both stores, the stores without a link until the apps are published', () => {
+  it('offers the web app and both stores, each store pointing to the published app', () => {
     expect(page).toContain('href="/app"');
-    for (const store of ['app-store', 'google-play']) {
+    const links: Record<string, string> = {
+      'app-store': 'https://apps.apple.com/app/id6834128534',
+      'google-play': 'https://play.google.com/store/apps/details?id=br.com.wetechhub.app',
+    };
+    for (const [store, href] of Object.entries(links)) {
       const tag = page.match(new RegExp(`<a[^>]*data-store="${store}"[^>]*>`))?.[0] ?? '';
-      expect(tag, store).toContain('aria-disabled="true"');
-      expect(tag, store).not.toContain('href');
+      expect(tag, store).toContain(`href="${href}"`);
+      expect(tag, store).toContain('rel="noopener"');
     }
   });
 
