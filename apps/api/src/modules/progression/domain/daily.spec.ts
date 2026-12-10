@@ -76,7 +76,7 @@ describe('calculateStreak', () => {
   });
 
   it('unscheduled days do not break the streak', () => {
-    // agendado segunda(1), quarta(3), sexta(5): 05 seg, 07 qua, 09 sex
+    // scheduled Monday(1), Wednesday(3), Friday(5): 05 Mon, 07 Wed, 09 Fri
     const d = { scheduleDays: [1, 3, 5], createdOn: '2026-09-01' };
     expect(
       calculateStreak(

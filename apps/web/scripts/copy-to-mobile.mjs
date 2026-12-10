@@ -9,4 +9,4 @@ const to = new URL('../../mobile/assets/banner/banner.html', `file://${root}/`);
 
 mkdirSync(dirname(fileURLToPath(to)), { recursive: true });
 copyFileSync(from, to);
-console.log(`banner copiado para ${fileURLToPath(to).split('/apps/')[1] ?? fileURLToPath(to)}`);
+console.log(`banner copied to ${fileURLToPath(to).split('/apps/')[1] ?? fileURLToPath(to)}`);

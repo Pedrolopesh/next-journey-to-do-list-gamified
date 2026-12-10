@@ -18,7 +18,7 @@ export const characterNameSchema = z
 
 export const characterTitleSchema = z.enum(['Herói', 'Heroína', 'Aventureiro']);
 
-/** Personagem: nome, título e as chaves de camada LPC (as mesmas usadas pelo banner). */
+/** Character: name, title and the LPC layer keys (the same ones the banner uses). */
 export const characterSchema = characterLayersSchema.extend({
   name: characterNameSchema,
   title: characterTitleSchema,

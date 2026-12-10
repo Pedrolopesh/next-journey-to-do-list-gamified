@@ -4,7 +4,7 @@ import { choiceGroup, h, panel } from '../dom';
 import type { LabPage } from '../page';
 import { insigniaSvg } from '../pixel';
 import { PROPOSAL, type Proposal, type Source, TIERS, TRAILS } from './achievements-v2-data';
-import { ritmoPanel } from './achievements-v2-ritmo';
+import { ritmoPanel } from './achievements-v2-pace';
 import { ANTES } from './achievements-v2-rules';
 
 const SOURCE_LABEL: Record<Source, string> = {

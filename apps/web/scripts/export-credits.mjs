@@ -17,7 +17,7 @@ const credits = catalog.credits.map((credit) => ({
 
 const out = join(root, '..', 'mobile', 'src', 'features', 'credits', 'lpc-credits.json');
 writeFileSync(out, `${JSON.stringify(credits, null, 2)}\n`);
-console.log(`${credits.length} créditos LPC exportados para apps/mobile/src/features/credits`);
+console.log(`${credits.length} LPC credits exported to apps/mobile/src/features/credits`);
 
 // Sample colors (middle tone of each palette) for the color choice dots in the app
 const swatches = Object.fromEntries(
@@ -30,4 +30,4 @@ const swatches = Object.fromEntries(
 );
 const swatchOut = join(root, '..', 'mobile', 'src', 'features', 'qg', 'palettes.json');
 writeFileSync(swatchOut, `${JSON.stringify(swatches, null, 2)}\n`);
-console.log('paletas de exemplo exportadas para apps/mobile/src/features/qg');
+console.log('sample palettes exported to apps/mobile/src/features/qg');

@@ -11,7 +11,7 @@ try {
 /**
  * Development only: marks the email of a test account as confirmed, straight in the local database
  * (the UI test script does not read a mailbox). Refuses a database that is not local.
- * Uso: pnpm --filter @nextjourney/api exec tsx prisma/confirm-test-email.ts <email>
+ * Usage: pnpm --filter @nextjourney/api exec tsx prisma/confirm-test-email.ts <email>
  */
 const email = process.argv[2]?.trim().toLowerCase();
 const url = process.env.DATABASE_URL;
@@ -27,7 +27,7 @@ const isLocal = (): boolean => {
   }
 };
 if (process.env.NODE_ENV === 'production' || !isLocal()) {
-  process.stderr.write('Recusado: só roda contra banco local e fora de produção.\n');
+  process.stderr.write('Refused: only runs against a local database and outside production.\n');
   process.exit(1);
 }
 

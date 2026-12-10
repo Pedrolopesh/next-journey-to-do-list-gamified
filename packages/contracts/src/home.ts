@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { itemSchema } from './item';
 
-/** GET /home: um endpoint agregado para a Home não fazer 5 chamadas (RF-35). */
+/** GET /home: one aggregated endpoint so the Home does not make 5 calls (RF-35). */
 export const homeResponseSchema = z.object({
   counters: z.object({
     pendingDailies: z.number().int().nonnegative(),
@@ -20,7 +20,7 @@ export const homeResponseSchema = z.object({
       completed: z.boolean(),
     })
     .nullable(),
-  /** Itens "Para hoje": diários pendentes e tarefas com prazo até hoje. */
+  /** "Today" items: pending dailies and to-dos due by today. */
   today: z.array(itemSchema),
 });
 export type HomeResponse = z.infer<typeof homeResponseSchema>;

@@ -11,7 +11,7 @@ import {
 const character = { skin: 'light', hair: 'short-brown', outfit: 'tunic-purple' };
 
 describe('protocolo app -> banner', () => {
-  it('aceita INIT válido (objeto ou string JSON)', () => {
+  it('accepts a valid INIT (object or JSON string)', () => {
     const msg = {
       v: 1,
       type: 'INIT',
@@ -27,12 +27,12 @@ describe('protocolo app -> banner', () => {
     expect(parseAppToBannerMessage(JSON.stringify(msg)).ok).toBe(true);
   });
 
-  it('aceita PAUSE e RESUME sem payload', () => {
+  it('accepts PAUSE and RESUME with no payload', () => {
     expect(parseAppToBannerMessage({ v: 1, type: 'PAUSE' }).ok).toBe(true);
     expect(parseAppToBannerMessage({ v: 1, type: 'RESUME' }).ok).toBe(true);
   });
 
-  it('rejeita progress fora de 0..1', () => {
+  it('rejects progress outside 0..1', () => {
     expect(
       parseAppToBannerMessage({ v: 1, type: 'ITEM_CHECKED', payload: { progress: 1.2 } }).ok,
     ).toBe(false);
@@ -41,15 +41,15 @@ describe('protocolo app -> banner', () => {
     ).toBe(false);
   });
 
-  it('rejeita versão desconhecida, tipo desconhecido e lixo', () => {
+  it('rejects an unknown version, an unknown type and garbage', () => {
     expect(parseAppToBannerMessage({ v: 2, type: 'PAUSE' }).ok).toBe(false);
     expect(parseAppToBannerMessage({ v: 1, type: 'FOO' }).ok).toBe(false);
-    expect(parseAppToBannerMessage('não é json').ok).toBe(false);
+    expect(parseAppToBannerMessage('not json').ok).toBe(false);
     expect(parseAppToBannerMessage(undefined).ok).toBe(false);
   });
 });
 
-describe('aparência LPC detalhada (look)', () => {
+describe('detailed LPC look', () => {
   const look = {
     bodyType: 'female',
     skin: 'amber',
@@ -63,7 +63,7 @@ describe('aparência LPC detalhada (look)', () => {
     feetColor: 'brown',
   };
 
-  it('INIT aceita a cena journey e recusa cena desconhecida', () => {
+  it('INIT accepts the journey scene and rejects an unknown scene', () => {
     const init = (scene: string) => ({
       v: 1,
       type: 'INIT',
@@ -73,7 +73,7 @@ describe('aparência LPC detalhada (look)', () => {
     expect(parseAppToBannerMessage(init('espaco')).ok).toBe(false);
   });
 
-  it('INIT aceita o personagem com look e sem look', () => {
+  it('INIT accepts the character with and without a look', () => {
     const base = {
       v: 1,
       type: 'INIT',
@@ -90,7 +90,7 @@ describe('aparência LPC detalhada (look)', () => {
     ).toBe(true);
   });
 
-  it('INIT aceita o lado para onde o personagem olha e recusa um lado desconhecido', () => {
+  it('INIT accepts the side the character faces and rejects an unknown side', () => {
     const init = (direction?: string) => ({
       v: 1,
       type: 'INIT',
@@ -110,7 +110,7 @@ describe('aparência LPC detalhada (look)', () => {
     expect(parseAppToBannerMessage(init('diagonal')).ok).toBe(false);
   });
 
-  it('rejeita look com chave fora do padrão (nada de caminho ou texto livre)', () => {
+  it('rejects a look with a key outside the pattern (no path or free text)', () => {
     expect(lpcLookSchema.safeParse({ ...look, hair: '../etc/passwd' }).success).toBe(false);
     expect(lpcLookSchema.safeParse({ ...look, skin: 'A B' }).success).toBe(false);
     expect(lpcLookSchema.safeParse({ ...look, bodyType: 'robot' }).success).toBe(false);
@@ -119,7 +119,7 @@ describe('aparência LPC detalhada (look)', () => {
 });
 
 describe('protocolo banner -> app', () => {
-  it('aceita READY, CHAPTER_TRANSITION_DONE e ERROR', () => {
+  it('accepts READY, CHAPTER_TRANSITION_DONE and ERROR', () => {
     expect(
       parseBannerToAppMessage({ v: 1, type: 'READY', payload: { bannerVersion: '0.0.0' } }).ok,
     ).toBe(true);
@@ -127,7 +127,7 @@ describe('protocolo banner -> app', () => {
     expect(parseBannerToAppMessage(createErrorMessage('INVALID_MESSAGE', 'x')).ok).toBe(true);
   });
 
-  it('createErrorMessage usa a versão do protocolo', () => {
+  it('createErrorMessage uses the protocol version', () => {
     expect(createErrorMessage('X', 'y').v).toBe(BANNER_PROTOCOL_VERSION);
   });
 });

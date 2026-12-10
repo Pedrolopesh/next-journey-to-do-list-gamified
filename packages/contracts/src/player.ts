@@ -4,21 +4,21 @@ import { characterSchema } from './character';
 import { timezoneSchema } from './common';
 import { ageRangeSchema, genderSchema, goalsSchema } from './profile';
 
-/** Capítulo da história ativa. Cada história guarda o próprio progresso (capítulo e EXP da fase). */
+/** Chapter of the active story. Each story keeps its own progress (chapter and EXP of the stage). */
 export const storyProgressSchema = z.object({
-  /** Capítulo atual, a partir de 1. */
+  /** Current chapter, starting at 1. */
   chapter: z.number().int().positive(),
-  /** True quando o último capítulo da história foi concluído. */
+  /** True when the last chapter of the story has been completed. */
   completed: z.boolean(),
-  /** EXP já ganha dentro do capítulo atual desta história. */
+  /** EXP already earned within the current chapter of this story. */
   expInChapter: z.number().int().nonnegative(),
 });
 export type StoryProgress = z.infer<typeof storyProgressSchema>;
 
-/** Estado de jogo do usuário. Moedas, EXP total e nível geral são globais; o mapa avança por história. */
+/** Game state of the user. Coins, total EXP and overall level are global; the map advances per story. */
 export const playerStateSchema = z.object({
   level: z.number().int().positive(),
-  /** EXP dentro do nível geral (0 até o necessário para subir). */
+  /** EXP within the overall level (0 up to what is needed to level up). */
   expInLevel: z.number().int().nonnegative(),
   expTotal: z.number().int().nonnegative(),
   coins: z.number().int().nonnegative(),
@@ -27,7 +27,7 @@ export const playerStateSchema = z.object({
 });
 export type PlayerState = z.infer<typeof playerStateSchema>;
 
-/** GET /me: perfil, estado de jogo, personagem, história ativa e passos do onboarding. */
+/** GET /me: profile, game state, character, active story and onboarding steps. */
 export const meResponseSchema = z.object({
   user: z.object({
     id: z.uuid(),
@@ -53,7 +53,7 @@ export const meResponseSchema = z.object({
       chapterTitle: z.string(),
     })
     .nullable(),
-  /** O app só libera as abas com personagem e história definidos (RF-13). */
+  /** The app only unlocks the tabs once the character and the story are set (RF-13). */
   onboarding: z.object({
     tutorialSeen: z.boolean(),
     hasCharacter: z.boolean(),
@@ -62,7 +62,7 @@ export const meResponseSchema = z.object({
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
-/** PATCH /me: fuso, tutorial visto, horário do lembrete (HH:MM) e respostas do onboarding. */
+/** PATCH /me: time zone, tutorial seen, reminder time (HH:MM) and onboarding answers. */
 export const patchMeRequestSchema = z
   .object({
     timezone: timezoneSchema,

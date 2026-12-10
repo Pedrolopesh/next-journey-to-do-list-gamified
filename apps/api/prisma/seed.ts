@@ -14,7 +14,7 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
-/** Seed versionado e idempotente: pode rodar quantas vezes precisar. */
+/** Versioned, idempotent seed: it can run as many times as needed. */
 await prisma.gameConfig.upsert({
   where: { key: 'game' },
   create: { key: 'game', value: DEFAULT_GAME_CONFIG },

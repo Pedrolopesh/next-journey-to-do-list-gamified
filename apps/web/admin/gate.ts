@@ -27,7 +27,7 @@ const PUBLIC_PATHS = new Set([
   '/robots.txt',
   '/lab/catalog.json',
   '/lab/CREDITS-LPC.md',
-  '/lab/CREDITS-CENARIOS.md',
+  '/lab/CREDITS-SCENERY.md',
   // list of the music tracks of the presentation page, forwarded to the public audio host
   '/audio/manifest.json',
   // the browser version of the app: it has its own sign-in, with the product API

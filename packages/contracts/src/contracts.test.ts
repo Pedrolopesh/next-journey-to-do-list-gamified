@@ -22,7 +22,7 @@ import {
 
 const categoryId = '3f1f4c2e-5a7b-4f3e-9c1d-2b8a6d4e7f10';
 describe('auth', () => {
-  it('o pedido de código exige e-mail válido; fuso e versão dos Termos são opcionais', () => {
+  it('the code request requires a valid email; time zone and Terms version are optional', () => {
     expect(emailStartRequestSchema.safeParse({ email: 'pedro@exemplo.com' }).success).toBe(true);
     expect(
       emailStartRequestSchema.safeParse({
@@ -38,7 +38,7 @@ describe('auth', () => {
     ).toBe(false);
   });
 
-  it('confirmação do código: exatamente 6 dígitos', () => {
+  it('code confirmation: exactly 6 digits', () => {
     const base = { email: 'a@exemplo.com' };
     expect(emailConfirmRequestSchema.safeParse({ ...base, code: '012345' }).success).toBe(true);
     for (const code of ['12345', '1234567', '12345a', '']) {
@@ -48,7 +48,7 @@ describe('auth', () => {
 });
 
 describe('itens', () => {
-  it('diário exige dias da semana; tarefa aceita prazo; hábito não tem prazo', () => {
+  it('a daily requires weekdays; a to-do accepts a due date; a habit has no due date', () => {
     const common = { title: 'Treinar', categoryId, difficulty: 'medium' };
     expect(
       createItemRequestSchema.safeParse({ ...common, type: 'daily', scheduleDays: [1, 3, 5] })
@@ -65,7 +65,7 @@ describe('itens', () => {
     expect(createItemRequestSchema.safeParse({ ...common, type: 'habit' }).success).toBe(true);
   });
 
-  it('dias da semana: 0 a 6, sem repetição', () => {
+  it('weekdays: 0 to 6, no repeats', () => {
     expect(scheduleDaysSchema.safeParse([0, 6]).success).toBe(true);
     expect(scheduleDaysSchema.safeParse([7]).success).toBe(false);
     expect(scheduleDaysSchema.safeParse([1, 1]).success).toBe(false);
@@ -97,13 +97,13 @@ describe('check, jogo e erros', () => {
     expect(checkResultSchema.safeParse(result).success).toBe(true);
   });
 
-  it('o game_config inicial segue a especificação', () => {
+  it('the initial game_config follows the specification', () => {
     expect(gameConfigSchema.parse(DEFAULT_GAME_CONFIG)).toEqual(DEFAULT_GAME_CONFIG);
     expect(DEFAULT_GAME_CONFIG.expByDifficulty).toEqual({ easy: 5, medium: 10, hard: 20 });
     expect(DEFAULT_GAME_CONFIG.coinsByDifficulty).toEqual({ easy: 1, medium: 2, hard: 4 });
   });
 
-  it('estado do jogador e formato de erro', () => {
+  it('player state and error shape', () => {
     const state = {
       level: 1,
       expInLevel: 0,
@@ -127,8 +127,8 @@ describe('check, jogo e erros', () => {
   });
 });
 
-describe('fase 5: categorias, perfil e histórias', () => {
-  it('categoria: nome de 1 a 30 caracteres e cor da paleta', () => {
+describe('phase 5: categories, profile and stories', () => {
+  it('category: name of 1 to 30 characters and a palette color', () => {
     expect(createCategoryRequestSchema.safeParse({ name: 'Casa', color: '#10b981' }).success).toBe(
       true,
     );
@@ -143,7 +143,7 @@ describe('fase 5: categorias, perfil e histórias', () => {
     );
   });
 
-  it('PATCH /me: fuso válido, tutorial visto e horário HH:MM', () => {
+  it('PATCH /me: valid time zone, tutorial seen and HH:MM time', () => {
     expect(patchMeRequestSchema.safeParse({ timezone: 'America/Sao_Paulo' }).success).toBe(true);
     expect(patchMeRequestSchema.safeParse({ tutorialSeen: true, notifyAt: '08:30' }).success).toBe(
       true,
@@ -154,12 +154,12 @@ describe('fase 5: categorias, perfil e histórias', () => {
     expect(patchMeRequestSchema.safeParse({ tutorialSeen: false }).success).toBe(false);
   });
 
-  it('escolher história exige o slug', () => {
+  it('choosing a story requires the slug', () => {
     expect(putStoryRequestSchema.safeParse({ slug: 'empreendedor' }).success).toBe(true);
     expect(putStoryRequestSchema.safeParse({ slug: '' }).success).toBe(false);
   });
 
-  it('exclusão de conta: código de e-mail ou provedor com ID token, nunca senha, vazio nem misturado', () => {
+  it('account deletion: email code or provider with ID token, never a password, empty or mixed', () => {
     expect(deleteAccountRequestSchema.safeParse({ emailCode: '012345' }).success).toBe(true);
     expect(
       deleteAccountRequestSchema.safeParse({ provider: 'google', idToken: 'token' }).success,
