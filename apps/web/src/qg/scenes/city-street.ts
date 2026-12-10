@@ -1,4 +1,4 @@
-import { rect, scrolled } from './draw';
+import { rect, scrolledAll } from './draw';
 import { drawLampPost, type Lamp, lampHead } from './lampposts';
 import type { Light, SceneEnv } from './types';
 import { SCENE_W } from './types';
@@ -19,12 +19,14 @@ export const LAMP_WORLD = [80, 380, 680];
 const BUS_STOP_WORLD = 520;
 
 const LAMPS_SCREEN = (env: SceneEnv): Lamp[] =>
-  LAMP_WORLD.map((world) => ({
-    x: Math.round(scrolled(world, env.scroll, STREET_PERIOD)),
-    baseY: LAMP_BASE,
-    h: 60,
-    dir: 1 as const,
-  })).filter((lamp) => lamp.x > -30 && lamp.x < SCENE_W + 30);
+  LAMP_WORLD.flatMap((world) =>
+    scrolledAll(world, env.scroll, STREET_PERIOD).map((x) => ({
+      x: Math.round(x),
+      baseY: LAMP_BASE,
+      h: 60,
+      dir: 1 as const,
+    })),
+  ).filter((lamp) => lamp.x > -30 && lamp.x < SCENE_W + 30);
 
 /** Two-lane asphalt, curb and sidewalk with joints that pass under the feet. */
 export function ground(env: SceneEnv): void {
@@ -366,7 +368,8 @@ function busStop(env: SceneEnv, x: number): void {
 
 /** Sidewalk: lampposts and bus stop, drawn behind the character. */
 export function sidewalkProps(env: SceneEnv): void {
-  busStop(env, Math.round(scrolled(BUS_STOP_WORLD, env.scroll, STREET_PERIOD)) - 28);
+  for (const x of scrolledAll(BUS_STOP_WORLD, env.scroll, STREET_PERIOD))
+    busStop(env, Math.round(x) - 28);
   for (const lamp of LAMPS_SCREEN(env)) drawLampPost(env, lamp);
 }
 
@@ -378,8 +381,9 @@ export function streetLights(env: SceneEnv): Light[] {
     out.push({ x: head.x, y: head.y, radius: 26, color: [255, 236, 160], intensity: 0.9 });
     out.push({ x: head.x, y: LAMP_BASE - 6, radius: 60, color: [255, 232, 170], intensity: 0.42 });
   }
-  const stop = scrolled(BUS_STOP_WORLD, env.scroll, STREET_PERIOD);
-  out.push({ x: stop, y: STOP_BASE - 34, radius: 48, color: [255, 240, 190], intensity: 0.5 });
+  for (const stop of scrolledAll(BUS_STOP_WORLD, env.scroll, STREET_PERIOD)) {
+    out.push({ x: stop, y: STOP_BASE - 34, radius: 48, color: [255, 240, 190], intensity: 0.5 });
+  }
   for (const car of traffic(env)) {
     const length = LENGTH[car.model] * car.scale;
     const front = car.dir > 0 ? car.x + length + 8 : car.x - 8;

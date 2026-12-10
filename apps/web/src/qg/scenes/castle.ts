@@ -7,7 +7,7 @@ import {
   castleLevelLayers,
 } from './castle-levels';
 import { drawThrone } from './castle-throne';
-import { bands, flame, portal, rect, rng, scrolled, shadedBlock, sky } from './draw';
+import { bands, flame, portal, rect, rng, scrolledAll, shadedBlock, sky } from './draw';
 import type { Light, SceneDef, SceneEnv, TimeOfDay } from './types';
 import { SCENE_W } from './types';
 
@@ -345,10 +345,10 @@ const ARMORS: { kind: ArmorKind; x: number }[] = [
 const RACK_X = 610;
 const CANDLES = [120, 540, 770];
 
-const wallX = (env: SceneEnv, world: number): number =>
-  Math.round(scrolled(world, env.scroll, WALL_PERIOD, WALL_FACTOR));
-const floorX = (env: SceneEnv, world: number): number =>
-  Math.round(scrolled(world, env.scroll, FLOOR_PERIOD));
+const wallXs = (env: SceneEnv, world: number): number[] =>
+  scrolledAll(world, env.scroll, WALL_PERIOD, WALL_FACTOR).map(Math.round);
+const floorXs = (env: SceneEnv, world: number): number[] =>
+  scrolledAll(world, env.scroll, FLOOR_PERIOD).map(Math.round);
 
 /** Castle on the journey: the character walks on the royal carpet and the hall passes by with scattered pieces. */
 function journey(env: SceneEnv): void {
@@ -374,22 +374,27 @@ function journey(env: SceneEnv): void {
   for (let x = joint; x < SCENE_W; x += 48) rect(env, x, FLOOR, 1, 100, 'rgba(0,0,0,0.2)');
 
   for (const item of WALL_SET) {
-    const x = wallX(env, item.x);
-    if (x < -40 || x > SCENE_W + 40) continue;
-    if (item.kind === 'banner') banner(env, x - 11);
-    else if (item.kind === 'torch') torch(env, x);
-    else if (item.kind === 'bigWindow') windowAt(env, x, 28, 32, 58);
-    else if (item.kind === 'window') windowAt(env, x, 18, 36, 58);
-    else if (item.kind === 'sword') {
-      if (!bare) wallSword(env, x, 56);
-    } else pillar(env, x);
+    for (const x of wallXs(env, item.x)) {
+      if (x < -40 || x > SCENE_W + 40) continue;
+      if (item.kind === 'banner') banner(env, x - 11);
+      else if (item.kind === 'torch') torch(env, x);
+      else if (item.kind === 'bigWindow') windowAt(env, x, 28, 32, 58);
+      else if (item.kind === 'window') windowAt(env, x, 18, 36, 58);
+      else if (item.kind === 'sword') {
+        if (!bare) wallSword(env, x, 56);
+      } else pillar(env, x);
+    }
   }
   for (const item of ARMORS) {
-    const x = wallX(env, item.x);
-    if (x > -40 && x < SCENE_W + 40) armor(env, x, 150, item.kind, !bare);
+    for (const x of wallXs(env, item.x)) {
+      if (x > -40 && x < SCENE_W + 40) armor(env, x, 150, item.kind, !bare);
+    }
   }
-  const rack = wallX(env, RACK_X);
-  if (env.level < 3 && rack > -60 && rack < SCENE_W + 20) weaponRack(env, rack - 20, 152);
+  if (env.level < 3) {
+    for (const rack of wallXs(env, RACK_X)) {
+      if (rack > -60 && rack < SCENE_W + 20) weaponRack(env, rack - 20, 152);
+    }
+  }
 
   // Royal carpet along the whole path
   rect(env, 0, CARPET_TOP, SCENE_W, CARPET_BOTTOM - CARPET_TOP, '#8f1d1d');
@@ -406,7 +411,7 @@ function journey(env: SceneEnv): void {
     rect(env, x + 19, 180, 2, 3, GOLD_LIGHT);
   }
 
-  for (const world of CANDLES) candelabra(env, floorX(env, world));
+  for (const world of CANDLES) for (const x of floorXs(env, world)) candelabra(env, x);
   if (env.arrivedFor !== null) {
     // The chest only shows at the end of the path, next to the portal
     env.ctx.save();
@@ -431,12 +436,14 @@ function journeyLights(env: SceneEnv): Light[] {
   const out: Light[] = [];
   for (const item of WALL_SET) {
     if (item.kind !== 'torch') continue;
-    const x = wallX(env, item.x);
-    if (x > -100 && x < SCENE_W + 100) out.push(glow(x, 62, 90, 0.5));
+    for (const x of wallXs(env, item.x)) {
+      if (x > -100 && x < SCENE_W + 100) out.push(glow(x, 62, 90, 0.5));
+    }
   }
   for (const world of CANDLES) {
-    const x = floorX(env, world);
-    if (x > -60 && x < SCENE_W + 60) out.push(glow(x, CANDLE_Y - 4, 46, 0.55));
+    for (const x of floorXs(env, world)) {
+      if (x > -60 && x < SCENE_W + 60) out.push(glow(x, CANDLE_Y - 4, 46, 0.55));
+    }
   }
   out.push({ x: CX, y: 40, radius: 110, color: [150, 170, 255], intensity: 0.3, at: ['night'] });
   out.push({ x: CX, y: 120, radius: 90, color: [255, 224, 140], intensity: 0.18, at: ['night'] });

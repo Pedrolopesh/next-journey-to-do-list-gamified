@@ -1,5 +1,5 @@
 import { LAMP_WORLD, STREET_PERIOD } from './city-street';
-import { rect, scrolled } from './draw';
+import { rect, scrolled, scrolledAll } from './draw';
 import {
   balloons,
   CASUAL,
@@ -497,8 +497,10 @@ export function cityStreetFlags(env: SceneEnv): void {
   if (env.level !== 4 || !env.journey) return;
   LAMP_WORLD.forEach((world, i) => {
     const next = (LAMP_WORLD[i + 1] ?? (LAMP_WORLD[0] ?? 0) + STREET_PERIOD) - world;
-    const start = Math.round(scrolled(world, env.scroll, STREET_PERIOD));
-    flagLine(env, start + 6, 134, start + next + 6, 134, 12, i);
+    for (const x of scrolledAll(world, env.scroll, STREET_PERIOD)) {
+      const start = Math.round(x);
+      flagLine(env, start + 6, 134, start + next + 6, 134, 12, i);
+    }
   });
 }
 

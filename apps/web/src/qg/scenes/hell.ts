@@ -1,4 +1,15 @@
-import { byTime, flame, glow, gradientRect, portal, rect, rng, scrolled, tileArea } from './draw';
+import {
+  byTime,
+  flame,
+  glow,
+  gradientRect,
+  portal,
+  rect,
+  rng,
+  scrolled,
+  scrolledAll,
+  tileArea,
+} from './draw';
 import {
   HELL_GROUND,
   HELL_LEVEL_COUNT,
@@ -550,6 +561,8 @@ const routeX = (env: SceneEnv, world: number): number =>
   Math.round(scrolled(world, env.scroll, HELL_PERIOD));
 const farX = (env: SceneEnv, world: number, factor: number, period: number): number =>
   Math.round(scrolled(world, env.scroll, period, factor));
+const farXs = (env: SceneEnv, world: number, factor: number, period: number): number[] =>
+  scrolledAll(world, env.scroll, period, factor).map(Math.round);
 
 /** Path pieces, scattered with no fixed rhythm. */
 const ROUTE: {
@@ -597,7 +610,7 @@ function journey(env: SceneEnv): void {
     'rgba(255,120,40,0.5)',
     env.scroll * 0.04,
   );
-  volcano(env, farX(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD));
+  for (const x of farXs(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD)) volcano(env, x);
   journeyMountains(
     env,
     59,
@@ -614,19 +627,21 @@ function journey(env: SceneEnv): void {
   lavaLake(env, env.scroll * 0.5, geyserScreenXs(env));
   const random = rng(8);
   for (let i = 0; i < 12; i++) {
-    const x = scrolled(random() * 820, env.scroll, 820);
+    const world = random() * 820;
     const y = 168 + random() * 50;
     const len = 10 + random() * 22;
     const pulse = 0.6 + 0.4 * Math.sin(env.t * 1.6 + i);
-    rect(
-      env,
-      x,
-      y,
-      len,
-      1,
-      `rgba(255,${Math.round(110 + 60 * pulse)},26,${(0.55 + pulse * 0.4).toFixed(2)})`,
-    );
-    rect(env, x + len * 0.3, y + 1, len * 0.3, 1, 'rgba(255,170,60,0.6)');
+    for (const x of scrolledAll(world, env.scroll, 820)) {
+      rect(
+        env,
+        x,
+        y,
+        len,
+        1,
+        `rgba(255,${Math.round(110 + 60 * pulse)},26,${(0.55 + pulse * 0.4).toFixed(2)})`,
+      );
+      rect(env, x + len * 0.3, y + 1, len * 0.3, 1, 'rgba(255,170,60,0.6)');
+    }
   }
   for (const item of ROUTE) {
     const x = routeX(env, item.x);
@@ -733,15 +748,15 @@ export const hell: SceneDef = {
           flicker: true,
           at: all,
         },
-        {
-          x: farX(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD),
+        ...farXs(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD).map((x) => ({
+          x,
           y: VOLCANO.peak,
           radius: 80,
-          color: [255, 120, 40],
+          color: [255, 120, 40] as [number, number, number],
           intensity: 0.45,
           flicker: true,
           at: all,
-        },
+        })),
       ];
       for (const item of ROUTE) {
         if (item.kind !== 'brazier') continue;

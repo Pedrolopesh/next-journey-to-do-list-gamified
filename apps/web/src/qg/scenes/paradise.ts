@@ -5,6 +5,7 @@ import {
   rect,
   rng,
   scrolled,
+  scrolledAll,
   sky,
   sprite,
   tileArea,
@@ -426,21 +427,25 @@ function journeyFlowers(env: SceneEnv): void {
   const random = rng(17);
   const colors = ['#ff6fa8', '#ffd23f', '#ffffff', '#b08aff', '#ff8a3d', '#6fd3ff'];
   for (let i = 0; i < 80; i++) {
-    const x = scrolled(random() * 820, env.scroll, 820);
+    const world = random() * 820;
     const y = HORIZON + 26 + Math.floor(random() * 88);
     if (y > PATH_TOP - 4 && y < PATH_BOTTOM + 2) continue;
     const color = colors[i % colors.length] ?? '#fff';
     const sway = Math.round(Math.sin(env.t * 1.6 + i) * 0.6);
-    rect(env, x, y + 2, 1, 3, '#2f9a4a');
-    rect(env, x - 1 + sway, y, 3, 1, color);
-    rect(env, x + sway, y - 1, 1, 3, color);
-    rect(env, x + sway, y, 1, 1, '#ffe14a');
+    for (const x of scrolledAll(world, env.scroll, 820)) {
+      rect(env, x, y + 2, 1, 3, '#2f9a4a');
+      rect(env, x - 1 + sway, y, 3, 1, color);
+      rect(env, x + sway, y - 1, 1, 3, color);
+      rect(env, x + sway, y, 1, 1, '#ffe14a');
+    }
   }
   for (let i = 0; i < 40; i++) {
-    const x = scrolled(random() * 820, env.scroll, 820);
+    const world = random() * 820;
     const y = HORIZON + 28 + random() * 86;
-    rect(env, x, y, 1, 3, 'rgba(30,110,50,0.55)');
-    rect(env, x + 2, y + 1, 1, 2, 'rgba(30,110,50,0.55)');
+    for (const x of scrolledAll(world, env.scroll, 820)) {
+      rect(env, x, y, 1, 3, 'rgba(30,110,50,0.55)');
+      rect(env, x + 2, y + 1, 1, 2, 'rgba(30,110,50,0.55)');
+    }
   }
 }
 
@@ -506,14 +511,10 @@ function journey(env: SceneEnv): void {
   rect(env, 0, PATH_BOTTOM - 1, SCENE_W, 1, 'rgba(90,60,30,0.35)');
   const pebbles = rng(5);
   for (let i = 0; i < 26; i++) {
-    rect(
-      env,
-      scrolled(pebbles() * 820, env.scroll, 820),
-      PATH_TOP + 3 + pebbles() * (PATH_BOTTOM - PATH_TOP - 6),
-      2,
-      1,
-      'rgba(110,80,40,0.45)',
-    );
+    const world = pebbles() * 820;
+    const y = PATH_TOP + 3 + pebbles() * (PATH_BOTTOM - PATH_TOP - 6);
+    for (const x of scrolledAll(world, env.scroll, 820))
+      rect(env, x, y, 2, 1, 'rgba(110,80,40,0.45)');
   }
   journeyFlowers(env);
   butterflies(env);

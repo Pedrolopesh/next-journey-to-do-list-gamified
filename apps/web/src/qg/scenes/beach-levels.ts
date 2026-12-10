@@ -10,7 +10,18 @@ import {
   SAND_LANE,
   towel,
 } from './beach-props';
-import { bands, flame, gradientRect, portal, rect, rng, scrolled, sky, tileArea } from './draw';
+import {
+  bands,
+  flame,
+  gradientRect,
+  portal,
+  rect,
+  rng,
+  scrolled,
+  scrolledAll,
+  sky,
+  tileArea,
+} from './draw';
 import type { ExtraCharacter, Light, SceneEnv } from './types';
 import { SCENE_W } from './types';
 
@@ -448,10 +459,11 @@ function palmBunting(env: SceneEnv, list: Prop[]): void {
     const next = wraps ? palms[0] : palms[i + 1];
     if (!next || (wraps && !env.journey)) return;
     const gap = wraps ? next.x + JOURNEY_PERIOD - palm.x : next.x - palm.x;
-    const start = env.journey ? scrolled(palm.x, env.scroll, JOURNEY_PERIOD) : palm.x;
-    const [x0, y0] = crown(palm, start);
-    const [x1, y1] = crown(next, start + gap);
-    bunting(env, x0, y0, x1, y1, 14);
+    for (const start of env.journey ? scrolledAll(palm.x, env.scroll, JOURNEY_PERIOD) : [palm.x]) {
+      const [x0, y0] = crown(palm, start);
+      const [x1, y1] = crown(next, start + gap);
+      bunting(env, x0, y0, x1, y1, 14);
+    }
   });
 }
 
@@ -761,8 +773,8 @@ function nearSea(env: SceneEnv, level: number): void {
     dockedBoat(env, cx + 50, HORIZON + 36, '#c9742a', 2);
     dockedBoat(env, cx - 182, HORIZON + 14, '#b8392f', 3);
     // fishing boat far away: moves slowly, like everything far away
-    const far = env.journey ? scrolled(200, env.scroll, JOURNEY_PERIOD, 0.3) : 200;
-    dockedBoat(env, far, HORIZON + 8, '#d8a63a', 4);
+    const far = env.journey ? scrolledAll(200, env.scroll, JOURNEY_PERIOD, 0.3) : [200];
+    for (const x of far) dockedBoat(env, x, HORIZON + 8, '#d8a63a', 4);
   }
   gulls(env, level === 2 ? 2 : level === 4 ? 4 : level === 5 ? 2 : 0);
   if (level === 5) fireworks(env);
@@ -790,14 +802,10 @@ function sand(env: SceneEnv): void {
     // Grains fixed in the world: the sand seems to pass under the feet
     for (let i = 0; i < 70; i++) {
       const worldX = random() * JOURNEY_PERIOD;
-      rect(
-        env,
-        scrolled(worldX, env.scroll, JOURNEY_PERIOD),
-        150 + random() * 66,
-        2,
-        1,
-        'rgba(120,80,30,0.25)',
-      );
+      const y = 150 + random() * 66;
+      for (const x of scrolledAll(worldX, env.scroll, JOURNEY_PERIOD)) {
+        rect(env, x, y, 2, 1, 'rgba(120,80,30,0.25)');
+      }
     }
     return;
   }
@@ -847,8 +855,9 @@ export function renderBeach(env: SceneEnv): void {
     drawProp(env, { k: 'tiki', x: 0, y: TIKI_Y }, tikiCenter(env));
   }
   for (const prop of list) {
-    const x = env.journey ? scrolled(prop.x, env.scroll, JOURNEY_PERIOD) : prop.x;
-    drawProp(env, prop, x);
+    for (const x of env.journey ? scrolledAll(prop.x, env.scroll, JOURNEY_PERIOD) : [prop.x]) {
+      drawProp(env, prop, x);
+    }
   }
   if (level === 5) palmBunting(env, list);
   if (env.journey && env.arrivedFor !== null) portal(env, env.arrivedFor, SAND_LANE);
@@ -860,9 +869,10 @@ export function beachLights(env: SceneEnv): Light[] {
   const list = (env.journey ? JOURNEY_PROPS : QG_PROPS)[level] ?? [];
   const lights: Light[] = [];
   for (const prop of list) {
-    const x = env.journey ? scrolled(prop.x, env.scroll, JOURNEY_PERIOD) : prop.x;
-    const light = lightOf(prop, x);
-    if (light) lights.push(light);
+    for (const x of env.journey ? scrolledAll(prop.x, env.scroll, JOURNEY_PERIOD) : [prop.x]) {
+      const light = lightOf(prop, x);
+      if (light) lights.push(light);
+    }
   }
   if (level === 4) {
     const lighthouseX = farXOf(env)(78);

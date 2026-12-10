@@ -1,4 +1,4 @@
-import { celestial, gradientRect, portal, rect, rng, scrolled, stars, tileArea } from './draw';
+import { celestial, gradientRect, portal, rect, rng, scrolledAll, stars, tileArea } from './draw';
 import { drawLampCones, drawLampPost, type Lamp, lampLights } from './lampposts';
 import type { ExtraCharacter, Light, SceneDef, SceneEnv, TimeOfDay } from './types';
 import { SCENE_H, SCENE_W } from './types';
@@ -518,14 +518,12 @@ function journey(env: SceneEnv): void {
   const random = rng(23);
   for (let i = 0; i < 70; i++) {
     const dark = random() > 0.5;
-    rect(
-      env,
-      scrolled(random() * JOURNEY_PERIOD, env.scroll, JOURNEY_PERIOD),
-      132 + random() * 88,
-      2 + random() * 3,
-      1,
-      dark ? 'rgba(120,80,40,0.22)' : 'rgba(255,230,170,0.22)',
-    );
+    const world = random() * JOURNEY_PERIOD;
+    const y = 132 + random() * 88;
+    const width = 2 + random() * 3;
+    for (const x of scrolledAll(world, env.scroll, JOURNEY_PERIOD)) {
+      rect(env, x, y, width, 1, dark ? 'rgba(120,80,40,0.22)' : 'rgba(255,230,170,0.22)');
+    }
   }
   for (const { dx } of baseSegments(env)) {
     rect(
@@ -562,12 +560,14 @@ function journey(env: SceneEnv): void {
     miniZombie(env, { x: dx + 780, feet: 158, variant: 1 }, 40);
     miniZombie(env, { x: dx + 960, feet: 164, variant: 3 }, 41);
   }
-  const at = (world: number): number => scrolled(world, env.scroll, JOURNEY_PERIOD);
-  cactus(env, at(70), 172);
-  cactus(env, at(430), 168);
-  sandbags(env, at(250), 178, 2, 2);
-  barrel(env, at(560), 176, '#6b7a4a');
-  cactus(env, at(700), 174);
+  const each = (world: number, paint: (x: number) => void): void => {
+    for (const x of scrolledAll(world, env.scroll, JOURNEY_PERIOD)) paint(x);
+  };
+  each(70, (x) => cactus(env, x, 172));
+  each(430, (x) => cactus(env, x, 168));
+  each(250, (x) => sandbags(env, x, 178, 2, 2));
+  each(560, (x) => barrel(env, x, 176, '#6b7a4a'));
+  each(700, (x) => cactus(env, x, 174));
   // sparks on the fence
   const { ctx } = env;
   ctx.save();
