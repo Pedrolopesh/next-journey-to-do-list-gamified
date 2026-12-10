@@ -259,15 +259,14 @@ export function drawTraffic(env: SceneEnv, lane: 'far' | 'near'): void {
 }
 
 /** Where the bus stands: at the curb, next to the stop (moves with the sidewalk). */
-const BUS_LENGTH = 124;
+export const BUS_LENGTH = 124;
 const BUS_BASE = CURB - 2;
 
-function busLeft(env: SceneEnv): number {
-  const margin = 220;
-  const center =
-    ((((BUS_STOP_WORLD - env.scroll + margin) % STREET_PERIOD) + STREET_PERIOD) % STREET_PERIOD) -
-    margin;
-  return Math.round(center - BUS_LENGTH / 2);
+/** Left edges of every copy of the bus (it repeats with the stop, so it enters from the edge). */
+export function busLefts(env: SceneEnv): number[] {
+  return scrolledAll(BUS_STOP_WORLD, env.scroll, STREET_PERIOD).map((center) =>
+    Math.round(center - BUS_LENGTH / 2),
+  );
 }
 
 /** Bus wheel: dark well (only above the ground), tire, rim and hub. */
@@ -294,8 +293,13 @@ function busWheel(env: SceneEnv, cx: number, y: number): void {
  * Drawn last on the street: the cars pass behind.
  */
 export function drawBus(env: SceneEnv): void {
-  const x = busLeft(env);
-  if (x > SCENE_W + 10 || x + BUS_LENGTH < -10) return;
+  for (const x of busLefts(env)) {
+    if (x > SCENE_W + 10 || x + BUS_LENGTH < -10) continue;
+    drawBusAt(env, x);
+  }
+}
+
+function drawBusAt(env: SceneEnv, x: number): void {
   const night = env.time === 'night';
   const body = '#2f6fe0';
   const glass = night ? '#ffe9a8' : '#9fd4f0';
@@ -395,14 +399,15 @@ export function streetLights(env: SceneEnv): Light[] {
       intensity: 0.75,
     });
   }
-  const bus = busLeft(env);
-  out.push({ x: bus + 20, y: BUS_BASE - 14, radius: 44, color: [255, 238, 180], intensity: 0.7 });
-  out.push({
-    x: bus + BUS_LENGTH / 2,
-    y: BUS_BASE - 34,
-    radius: 70,
-    color: [255, 235, 170],
-    intensity: 0.4,
-  });
+  for (const bus of busLefts(env)) {
+    out.push({ x: bus + 20, y: BUS_BASE - 14, radius: 44, color: [255, 238, 180], intensity: 0.7 });
+    out.push({
+      x: bus + BUS_LENGTH / 2,
+      y: BUS_BASE - 34,
+      radius: 70,
+      color: [255, 235, 170],
+      intensity: 0.4,
+    });
+  }
   return out.filter((light) => light.x > -80 && light.x < SCENE_W + 80);
 }
