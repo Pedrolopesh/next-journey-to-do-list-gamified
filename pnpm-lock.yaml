@@ -399,6 +399,13 @@ importers:
         version: 5.9.3
 
   apps/storybook:
+    dependencies:
+      '@nextjourney/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@nextjourney/insignias':
+        specifier: workspace:*
+        version: link:../../packages/insignias
     devDependencies:
       '@expo-google-fonts/pixelify-sans':
         specifier: 0.4.2
