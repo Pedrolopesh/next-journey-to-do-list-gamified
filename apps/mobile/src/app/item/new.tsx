@@ -1,5 +1,5 @@
 import type { ItemType } from '@nextjourney/contracts';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -8,13 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toApiError } from '@/api/errors';
 import { useCreateItem, useMe } from '@/api/queries';
 import { ItemForm } from '@/components/item-form';
+import { useWide } from '@/features/desktop/use-desktop';
 import { toast } from '@/features/feedback/toast-store';
 import { type ItemDraft, useItemDraftStore } from '@/features/items/item-draft-store';
 import { colors, modalTop } from '@/theme';
 
 const TYPES: readonly string[] = ['daily', 'todo', 'habit'];
 
-export default function NewItemScreen() {
+function NewItemScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -70,3 +71,8 @@ export default function NewItemScreen() {
 }
 
 const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: colors.bg.base } });
+
+/** The wide layouts edit items in the board panel, so this phone modal sends them there. */
+export default function NewItemRoute() {
+  return useWide() ? <Redirect href="/" /> : <NewItemScreen />;
+}

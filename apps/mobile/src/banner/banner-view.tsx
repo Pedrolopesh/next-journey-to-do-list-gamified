@@ -5,15 +5,9 @@ import {
 } from '@nextjourney/contracts';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  AppState,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, Text, View } from 'react-native';
 
+import { SkeletonBlock } from '@/components/states';
 import { colors, fontSize } from '@/theme';
 
 import { BannerFrame } from './banner-frame';
@@ -161,11 +155,7 @@ export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerVie
   );
 
   return (
-    <View
-      style={[styles.container, { aspectRatio }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-    >
+    <View style={[styles.container, { aspectRatio }]} aria-hidden>
       {html !== null && (
         <BannerFrame
           ref={frameRef}
@@ -178,7 +168,7 @@ export const BannerView = forwardRef<BannerViewHandle, Props>(function BannerVie
       )}
       {!revealed && !failed && (
         <View style={styles.fallback} pointerEvents="none">
-          <ActivityIndicator color={colors.brand.primaryLight} />
+          <SkeletonBlock style={StyleSheet.absoluteFill} />
         </View>
       )}
       {failed && (

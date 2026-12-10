@@ -9,10 +9,13 @@ import { queryKeys, useMe, useStories } from '@/api/queries';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { OnboardingScreen } from '@/components/onboarding-screen';
+import { ScreenFrame } from '@/components/screen-frame';
 import { ErrorState, SkeletonList } from '@/components/states';
+import { StoryCards, StoryDetailsModal } from '@/components/story-cards';
 import { StoryChips } from '@/components/story-chips';
 import { playSfx } from '@/features/audio/sfx';
 import { useMusicPreview } from '@/features/audio/use-music-preview';
+import { useDesktop, useWide } from '@/features/desktop/use-desktop';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 import { STORY_IMAGES } from '@/features/onboarding/story-art';
@@ -26,9 +29,12 @@ export default function ChangeStoryScreen() {
   const { data: me } = useMe();
   const stories = useStories();
   const [picked, setPicked] = useState<string | null>(null);
+  const [details, setDetails] = useState<string | null>(null);
+  const wide = useWide();
+  const desktop = useDesktop();
   // Starts on the story that is active today
   const selected = picked ?? me?.story?.slug ?? null;
-  useMusicPreview(selected);
+  useMusicPreview(details ?? selected);
   const { run, loading } = useAction({
     name: 'story.change',
     success: t('story.saved'),
@@ -46,9 +52,56 @@ export default function ChangeStoryScreen() {
     });
     if (ok) {
       playSfx('confirm');
-      router.back();
+      // Opened straight from the address bar there is nothing behind it
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
     }
   };
+
+  // Browser and tablet: the page of the app, with the stories as cards side by side
+  if (wide) {
+    return (
+      <ScreenFrame title={t('story.changeTitle')}>
+        <Text style={styles.subtitle}>{t('story.changeSubtitle')}</Text>
+        {stories.isPending ? (
+          <SkeletonList rows={4} />
+        ) : stories.isError ? (
+          <ErrorState
+            message={t('items.load')}
+            retryLabel={t('items.retry')}
+            onRetry={() => {
+              void stories.refetch();
+            }}
+          />
+        ) : (
+          <>
+            <StoryCards
+              stories={stories.data}
+              selected={selected}
+              onSelect={setPicked}
+              onInfo={setDetails}
+              grid
+              columns={desktop ? 3 : 2}
+            />
+            <View style={styles.confirm}>
+              <Button
+                label={t('story.changeConfirm')}
+                loading={loading}
+                disabled={!selected || selected === me?.story?.slug}
+                onPress={() => void confirm()}
+              />
+            </View>
+            <StoryDetailsModal
+              story={stories.data.find((story) => story.slug === details)}
+              onClose={() => {
+                setDetails(null);
+              }}
+            />
+          </>
+        )}
+      </ScreenFrame>
+    );
+  }
 
   return (
     <OnboardingScreen
@@ -113,6 +166,8 @@ export default function ChangeStoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  subtitle: { color: colors.text.secondary, fontSize: fontSize[14], marginBottom: space[16] },
+  confirm: { width: '100%', maxWidth: 360, marginTop: space[16] },
   banner: { width: '100%', height: 'auto', aspectRatio: 39 / 19 },
   back: { position: 'absolute', left: space[8], top: space[8] },
   description: {

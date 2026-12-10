@@ -11,9 +11,9 @@ import {
   IconUser,
 } from '@tabler/icons-react-native';
 import { type Href, usePathname } from 'expo-router';
-import { type ComponentProps, type ComponentRef, type Ref, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMe } from '@/api/queries';
@@ -22,10 +22,12 @@ import { CoinsInfoModal } from '@/components/info-modals';
 import { PixelArt } from '@/components/pixel-art';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import { useBoardStore } from '@/features/desktop/board-store';
+import { searchField } from '@/features/desktop/search-field';
 import { useTablet } from '@/features/desktop/use-desktop';
 import { useGo } from '@/features/desktop/use-go';
 import { characterLayers } from '@/features/qg/character-layers';
 import { useTourStore } from '@/features/tour/tour-store';
+import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, ledge, radius } from '@/theme';
 
 import { QuestButton } from './quest-button';
@@ -35,17 +37,8 @@ const logo = require('../../../assets/images/logo-livro.png') as number;
 
 const BAR_HEIGHT = 64;
 
-type Props = {
-  /** Where the guided tour points; only the board gives them. */
-  linksRef?: ComponentProps<typeof View>['ref'];
-  newRef?: ComponentProps<typeof View>['ref'];
-  searchRef?: Ref<ComponentRef<typeof TextInput>>;
-  /** On the board the panel opens in place; elsewhere the bar goes to the board first. */
-  onNew?: () => void;
-};
-
-/** Top navigation of the desktop layout, the same on every page. */
-export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
+/** Top navigation of the wide layout; it stays in place while the pages change under it. */
+export function TopBar() {
   const { t } = useTranslation();
   const path = usePathname();
   const go = useGo();
@@ -54,7 +47,10 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
   const search = useBoardStore((state) => state.search);
   const [menu, setMenu] = useState(false);
   const [coinsInfo, setCoinsInfo] = useState(false);
-  const board = onNew !== undefined;
+  // The board shows the coins in its own counter
+  const board = path === '/';
+  const linksTarget = useTourTarget('desktop-links');
+  const newTarget = useTourTarget('desktop-new');
   const tablet = useTablet();
   const insets = useSafeAreaInsets();
   // On a tablet the field only opens from the magnifier, and stays while there is a search
@@ -102,7 +98,7 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
       )}
       {/* The search takes the place of the links while it is open on a tablet */}
       {tablet && searchOpen ? null : (
-        <View ref={linksRef} style={[styles.links, tablet && styles.linksTablet]}>
+        <View ref={linksTarget} style={[styles.links, tablet && styles.linksTablet]}>
           {links.map(({ label, href, Icon }) => (
             <QuestButton
               key={label}
@@ -123,7 +119,7 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
       <View style={styles.spacer} />
       {searchOpen ? (
         <QuestInput
-          ref={searchRef}
+          ref={searchField}
           box={tablet ? styles.searchTablet : styles.search}
           autoFocus={searching}
           value={search}
@@ -146,16 +142,12 @@ export function TopBar({ linksRef, newRef, searchRef, onNew }: Props) {
           }}
         />
       )}
-      <View ref={newRef}>
+      <View ref={newTarget}>
         <QuestButton
           primary
           label={tablet ? t('desktop.new') : t('items.newItem')}
           icon={<IconPlus size={16} color={colors.text.onPrimary} strokeWidth={2.5} />}
           onPress={() => {
-            if (onNew) {
-              onNew();
-              return;
-            }
             useBoardStore.getState().requestNew(true);
             go('/');
           }}

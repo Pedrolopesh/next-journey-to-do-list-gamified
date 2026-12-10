@@ -1,17 +1,15 @@
 import { type Href, usePathname, useRouter } from 'expo-router';
 
 /**
- * Navigation between the desktop pages: from the board a page is stacked on it, and from one page
- * to another it takes its place, so the stack never grows with each click on the top bar.
+ * Navigation between the pages of the wide layout. `navigate` goes back to the page when it is
+ * already in the stack (the board, the profile tab) and adds it otherwise, so every link of the
+ * top bar works from any page and the browser's back button follows the visited pages.
  */
 export function useGo(): (href: Href) => void {
   const router = useRouter();
   const path = usePathname();
   return (href) => {
     if (href === path) return;
-    if (href === '/') router.dismissTo('/');
-    // the profile is a tab, like the board: replacing it would remove the board underneath
-    else if (path === '/' || path === '/profile') router.push(href);
-    else router.replace(href);
+    router.navigate(href);
   };
 }

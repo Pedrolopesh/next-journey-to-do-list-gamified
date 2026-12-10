@@ -1,18 +1,18 @@
 import type { Icon } from '@tabler/icons-react-native';
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/button';
-import { colors, fontSize, radius, space } from '@/theme';
+import { colors, fontSize, NATIVE_DRIVER, radius, space } from '@/theme';
 
-/** Gray lines pulsing while the list loads (skeleton). */
-export function SkeletonList({ rows = 3 }: { rows?: number }) {
+/** One opacity value that pulses, shared by the pieces of a skeleton so they breathe together. */
+function usePulse(): Animated.Value {
   const [opacity] = useState(() => new Animated.Value(0.5));
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.5, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(opacity, { toValue: 0.5, duration: 700, useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();
@@ -20,11 +20,34 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
       loop.stop();
     };
   }, [opacity]);
+  return opacity;
+}
 
+/** A gray block pulsing where something is about to appear. */
+export function SkeletonBlock({ style }: { style?: StyleProp<ViewStyle> }) {
+  const opacity = usePulse();
+  return <Animated.View aria-hidden style={[styles.skeletonBlock, style, { opacity }]} />;
+}
+
+/** Gray lines pulsing while the list loads (skeleton). */
+export function SkeletonList({ rows = 3 }: { rows?: number }) {
+  const opacity = usePulse();
   return (
-    <View style={styles.skeletonList} accessibilityElementsHidden importantForAccessibility="no">
+    <View style={styles.skeletonList} aria-hidden>
       {Array.from({ length: rows }, (_, index) => (
         <Animated.View key={index} style={[styles.skeletonRow, { opacity }]} />
+      ))}
+    </View>
+  );
+}
+
+/** Gray tiles in a grid, for the galleries (achievements). */
+export function SkeletonGrid({ cells = 12 }: { cells?: number }) {
+  const opacity = usePulse();
+  return (
+    <View style={styles.skeletonGrid} aria-hidden>
+      {Array.from({ length: cells }, (_, index) => (
+        <Animated.View key={index} style={[styles.skeletonCell, { opacity }]} />
       ))}
     </View>
   );
@@ -46,7 +69,7 @@ export function EmptyState({
   return (
     <View style={styles.empty} accessibilityRole="summary">
       {IconComponent ? (
-        <View style={styles.emptyIcon} accessibilityElementsHidden importantForAccessibility="no">
+        <View style={styles.emptyIcon} aria-hidden>
           <IconComponent size={36} color={colors.brand.primaryLight} strokeWidth={1.75} />
         </View>
       ) : null}
@@ -80,6 +103,19 @@ export function ErrorState({
 
 const styles = StyleSheet.create({
   skeletonList: { gap: space[8], paddingVertical: space[12] },
+  skeletonBlock: { borderRadius: radius.card, backgroundColor: colors.bg.surface },
+  skeletonGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space[12],
+    paddingVertical: space[12],
+  },
+  skeletonCell: {
+    width: 104,
+    height: 112,
+    borderRadius: radius.card,
+    backgroundColor: colors.bg.surface,
+  },
   skeletonRow: { height: 68, borderRadius: radius.card, backgroundColor: colors.bg.surface },
   empty: {
     alignItems: 'center',

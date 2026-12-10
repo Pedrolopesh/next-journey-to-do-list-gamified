@@ -31,8 +31,8 @@ export default function TabsLayout() {
         detachInactiveScreens={false}
         screenOptions={{
           headerShown: false,
-          // Tab switch with a short fade, no hard cut
-          animation: 'fade',
+          // A phone fades between tabs; the wide layout swaps the page and fades its content in
+          animation: desktop ? 'none' : 'fade',
           // All tabs mount at once: the first visit to each one does not wait for the banner to load
           lazy: desktop,
           sceneStyle: { backgroundColor: colors.bg.base },

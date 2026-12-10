@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -45,7 +46,8 @@ function useNoReturn(enabled: boolean): void {
   }, [enabled, navigation]);
   useFocusEffect(
     useCallback(() => {
-      if (!enabled) return undefined;
+      // The browser has no hardware back button
+      if (!enabled || Platform.OS === 'web') return undefined;
       // Returning true tells Android the press was handled, so the screen stays
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
       return () => {

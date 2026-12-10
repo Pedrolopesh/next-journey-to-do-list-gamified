@@ -16,18 +16,17 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FadeIn } from '@/components/fade-in';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import type { ShellPage } from '@/features/desktop/shell-context';
 import { useTablet } from '@/features/desktop/use-desktop';
 import { useGo } from '@/features/desktop/use-go';
 import { colors, ledge, pixelText, radius } from '@/theme';
 
-import { TopBar } from './top-bar';
-
 /** Widest a form or a text page gets, so the lines stay readable. */
 const READING_WIDTH = 880;
 /** Galleries use the whole window. */
-const FULL_WIDTH_PATHS = ['/achievements', '/profile', '/settings/character'];
+const FULL_WIDTH_PATHS = ['/achievements', '/profile', '/settings/character', '/story/change'];
 
 const isAccount = (path: string): boolean =>
   path === '/profile' || path.startsWith('/settings') || path.startsWith('/legal');
@@ -48,18 +47,18 @@ export function DesktopShell({
   const tablet = useTablet();
   const insets = useSafeAreaInsets();
   const account = isAccount(path);
+  const column = stacked || (tablet && account);
   return (
     <View style={styles.page}>
-      <TopBar />
       <View
         style={[
           styles.body,
-          (stacked || (tablet && account)) && styles.stacked,
+          column && styles.stacked,
           { paddingBottom: Math.max(16, insets.bottom) },
         ]}
       >
         {account ? <AccountMenu row={tablet} /> : null}
-        {children}
+        <FadeIn style={[styles.pageBody, column && styles.stacked]}>{children}</FadeIn>
       </View>
     </View>
   );
@@ -235,6 +234,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg.surface,
   },
   fill: { flex: 1 },
+  pageBody: { flexDirection: 'row', gap: 12, minHeight: 0 },
   stacked: { flexDirection: 'column' },
   contentTablet: { padding: 16 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
