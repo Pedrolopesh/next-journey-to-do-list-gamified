@@ -342,22 +342,11 @@ h3 {
   color: var(--muted);
   font-size: 18px;
 }
-.soon {
+.get {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 20px 0;
-  font-family: var(--pixel);
-  font-weight: 500;
-  font-size: 18px;
-}
-.soon::before {
-  width: 10px;
-  height: 10px;
-  background: #22c55e;
-  box-shadow: 0 0 12px #22c55e;
-  content: '';
-  animation: blink 1.4s steps(1) infinite;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 24px 0 20px;
 }
 
 /* ---- Scenes ---- */
