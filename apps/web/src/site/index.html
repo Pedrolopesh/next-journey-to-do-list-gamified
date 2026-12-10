@@ -7,7 +7,7 @@
     <title>Next Journey: suas tarefas viram uma aventura</title>
     <meta
       name="description"
-      content="Lista de tarefas gamificada: diários, tarefas e hábitos rendem EXP e moedas e fazem o seu herói avançar por uma história em capítulos."
+      content="Lista de tarefas gamificada: diários, tarefas e hábitos rendem EXP e moedas e fazem o seu herói avançar por uma história em capítulos. Para usar no navegador, no iPhone e no Android."
     />
     <link rel="icon" type="image/png" href="../../../mobile/assets/images/favicon.png" />
   </head>
@@ -36,10 +36,23 @@
           <h1>A sua <span>próxima Jornada</span></h1>
           <p class="lead">
             Cada tarefa que você conclui é um passo da história do seu herói. Organize o dia,
-            mantenha os hábitos e veja o mundo avançar.
+            mantenha os hábitos e veja o mundo avançar, no navegador ou no celular.
           </p>
-          <p class="soon">Em breve para iPhone e Android</p>
-          <a class="button big shine" href="#como-funciona" data-art="flag">Ver como funciona</a>
+          <div class="get" role="group" aria-label="Onde jogar">
+            <a class="button big shine" href="/app" data-art="flag">Jogar na web</a>
+            <!-- The store buttons get their href when the apps are published (data-store marks them) -->
+            <a class="button outline store" data-store="app-store" aria-disabled="true">
+              Baixar na App Store
+              <small>Em breve</small>
+            </a>
+            <a class="button outline store" data-store="google-play" aria-disabled="true">
+              Baixar no Google Play
+              <small>Em breve</small>
+            </a>
+          </div>
+          <a class="button outline small" href="#como-funciona" data-art="tasks"
+            >Ver como funciona</a
+          >
         </div>
         <div class="stage-box">
           <div class="stage" id="hero-stage">

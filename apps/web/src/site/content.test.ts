@@ -22,6 +22,15 @@ describe('presentation page', () => {
     expect(BADGES).toHaveLength(8);
   });
 
+  it('offers the web app and both stores, the stores without a link until the apps are published', () => {
+    expect(page).toContain('href="/app"');
+    for (const store of ['app-store', 'google-play']) {
+      const tag = page.match(new RegExp(`<a[^>]*data-store="${store}"[^>]*>`))?.[0] ?? '';
+      expect(tag, store).toContain('aria-disabled="true"');
+      expect(tag, store).not.toContain('href');
+    }
+  });
+
   it('has the pixel art of every button and of the footer', () => {
     const buttons = [...page.matchAll(/data-art="([^"]+)"/g)].map((match) => match[1]);
     expect(buttons.length).toBeGreaterThan(0);

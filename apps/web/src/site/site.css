@@ -342,22 +342,28 @@ h3 {
   color: var(--muted);
   font-size: 18px;
 }
-.soon {
+.get {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 20px 0;
-  font-family: var(--pixel);
-  font-weight: 500;
-  font-size: 18px;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 24px 0 20px;
 }
-.soon::before {
-  width: 10px;
-  height: 10px;
-  background: #22c55e;
-  box-shadow: 0 0 12px #22c55e;
-  content: '';
-  animation: blink 1.4s steps(1) infinite;
+/* A store button without its link yet: it reads as unavailable and does not react to the pointer */
+.button.store[aria-disabled='true'] {
+  flex-direction: column;
+  gap: 0;
+  filter: saturate(0.6);
+  cursor: default;
+}
+.button.store[aria-disabled='true']:hover,
+.button.store[aria-disabled='true']:active {
+  box-shadow: 0 4px 0 var(--ledge);
+  filter: saturate(0.6);
+  transform: none;
+}
+.button.store small {
+  color: var(--gold);
+  font-size: 13px;
 }
 
 /* ---- Scenes ---- */
