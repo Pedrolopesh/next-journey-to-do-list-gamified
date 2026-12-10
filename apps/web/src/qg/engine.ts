@@ -10,7 +10,7 @@ import {
   recolorPixels,
   type Selection,
 } from './compose';
-import { extrasOf, followSpot, journeySpot, patrolSpot } from './extras';
+import { extrasOf, followSpot, journeySpots, patrolSpot } from './extras';
 import { SCENES } from './scenes';
 import { applyTint, drawLights, vignette } from './scenes/lighting';
 import {
@@ -349,12 +349,14 @@ export function createQgEngine(options: QgEngineOptions): QgEngine {
       drawables.push({
         y: extra.feetY,
         draw: () => {
-          let spot = { x: extra.x, direction: extra.direction };
+          let spots = [{ x: extra.x, direction: extra.direction }];
           if (walking && extra.follow)
-            spot = followSpot(extra.follow, heroX + middle, clock, chase);
-          else if (walking) spot = journeySpot(extra, scroll, clock, def.journeyPeriod ?? 820);
-          else if (extra.patrol) spot = patrolSpot(extra.patrol, clock);
-          drawCharacter(layers, extra.anim, spot.direction, spot.x, extra.feetY, clock);
+            spots = [followSpot(extra.follow, heroX + middle, clock, chase)];
+          else if (walking) spots = journeySpots(extra, scroll, clock, def.journeyPeriod ?? 820);
+          else if (extra.patrol) spots = [patrolSpot(extra.patrol, clock)];
+          for (const spot of spots) {
+            drawCharacter(layers, extra.anim, spot.direction, spot.x, extra.feetY, clock);
+          }
         },
       });
     }

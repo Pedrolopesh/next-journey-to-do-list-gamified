@@ -1,4 +1,4 @@
-import { rect, scrolled } from './draw';
+import { rect, scrolledAll } from './draw';
 import { drawLampPost, type Lamp, lampHead } from './lampposts';
 import type { Light, SceneEnv } from './types';
 import { SCENE_W } from './types';
@@ -19,12 +19,14 @@ export const LAMP_WORLD = [80, 380, 680];
 const BUS_STOP_WORLD = 520;
 
 const LAMPS_SCREEN = (env: SceneEnv): Lamp[] =>
-  LAMP_WORLD.map((world) => ({
-    x: Math.round(scrolled(world, env.scroll, STREET_PERIOD)),
-    baseY: LAMP_BASE,
-    h: 60,
-    dir: 1 as const,
-  })).filter((lamp) => lamp.x > -30 && lamp.x < SCENE_W + 30);
+  LAMP_WORLD.flatMap((world) =>
+    scrolledAll(world, env.scroll, STREET_PERIOD).map((x) => ({
+      x: Math.round(x),
+      baseY: LAMP_BASE,
+      h: 60,
+      dir: 1 as const,
+    })),
+  ).filter((lamp) => lamp.x > -30 && lamp.x < SCENE_W + 30);
 
 /** Two-lane asphalt, curb and sidewalk with joints that pass under the feet. */
 export function ground(env: SceneEnv): void {
@@ -257,15 +259,14 @@ export function drawTraffic(env: SceneEnv, lane: 'far' | 'near'): void {
 }
 
 /** Where the bus stands: at the curb, next to the stop (moves with the sidewalk). */
-const BUS_LENGTH = 124;
+export const BUS_LENGTH = 124;
 const BUS_BASE = CURB - 2;
 
-function busLeft(env: SceneEnv): number {
-  const margin = 220;
-  const center =
-    ((((BUS_STOP_WORLD - env.scroll + margin) % STREET_PERIOD) + STREET_PERIOD) % STREET_PERIOD) -
-    margin;
-  return Math.round(center - BUS_LENGTH / 2);
+/** Left edges of every copy of the bus (it repeats with the stop, so it enters from the edge). */
+export function busLefts(env: SceneEnv): number[] {
+  return scrolledAll(BUS_STOP_WORLD, env.scroll, STREET_PERIOD).map((center) =>
+    Math.round(center - BUS_LENGTH / 2),
+  );
 }
 
 /** Bus wheel: dark well (only above the ground), tire, rim and hub. */
@@ -292,8 +293,13 @@ function busWheel(env: SceneEnv, cx: number, y: number): void {
  * Drawn last on the street: the cars pass behind.
  */
 export function drawBus(env: SceneEnv): void {
-  const x = busLeft(env);
-  if (x > SCENE_W + 10 || x + BUS_LENGTH < -10) return;
+  for (const x of busLefts(env)) {
+    if (x > SCENE_W + 10 || x + BUS_LENGTH < -10) continue;
+    drawBusAt(env, x);
+  }
+}
+
+function drawBusAt(env: SceneEnv, x: number): void {
   const night = env.time === 'night';
   const body = '#2f6fe0';
   const glass = night ? '#ffe9a8' : '#9fd4f0';
@@ -366,7 +372,8 @@ function busStop(env: SceneEnv, x: number): void {
 
 /** Sidewalk: lampposts and bus stop, drawn behind the character. */
 export function sidewalkProps(env: SceneEnv): void {
-  busStop(env, Math.round(scrolled(BUS_STOP_WORLD, env.scroll, STREET_PERIOD)) - 28);
+  for (const x of scrolledAll(BUS_STOP_WORLD, env.scroll, STREET_PERIOD))
+    busStop(env, Math.round(x) - 28);
   for (const lamp of LAMPS_SCREEN(env)) drawLampPost(env, lamp);
 }
 
@@ -378,8 +385,9 @@ export function streetLights(env: SceneEnv): Light[] {
     out.push({ x: head.x, y: head.y, radius: 26, color: [255, 236, 160], intensity: 0.9 });
     out.push({ x: head.x, y: LAMP_BASE - 6, radius: 60, color: [255, 232, 170], intensity: 0.42 });
   }
-  const stop = scrolled(BUS_STOP_WORLD, env.scroll, STREET_PERIOD);
-  out.push({ x: stop, y: STOP_BASE - 34, radius: 48, color: [255, 240, 190], intensity: 0.5 });
+  for (const stop of scrolledAll(BUS_STOP_WORLD, env.scroll, STREET_PERIOD)) {
+    out.push({ x: stop, y: STOP_BASE - 34, radius: 48, color: [255, 240, 190], intensity: 0.5 });
+  }
   for (const car of traffic(env)) {
     const length = LENGTH[car.model] * car.scale;
     const front = car.dir > 0 ? car.x + length + 8 : car.x - 8;
@@ -391,14 +399,15 @@ export function streetLights(env: SceneEnv): Light[] {
       intensity: 0.75,
     });
   }
-  const bus = busLeft(env);
-  out.push({ x: bus + 20, y: BUS_BASE - 14, radius: 44, color: [255, 238, 180], intensity: 0.7 });
-  out.push({
-    x: bus + BUS_LENGTH / 2,
-    y: BUS_BASE - 34,
-    radius: 70,
-    color: [255, 235, 170],
-    intensity: 0.4,
-  });
+  for (const bus of busLefts(env)) {
+    out.push({ x: bus + 20, y: BUS_BASE - 14, radius: 44, color: [255, 238, 180], intensity: 0.7 });
+    out.push({
+      x: bus + BUS_LENGTH / 2,
+      y: BUS_BASE - 34,
+      radius: 70,
+      color: [255, 235, 170],
+      intensity: 0.4,
+    });
+  }
   return out.filter((light) => light.x > -80 && light.x < SCENE_W + 80);
 }

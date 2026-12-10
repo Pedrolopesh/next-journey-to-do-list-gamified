@@ -25,7 +25,7 @@ Applies to creating, changing or reviewing any scene in `apps/web/src/qg/scenes`
 3. **Soft and short sway.** Leaves, flags and flames: amplitude of 1 px or less, a period of several seconds. Prefer discrete 1 px steps to fractional movement.
 4. **Rare objects have a long cycle.** Whatever is big or eye-catching (pier, bonfire with the group, bridge, bus stop) uses a cycle of 1800 px or more; otherwise it looks like it shows up all the time. Two objects that must not meet (bonfire and bar) move on the same cycle, with a fixed distance between them.
 5. **Distant layers scroll slowly** (factor 0.03 to 0.5), each with its own cycle. Objects attached to the same group (pier and moored boats) scroll with the same factor.
-6. **When the cycle wraps around, the object disappears off screen** (use `scrolled`, which has a 100 px margin) and never in the middle of it.
+6. **When the cycle wraps around, the object disappears off screen** and never in the middle of it. The wide strip of the browser app is wider than one cycle (about 900 px against 820), so an object drawn once per cycle would pop in inside the picture. Position journey objects with `scrolledAll` (one position per repetition, a plain `scrolled` when one cycle already covers the screen) and draw every copy; the kit in `level-kit.ts` and `journeySpots` for extras already do. `wide-journey.test.ts` draws every scene at a wide width.
 7. **Vehicles move in the lane and in the direction of the headlights.** A car and a bus have a front, a back, wheels at the ends and go in the direction of the front.
 
 ## 4. Drawing recognizable objects
