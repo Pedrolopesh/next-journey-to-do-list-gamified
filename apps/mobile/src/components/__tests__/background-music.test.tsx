@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
+import { useSessionStore } from '@/auth/session-store';
 import { useAudioStore } from '@/features/audio/audio-store';
 import { BackgroundMusic } from '@/features/audio/background-music';
 
@@ -15,12 +16,19 @@ jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => mockPlayer),
 }));
 jest.mock('@/features/audio/sfx', () => ({ preloadSfx: jest.fn() }));
-jest.mock('@/features/audio/use-track-source', () => ({ useTrackSource: () => 1 }));
-jest.mock('@/api/queries', () => ({ useMe: () => ({ data: undefined }) }));
+const mockSource = jest.fn<number | string | null, [string | null | undefined]>(() => 1);
+jest.mock('@/features/audio/use-track-source', () => ({
+  useTrackSource: (scene: string | null | undefined) => mockSource(scene),
+}));
+const mockMe = jest.fn(() => ({ data: undefined, isLoading: false }));
+jest.mock('@/api/queries', () => ({ useMe: () => mockMe() }));
 
 describe('BackgroundMusic', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSource.mockReturnValue(1);
+    useSessionStore.setState({ status: 'signedOut' });
+    mockMe.mockReturnValue({ data: undefined, isLoading: false });
   });
 
   it('respects the silent switch and other apps, and plays when on', async () => {
@@ -32,6 +40,35 @@ describe('BackgroundMusic', () => {
     });
     expect(createAudioPlayer).toHaveBeenCalled();
     expect(mockPlayer.play).toHaveBeenCalled();
+  });
+
+  it('asks for the theme only when no scenery is saved', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    await render(<BackgroundMusic />);
+    expect(mockSource).toHaveBeenLastCalledWith(null);
+  });
+
+  it('asks for the saved scenery, not the theme', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    mockMe.mockReturnValue({ data: { story: { slug: 'rooftop' } } as never, isLoading: false });
+    await render(<BackgroundMusic />);
+    expect(mockSource).toHaveBeenLastCalledWith('rooftop');
+  });
+
+  it('plays nothing while the profile is loading or the track is not there yet', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    mockMe.mockReturnValue({ data: undefined, isLoading: true });
+    mockSource.mockReturnValue(null);
+    await render(<BackgroundMusic />);
+    expect(mockSource).toHaveBeenLastCalledWith(undefined);
+    expect(createAudioPlayer).not.toHaveBeenCalled();
+  });
+
+  it('waits while the saved session is being restored', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    useSessionStore.setState({ status: 'loading' });
+    await render(<BackgroundMusic />);
+    expect(mockSource).toHaveBeenLastCalledWith(undefined);
   });
 
   it('stays quiet when the person turned the music off', async () => {

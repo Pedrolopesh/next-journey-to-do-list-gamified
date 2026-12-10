@@ -1,4 +1,4 @@
-import type { SceneEnv, TimeOfDay } from './types';
+import { SCENE_W, type SceneEnv, type TimeOfDay } from './types';
 
 /** Fixed pseudo-random generator: the same seed always draws the same scene. */
 export function rng(seed: number): () => number {
@@ -41,13 +41,28 @@ export function shadedBlock(
   rect(env, x, y + h - 1, w, 1, dark);
 }
 
+/** How far past either edge of the screen an object can be and still be drawn. */
+const SCROLL_MARGIN = 100;
+
 /**
  * Screen position of a scrolling scenery object: the scenery passes from right to left and
  * restarts every `period` px. A `factor` below 1 makes distant layers move slower.
  */
 export function scrolled(world: number, scroll: number, period: number, factor = 1): number {
-  const margin = 100;
-  return ((((world - scroll * factor + margin) % period) + period) % period) - margin;
+  return ((((world - scroll * factor + SCROLL_MARGIN) % period) + period) % period) - SCROLL_MARGIN;
+}
+
+/**
+ * Every screen position of a scrolling object, one per repetition of the world. The wide strip
+ * shows more than one `period`, and an object that is drawn once per cycle would pop into view
+ * inside the picture instead of entering from its edge.
+ */
+export function scrolledAll(world: number, scroll: number, period: number, factor = 1): number[] {
+  const copies = Math.max(1, Math.ceil((SCENE_W + 2 * SCROLL_MARGIN) / period));
+  const span = period * copies;
+  return Array.from({ length: copies }, (_, copy) =>
+    scrolled(world + copy * period, scroll, span, factor),
+  );
 }
 
 /** Picks a value according to the time of day. */

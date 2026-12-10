@@ -4,7 +4,7 @@ import {
   portal,
   rect,
   rng,
-  scrolled,
+  scrolledAll,
   sky,
   sprite,
   tileArea,
@@ -414,33 +414,39 @@ const TREE_LAYERS: { trees: Tree[]; factor: number; base: number; scale: number;
     { trees: NEAR_TREES, factor: 1, base: 172, scale: 1, bush: 0.5 },
   ];
 
-const lakeBox = (env: SceneEnv): LakeBox => ({
-  cx: Math.round(scrolled(HOUSE_X - 100, env.scroll, FOREST_PERIOD, HOUSE_FACTOR)),
-  cy: 141,
-  rx: 46,
-  ry: 10,
-});
+/** Every copy of the lake, one per cycle (the wide strip shows more than one). */
+const lakeBoxes = (env: SceneEnv): LakeBox[] =>
+  scrolledAll(HOUSE_X - 100, env.scroll, FOREST_PERIOD, HOUSE_FACTOR).map((cx) => ({
+    cx: Math.round(cx),
+    cy: 141,
+    rx: 46,
+    ry: 10,
+  }));
 
 /** Flowers and tall grass attached to the ground: they pass under the feet, with no puddles in the way. */
 function journeyFlowers(env: SceneEnv): void {
   const random = rng(17);
   const colors = ['#ff6fa8', '#ffd23f', '#ffffff', '#b08aff', '#ff8a3d', '#6fd3ff'];
   for (let i = 0; i < 80; i++) {
-    const x = scrolled(random() * 820, env.scroll, 820);
+    const world = random() * 820;
     const y = HORIZON + 26 + Math.floor(random() * 88);
     if (y > PATH_TOP - 4 && y < PATH_BOTTOM + 2) continue;
     const color = colors[i % colors.length] ?? '#fff';
     const sway = Math.round(Math.sin(env.t * 1.6 + i) * 0.6);
-    rect(env, x, y + 2, 1, 3, '#2f9a4a');
-    rect(env, x - 1 + sway, y, 3, 1, color);
-    rect(env, x + sway, y - 1, 1, 3, color);
-    rect(env, x + sway, y, 1, 1, '#ffe14a');
+    for (const x of scrolledAll(world, env.scroll, 820)) {
+      rect(env, x, y + 2, 1, 3, '#2f9a4a');
+      rect(env, x - 1 + sway, y, 3, 1, color);
+      rect(env, x + sway, y - 1, 1, 3, color);
+      rect(env, x + sway, y, 1, 1, '#ffe14a');
+    }
   }
   for (let i = 0; i < 40; i++) {
-    const x = scrolled(random() * 820, env.scroll, 820);
+    const world = random() * 820;
     const y = HORIZON + 28 + random() * 86;
-    rect(env, x, y, 1, 3, 'rgba(30,110,50,0.55)');
-    rect(env, x + 2, y + 1, 1, 2, 'rgba(30,110,50,0.55)');
+    for (const x of scrolledAll(world, env.scroll, 820)) {
+      rect(env, x, y, 1, 3, 'rgba(30,110,50,0.55)');
+      rect(env, x + 2, y + 1, 1, 2, 'rgba(30,110,50,0.55)');
+    }
   }
 }
 
@@ -449,10 +455,11 @@ function treeItems(env: SceneEnv): { y: number; draw: () => void }[] {
   const out: { y: number; draw: () => void }[] = [];
   for (const layer of TREE_LAYERS) {
     for (const item of layer.trees) {
-      const x = scrolled(item.x, env.scroll, FOREST_PERIOD, layer.factor);
       const bush = item.kind === 'bushA' || item.kind === 'bushB';
       const scale = bush ? layer.scale * 0.55 : layer.scale;
-      out.push({ y: layer.base, draw: () => tree(env, item.kind, x, layer.base, scale) });
+      for (const x of scrolledAll(item.x, env.scroll, FOREST_PERIOD, layer.factor)) {
+        out.push({ y: layer.base, draw: () => tree(env, item.kind, x, layer.base, scale) });
+      }
     }
   }
   return out;
@@ -475,8 +482,9 @@ function journey(env: SceneEnv): void {
     for (let i = 0; i < 4; i++) rect(env, 70 + i * 70, 0, 12, HORIZON, 'rgba(255,255,220,0.08)');
   }
   hills(env, env.scroll * 0.08, env.scroll * 0.16);
-  const house = Math.round(scrolled(HOUSE_X, env.scroll, FOREST_PERIOD, HOUSE_FACTOR));
-  cabin(env, house, HORIZON + 24);
+  for (const house of scrolledAll(HOUSE_X, env.scroll, FOREST_PERIOD, HOUSE_FACTOR)) {
+    cabin(env, Math.round(house), HORIZON + 24);
+  }
   tileArea(
     env,
     env.tiles.grass,
@@ -492,7 +500,7 @@ function journey(env: SceneEnv): void {
     by(env.time, 'rgba(255,240,220,0.35)', 'rgba(255,255,240,0.28)', 'rgba(120,150,220,0.18)'),
     'rgba(255,255,255,0)',
   ]);
-  lake(env, lakeBox(env));
+  for (const box of lakeBoxes(env)) lake(env, box);
   // Packed dirt path under the feet
   rect(
     env,
@@ -506,14 +514,10 @@ function journey(env: SceneEnv): void {
   rect(env, 0, PATH_BOTTOM - 1, SCENE_W, 1, 'rgba(90,60,30,0.35)');
   const pebbles = rng(5);
   for (let i = 0; i < 26; i++) {
-    rect(
-      env,
-      scrolled(pebbles() * 820, env.scroll, 820),
-      PATH_TOP + 3 + pebbles() * (PATH_BOTTOM - PATH_TOP - 6),
-      2,
-      1,
-      'rgba(110,80,40,0.45)',
-    );
+    const world = pebbles() * 820;
+    const y = PATH_TOP + 3 + pebbles() * (PATH_BOTTOM - PATH_TOP - 6);
+    for (const x of scrolledAll(world, env.scroll, 820))
+      rect(env, x, y, 2, 1, 'rgba(110,80,40,0.45)');
   }
   journeyFlowers(env);
   butterflies(env);
@@ -567,14 +571,22 @@ export const paradise: SceneDef = {
   },
   lights: (env): Light[] => {
     if (env.journey) {
-      const box = lakeBox(env);
-      const house = scrolled(HOUSE_X, env.scroll, FOREST_PERIOD, HOUSE_FACTOR);
       const out: Light[] = [
         { x: 304, y: 30, radius: 300, color: [160, 190, 255], intensity: 0.34 },
         { x: 195, y: 150, radius: 230, color: [150, 190, 240], intensity: 0.26 },
-        { x: box.cx, y: box.cy, radius: 60, color: [140, 230, 255], intensity: 0.4 },
-        { x: house + 4, y: HORIZON + 14, radius: 40, color: [255, 210, 120], intensity: 0.7 },
       ];
+      for (const box of lakeBoxes(env)) {
+        out.push({ x: box.cx, y: box.cy, radius: 60, color: [140, 230, 255], intensity: 0.4 });
+      }
+      for (const house of scrolledAll(HOUSE_X, env.scroll, FOREST_PERIOD, HOUSE_FACTOR)) {
+        out.push({
+          x: house + 4,
+          y: HORIZON + 14,
+          radius: 40,
+          color: [255, 210, 120],
+          intensity: 0.7,
+        });
+      }
       for (let i = 0; i < 16; i++) {
         const f = fireflyPos(i, env.t);
         if (f.on) out.push({ x: f.x, y: f.y, radius: 12, color: [220, 255, 120], intensity: 0.9 });

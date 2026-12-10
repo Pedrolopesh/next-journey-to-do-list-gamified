@@ -65,6 +65,12 @@ export function rateLimitWait(
 
 export type RefreshedTokens = AuthTokens;
 
+/** True when the server refused the refresh token itself, as opposed to failing to answer. */
+export function isRefreshRejected(error: unknown): boolean {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return status === 400 || status === 401 || status === 403;
+}
+
 /**
  * HTTP client: injects the access token and, on a 401, renews with the refresh token ONCE and repeats
  * the call. Concurrent requests that get a 401 share the same renewal (queue).
@@ -86,7 +92,8 @@ export function createHttpClient({ baseURL, tokens, adapter, log }: Options): Ax
         tokens.onRefreshed(data);
         return data.tokens.accessToken;
       } catch (error) {
-        tokens.onSessionExpired();
+        // A network drop, a rate limit or a server error says nothing about the token: keep the session
+        if (isRefreshRejected(error)) tokens.onSessionExpired();
         throw error;
       } finally {
         refreshing = undefined;

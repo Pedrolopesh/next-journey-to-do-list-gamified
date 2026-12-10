@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { extrasOf, followSpot, journeySpot, patrolSpot } from './extras';
-import type { ExtraCharacter, SceneDef } from './scenes/types';
+import { extrasOf, followSpot, journeySpots, patrolSpot } from './extras';
+import { type ExtraCharacter, PHONE_SCENE_W, type SceneDef, setSceneWidth } from './scenes/types';
 
 const person = (x: number): ExtraCharacter => ({
   x,
@@ -78,21 +78,29 @@ describe('journey extras', () => {
   });
 
   it('whoever is standing passes with the scrolling scenery', () => {
-    expect(journeySpot(person(300), 0, 5, 820).x).toBe(300);
-    expect(journeySpot(person(300), 120, 5, 820).x).toBe(180);
+    expect(journeySpots(person(300), 0, 5, 820)[0]?.x).toBe(300);
+    expect(journeySpots(person(300), 120, 5, 820)[0]?.x).toBe(180);
   });
 
   it('whoever walks moves in the world and faces where they are going', () => {
     const walker = { ...person(300), drift: 10 };
-    expect(journeySpot(walker, 0, 5, 820)).toEqual({ x: 350, direction: 'right' });
-    expect(journeySpot({ ...walker, drift: -10 }, 0, 5, 820)).toEqual({
-      x: 250,
-      direction: 'left',
-    });
+    expect(journeySpots(walker, 0, 5, 820)).toEqual([{ x: 350, direction: 'right' }]);
+    expect(journeySpots({ ...walker, drift: -10 }, 0, 5, 820)).toEqual([
+      { x: 250, direction: 'left' },
+    ]);
+  });
+
+  it('shows one copy per cycle on a screen wider than a cycle', () => {
+    setSceneWidth(1400);
+    try {
+      expect(journeySpots(person(300), 0, 0, 820).map((spot) => spot.x)).toEqual([300, 1120]);
+    } finally {
+      setSceneWidth(PHONE_SCENE_W);
+    }
   });
 
   it('wraps around the world cycle', () => {
-    expect(journeySpot(person(10), 120, 0, 820).x).toBe(710);
+    expect(journeySpots(person(10), 120, 0, 820)[0]?.x).toBe(710);
   });
 });
 

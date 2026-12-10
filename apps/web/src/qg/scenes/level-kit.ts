@@ -1,4 +1,4 @@
-import { rect, scrolled } from './draw';
+import { rect, scrolledAll } from './draw';
 import type { ExtraCharacter, Light, SceneDef, SceneEnv } from './types';
 import { SCENE_W } from './types';
 
@@ -34,10 +34,10 @@ export type PropKit<P extends BaseProp> = {
 export const clampLevel = (level: number, count: number): number =>
   Math.min(count, Math.max(1, Math.round(level)));
 
-/** Position of an object on the screen, always in whole pixels. */
-export function propX<P extends BaseProp>(env: SceneEnv, kit: PropKit<P>, prop: P): number {
-  if (!env.journey) return Math.round(prop.x);
-  return Math.round(scrolled(prop.x, env.scroll, prop.p ?? kit.period, prop.f ?? 1));
+/** Positions of an object on the screen, in whole pixels: one, or one per repetition on the journey. */
+export function propXs<P extends BaseProp>(env: SceneEnv, kit: PropKit<P>, prop: P): number[] {
+  if (!env.journey) return [Math.round(prop.x)];
+  return scrolledAll(prop.x, env.scroll, prop.p ?? kit.period, prop.f ?? 1).map(Math.round);
 }
 
 function propsOf<P extends BaseProp>(env: SceneEnv, kit: PropKit<P>, count: number): P[] {
@@ -52,16 +52,17 @@ export function propLayers<P extends BaseProp>(
 ): Pick<SceneDef, 'levelItems' | 'levelLights'> {
   return {
     levelItems: (env) =>
-      propsOf(env, kit, count).map((prop) => ({
-        y: prop.y,
-        draw: () => kit.draw(env, prop, propX(env, kit, prop)),
-      })),
+      propsOf(env, kit, count).flatMap((prop) =>
+        propXs(env, kit, prop).map((x) => ({ y: prop.y, draw: () => kit.draw(env, prop, x) })),
+      ),
     levelLights: (env) => {
       if (!kit.light) return [];
       const out: Light[] = [];
       for (const prop of propsOf(env, kit, count)) {
-        const light = kit.light(env, prop, propX(env, kit, prop));
-        if (light) out.push(light);
+        for (const x of propXs(env, kit, prop)) {
+          const light = kit.light(env, prop, x);
+          if (light) out.push(light);
+        }
       }
       return out;
     },

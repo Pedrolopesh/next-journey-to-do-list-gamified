@@ -43,9 +43,13 @@ async function localTrack(slug: string): Promise<string | null> {
 
 /**
  * What to play for a scenery. Only the scenery in use is downloaded, once, and only while the music
- * is on. Until the file is there (or if it cannot be had) the theme plays.
+ * is on. The theme is for when there is no scenery (`null`); with a scenery, or while it is not yet
+ * known (`undefined`), nothing is returned until its own track is there.
  */
-export function useTrackSource(scene: string | null, enabled: boolean): number | string {
+export function useTrackSource(
+  scene: string | null | undefined,
+  enabled: boolean,
+): number | string | null {
   const [ready, setReady] = useState<{ scene: string; uri: string } | null>(null);
 
   useEffect(() => {
@@ -65,6 +69,7 @@ export function useTrackSource(scene: string | null, enabled: boolean): number |
     };
   }, [scene, enabled]);
 
-  if (!scene) return THEME;
-  return ready?.scene === scene ? ready.uri : (resolved.get(scene) ?? THEME);
+  if (scene === undefined) return null;
+  if (scene === null) return THEME;
+  return ready?.scene === scene ? ready.uri : (resolved.get(scene) ?? null);
 }

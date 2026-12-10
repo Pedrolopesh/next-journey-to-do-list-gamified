@@ -27,8 +27,12 @@ A phone held upright never reaches 700 px, so it keeps the phone layout. The app
 
 1. Links inside the wide layout go through `useGo()`. It calls `router.navigate`, which returns to a page that is already in the stack (the board and the profile are tabs of one screen) and adds the page otherwise. Do not use `push`, `replace` or `dismissTo` for these links: `dismissTo('/')` from the profile did nothing because the profile and the board are the same stack screen.
 2. The navigator animation is `none` on the wide layout (root stack, tabs and settings stack): the pages swap in place under a bar that does not move, and the content fades in. A phone keeps the platform animations.
-3. A page that exists only as a phone modal (`/item/new`, `/item/[id]`) redirects to the board on a wide layout, where items open in the side panel or the drawer.
+3. A page that exists only as a phone screen redirects to the board on a wide layout: `/item/new` and `/item/[id]` (items open in the side panel or the drawer) and the three lists `/dailies`, `/todos` and `/habits` (the board holds them), so a phone URL kept in the history or a window resized past 700 px never shows the phone layout under the desktop bar.
 4. The browser back button follows the pages visited, because each link adds a history entry.
+
+## The scenery on a wide strip
+
+The banner strip of the board is wider than the phone picture, so the journey scenery must repeat across it: see rule 6 of `docs/SCENARIOS.md`. A wide canvas of 1400 px is about 900 logical px, more than the 820 px cycle of most scenes.
 
 ## Loading and empty states
 

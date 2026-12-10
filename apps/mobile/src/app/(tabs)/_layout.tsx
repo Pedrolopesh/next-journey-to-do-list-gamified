@@ -5,7 +5,7 @@ import {
   IconHome,
   IconUser,
 } from '@tabler/icons-react-native';
-import { Tabs, usePathname } from 'expo-router';
+import { Redirect, Tabs, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -15,6 +15,7 @@ import { useWide } from '@/features/desktop/use-desktop';
 import { colors, size } from '@/theme';
 
 const ICON_STROKE = 1.75;
+const LIST_PATHS = new Set(['/dailies', '/todos', '/habits']);
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -24,6 +25,9 @@ export default function TabsLayout() {
   const board = desktop && (path === '/' || path === '/profile');
   const dailies = useItems('daily');
   const pending = dailies.data?.filter((item) => !item.doneToday).length ?? 0;
+
+  // The wide layout has no separate lists: the board holds them, so a stale phone URL lands there
+  if (desktop && LIST_PATHS.has(path)) return <Redirect href="/" />;
 
   return (
     <View style={{ flex: 1 }}>
