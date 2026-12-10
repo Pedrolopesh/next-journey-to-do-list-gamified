@@ -16,7 +16,8 @@ export async function loadManifest(
   url: string | undefined,
   io: ManifestIo,
 ): Promise<AudioManifest | null> {
-  if (!url?.startsWith('https://')) return null;
+  // Same-origin path (the web app, behind the site's rewrite) or an https address
+  if (!url?.startsWith('https://') && !url?.startsWith('/')) return null;
   try {
     const fresh = parse(await io.fetchJson(url));
     if (fresh) {
