@@ -1,0 +1,10 @@
+{
+  "extends": "@nextjourney/tsconfig/react-native.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "paths": { "@/*": ["../mobile/src/*"] },
+    "noEmit": true
+  },
+  "include": [".storybook/**/*", "stories/**/*", "eslint.config.js"]
+}

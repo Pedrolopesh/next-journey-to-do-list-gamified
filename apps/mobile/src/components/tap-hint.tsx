@@ -2,7 +2,7 @@ import { IconHandClick } from '@tabler/icons-react-native';
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { colors, NATIVE_DRIVER, radius } from '@/theme';
 
 /** Where the hint goes, in the coordinates of the view it is drawn in. */
 export type HintBox = { left: number; top: number; width: number; height: number };
@@ -18,8 +18,8 @@ export function TapHint({ spot, round = false }: { spot: HintBox; round?: boolea
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 450, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 0, duration: 450, useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();

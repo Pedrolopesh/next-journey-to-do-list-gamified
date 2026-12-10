@@ -7,7 +7,7 @@ import { useAchievements } from '@/api/queries';
 import { AchievementCard } from '@/components/achievement-card';
 import { AchievementSheet } from '@/components/achievement-sheet';
 import { ScreenFrame } from '@/components/screen-frame';
-import { ErrorState, SkeletonList } from '@/components/states';
+import { ErrorState, SkeletonGrid } from '@/components/states';
 import { colors, fontSize, space } from '@/theme';
 
 /** Pixel-art achievement gallery with criterion, progress and state (RF-32); tapping opens the details. */
@@ -19,7 +19,7 @@ export default function AchievementsScreen() {
   return (
     <ScreenFrame title={t('profile.achievements')}>
       {achievements.isPending ? (
-        <SkeletonList rows={4} />
+        <SkeletonGrid />
       ) : achievements.isError ? (
         <ErrorState
           message={t('items.load')}

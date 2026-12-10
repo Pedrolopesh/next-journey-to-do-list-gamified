@@ -84,7 +84,7 @@ describe('access token: issuer, audience and key', () => {
   describe('secret rotation', () => {
     const rotating = { JWT_ACCESS_SECRET_PREVIOUS: PREVIOUS, JWT_PREVIOUS_KEY_ID: 'k1' };
 
-    it('durante a troca aceita a chave atual e a anterior', async () => {
+    it('during the rotation it accepts the current and the previous key', async () => {
       const tokens = service(rotating);
       await expect(tokens.verifyAccessToken(await sign(CURRENT))).resolves.toEqual({ userId: SUB });
       await expect(

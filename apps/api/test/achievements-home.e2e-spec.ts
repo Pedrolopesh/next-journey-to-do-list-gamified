@@ -379,7 +379,7 @@ describe('conquistas e home', () => {
       ctx.http().put('/v1/me/character').set('authorization', bearer(auth)).send(body).expect(200);
     await put(character); // the first signup is not a look change
     expect(await has('cara-nova')).toBe(false);
-    await put(character); // igual: nada muda
+    await put(character); // same again: nothing changes
     expect(await has('cara-nova')).toBe(false);
     await put({ ...character, hair: 'long-black' });
     expect(await has('cara-nova')).toBe(true);

@@ -32,13 +32,7 @@ function runs(rows: readonly string[], palette: Record<string, string> = PIXEL_P
 /** App pixel art (vector, does not blur when scaled up). Decorative: hidden from screen readers. */
 export function PixelArt({ name, size = 48 }: { name: PixelArtName; size?: number }) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 12 12"
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-    >
+    <Svg width={size} height={size} viewBox="0 0 12 12" aria-hidden>
       {runs(PIXEL_ART[name]).map((run) => (
         <Rect
           key={`${run.x}-${run.y}`}
@@ -81,13 +75,7 @@ export const Insignia = memo(function Insignia({
     return pathsByColor(rows, INSIGNIA_PALETTE);
   }, [glyph]);
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-    >
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
       {paths.map((path) => (
         <Path key={path.fill} d={path.d} fill={path.fill} />
       ))}

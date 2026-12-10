@@ -29,7 +29,7 @@ function Section({ section }: { section: LegalSection }) {
       ))}
       {section.bullets.map((text, index) => (
         <View key={`b${index}`} style={styles.bullet}>
-          <Text style={styles.text} accessibilityElementsHidden importantForAccessibility="no">
+          <Text style={styles.text} aria-hidden>
             •
           </Text>
           <Text style={[styles.text, styles.bulletText]}>{text}</Text>

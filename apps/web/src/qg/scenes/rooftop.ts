@@ -10,7 +10,7 @@ import {
   cityStreetFlags,
 } from './city-levels';
 import { drawBus, drawTraffic, ground, sidewalkProps, streetLights } from './city-street';
-import { bands, gradientRect, portal, rect, rng, scrolled, sky, tileArea } from './draw';
+import { bands, gradientRect, portal, rect, rng, scrolledAll, sky, tileArea } from './draw';
 import type { Light, SceneDef, SceneEnv, TimeOfDay } from './types';
 import { SCENE_W } from './types';
 
@@ -673,15 +673,16 @@ function building(
   windows(env, random, x, top, b.w, layerBase, windowKind);
 }
 
-const wrapped = (env: SceneEnv, world: number, period: number, factor: number): number =>
-  Math.round(scrolled(world, env.scroll, period, factor));
+const wrappedAll = (env: SceneEnv, world: number, period: number, factor: number): number[] =>
+  scrolledAll(world, env.scroll, period, factor).map(Math.round);
 
 /** Foreground buildings visible now, for the drawing and for the tower light. */
 function nearVisible(env: SceneEnv): { b: Tall; x: number; index: number }[] {
   const out: { b: Tall; x: number; index: number }[] = [];
   NEAR_SKYLINE.forEach((b, index) => {
-    const x = wrapped(env, b.x, NEAR_PERIOD, NEAR_SPEED);
-    if (x > -50 && x < SCENE_W + 20) out.push({ b, x, index });
+    for (const x of wrappedAll(env, b.x, NEAR_PERIOD, NEAR_SPEED)) {
+      if (x > -50 && x < SCENE_W + 20) out.push({ b, x, index });
+    }
   });
   return out;
 }
@@ -698,9 +699,10 @@ function journey(env: SceneEnv): void {
   // The lake sits behind the middle and front buildings, in front of the horizon
   lake(env, 0, 340);
   MID_SKYLINE.forEach((b, index) => {
-    const x = wrapped(env, b.x, MID_PERIOD, MID_SPEED);
-    if (x > -40 && x < SCENE_W + 10)
-      building(env, b, x, index, SHORE + 1, pal.mid, undefined, 'tiny');
+    for (const x of wrappedAll(env, b.x, MID_PERIOD, MID_SPEED)) {
+      if (x > -40 && x < SCENE_W + 10)
+        building(env, b, x, index, SHORE + 1, pal.mid, undefined, 'tiny');
+    }
   });
   haze(env, 80, 136, 0.22);
   for (const { b, x, index } of nearVisible(env)) {

@@ -1,23 +1,23 @@
 import { z } from 'zod';
 
-/** Códigos de erro de regra de negócio devolvidos pela API. */
+/** Business-rule error codes returned by the API. */
 export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   RATE_LIMITED: 'RATE_LIMITED',
-  /** Desmarcar de outro dia não é permitido. */
+  /** Unchecking from another day is not allowed. */
   UNDO_NOT_ALLOWED: 'UNDO_NOT_ALLOWED',
-  /** O check fechou o capítulo (ou o capítulo já fechou): é definitivo. */
+  /** The check closed the chapter (or the chapter is already closed): it is final. */
   CHECK_LOCKED: 'CHECK_LOCKED',
-  /** Login com senha certa, mas o e-mail do cadastro ainda não foi confirmado. */
+  /** Sign-in with the right password, but the sign-up email has not been confirmed yet. */
   EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
-  /** Código de confirmação do e-mail errado, expirado ou já usado. */
+  /** Email confirmation code that is wrong, expired or already used. */
   INVALID_VERIFICATION_CODE: 'INVALID_VERIFICATION_CODE',
-  /** Senha ou ID token de confirmação errado ao excluir a conta. 403 (nunca 401: a sessão continua valendo). */
+  /** Wrong password or confirmation ID token when deleting the account. 403 (never 401: the session stays valid). */
   REAUTH_FAILED: 'REAUTH_FAILED',
-  /** O provedor (Google/Apple) não verificou o e-mail do login social. */
+  /** The provider (Google/Apple) did not verify the email of the social sign-in. */
   EMAIL_NOT_VERIFIED_BY_PROVIDER: 'EMAIL_NOT_VERIFIED_BY_PROVIDER',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
@@ -25,7 +25,7 @@ export const ERROR_CODES = {
 export const errorCodeSchema = z.enum(Object.values(ERROR_CODES) as [string, ...string[]]);
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
-/** Formato padrão de erro da API: { code, message, requestId }. Nunca inclui dados sensíveis. */
+/** Standard API error shape: { code, message, requestId }. It never includes sensitive data. */
 export const apiErrorSchema = z.object({
   code: z.string().min(1),
   message: z.string(),

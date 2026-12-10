@@ -51,10 +51,10 @@ export function PixelTitle({ lead, accent }: Props) {
   const letters = Array.from(accent);
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={`${lead} ${accent}`}>
-      <Text style={[styles.lead, font]} importantForAccessibility="no">
+      <Text style={[styles.lead, font]} aria-hidden>
         {pixelText(lead)}
       </Text>
-      <Text style={[styles.accent, font]} importantForAccessibility="no">
+      <Text style={[styles.accent, font]} aria-hidden>
         {letters.map((letter, i) => (
           <Text
             key={i}

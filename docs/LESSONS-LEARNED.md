@@ -1,0 +1,53 @@
+# Lessons learned
+
+Problems that already happened and were fixed. Before delivering a change, walk the list and say, for each item that applies, whether it passed. When something new goes wrong and is fixed, add it here with the check that catches it.
+
+## 1. Scenery objects popping into the picture
+
+- **What happened:** on the wide board banner (about 900 logical px, wider than the 820 to 1900 px scenery cycle) objects were drawn once per cycle and appeared in the middle of the strip, near the character. The city bus did the same.
+- **Rule:** anything that scrolls with the scenery is drawn for every repetition (`scrolledAll`), never once per cycle. New objects enter from an edge.
+- **Check:** `scenes/draw.test.ts`, `scenes/city-street.test.ts` and `scenes/wide-journey.test.ts` run at 390, 915 and 1400 px. For a new scene or prop, capture consecutive frames of the wide banner and confirm nothing appears inside the picture.
+
+## 2. Music must follow the scenery
+
+- **What happened:** the theme played with a saved story. Causes: the manifest address was rejected when it was a same-origin path (the web app), the theme played while the session or the profile was still loading, and the theme was the fallback while a track downloaded.
+- **Rule:** the theme plays only when there is no saved scenery. With a scenery, or while the session, the profile or its track is loading, the music waits or keeps the previous track. A preview wins while a screen is showing one.
+- **Check:** `background-music.test.tsx`, `manifest.test.ts`; on the web app confirm in the network panel that only the track of the story is requested. Locally the dev server needs `AUDIO_MANIFEST_SOURCE` (see `.env.example`).
+
+## 3. Code in English
+
+- **What happened:** Portuguese file names, comments, test titles and log messages were left in the lab, the contracts and the configs.
+- **Rule:** names, file names, comments, test titles, commit and PR text and log messages are English. Only user-facing copy is Portuguese (the i18n file, the public site, the lab screens). `scripts/check-hygiene.sh` blocks new Portuguese comments, but not names or titles: look at those in the diff.
+
+## 4. A refresh error is not a rejected token
+
+- **What happened:** a 429, a 5xx or a dropped connection on the token refresh signed the person out.
+- **Rule:** only 400, 401 and 403 end the session; anything else keeps it.
+- **Check:** `api/http.test.ts`. A full-page reload loop can hit the refresh rate limit: wait between batches.
+
+## 5. Wide layout navigation
+
+- **What happened:** the top bar flashed between pages, "Quadro" from the profile did nothing, story change was the phone layout, phone list URLs showed under a clipped bar.
+- **Rule:** the top bar sits above the navigator; navigate with `router.navigate`; routes that only exist for phones (`/dailies`, `/todos`, `/habits`, `/item/*`) redirect to the board on wide layouts; loading uses skeletons, not spinners.
+- **Check:** walk every link from every page at 1440, 834 and 390 px, plus the browser back button, and read the browser console. See `docs/WIDE-LAYOUT.md`.
+
+## 6. Local web depends on the branch that built the banner
+
+- **What happened:** building the web on another branch overwrote the generated banner the local app uses, and an old bug seemed to come back.
+- **Rule:** the banner in `apps/mobile/assets/banner` is generated from `apps/web`. After switching branches, rebuild it (`pnpm run build` in `apps/web`) before validating.
+
+## 7. Verify with the real configuration
+
+- **What happened:** a missing environment variable silently fell back to a default (the theme, the phone layout), so tests passed while the real behavior was wrong.
+- **Rule:** when a feature depends on configuration, run it once with the configuration the real build has and look at the result (network, screen). Say what was and was not verified.
+
+## 8. Pull requests
+
+- Short descriptions with the five sections, no accents in the title or body, no tool attribution; about 1,500 characters at most.
+- Planning notes, plan B ideas and backlog items go to the task tracker, not to the repository.
+- Web pull requests deploy the site when merged: merge only with the owner's go-ahead.
+
+## 9. Tests that hang or slow the pipeline
+
+- **What happened:** the default query cache timer kept Jest alive after the last test (pre-push took about 5 minutes).
+- **Rule:** tests that create a query client use `createTestQueryClient()` (`src/test-support/query-client.ts`).

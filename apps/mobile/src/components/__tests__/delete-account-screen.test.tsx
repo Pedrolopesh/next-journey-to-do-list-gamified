@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AxiosError } from 'axios';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { deleteAccount, emailStart } from '@/api/endpoints';
 import { useMe } from '@/api/queries';
 import { useSessionStore } from '@/auth/session-store';
 import { useToastStore } from '@/features/feedback/toast-store';
+import { createTestQueryClient } from '@/test-support/query-client';
 
 import DeleteAccountScreen from '../../app/settings/delete-account';
 
@@ -35,7 +36,7 @@ const renderScreen = () =>
         insets: { top: 0, left: 0, right: 0, bottom: 0 },
       }}
     >
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={createTestQueryClient()}>
         <DeleteAccountScreen />
       </QueryClientProvider>
     </SafeAreaProvider>,

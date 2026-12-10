@@ -6,8 +6,8 @@ import { ageRangeSchema, characterClassSchema, genderSchema, goalsSchema } from 
 const iso = isoDateTimeSchema;
 
 /**
- * GET /me/export: tudo que a conta guarda sobre a própria pessoa (LGPD, direito de acesso). Lista de campos
- * permitidos: sem hash de senha, tokens, códigos nem identificadores internos de provedores.
+ * GET /me/export: everything the account stores about the person (LGPD, right of access). Allow list of fields:
+ * no password hash, tokens, codes or internal provider identifiers.
  */
 export const dataExportSchema = z.object({
   exportedAt: iso,
@@ -22,7 +22,7 @@ export const dataExportSchema = z.object({
     termsVersion: z.string(),
     tutorialSeenAt: iso.nullable(),
     emailVerifiedAt: iso.nullable(),
-    /** Formas de entrar que a conta tem (nunca o segredo nem o id no provedor). */
+    /** Ways to sign in that the account has (never the secret or the id at the provider). */
     signInMethods: z.array(z.enum(['email', 'google', 'apple'])),
     goals: goalsSchema,
     ageRange: ageRangeSchema.nullable(),

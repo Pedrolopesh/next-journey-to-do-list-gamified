@@ -150,7 +150,7 @@ describe('itens e check', () => {
       coins: 0,
       totalChecks: 0,
     });
-    // desmarcar duas vezes
+    // uncheck twice
     await ctx
       .http()
       .delete(`/v1/items/${item.id}/checks/${checkId}`)

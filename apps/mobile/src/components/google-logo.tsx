@@ -6,8 +6,7 @@ export function GoogleLogo({ size = 26 }: { size?: number }) {
   const glyph = size - 8;
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={{
         width: size,
         height: size,

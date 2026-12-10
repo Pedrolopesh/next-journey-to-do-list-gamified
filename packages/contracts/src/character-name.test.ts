@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { characterNameSchema } from './character';
 
 describe('characterNameSchema', () => {
-  it('aceita apelido com letras, números, acentos, símbolos e emoji', () => {
+  it('accepts a nickname with letters, digits, accents, symbols and emoji', () => {
     for (const name of [
       'Aria',
       'Pedro_77',
@@ -17,13 +17,13 @@ describe('characterNameSchema', () => {
     }
   });
 
-  it('recusa vazio, só espaços e nome acima de 40 caracteres', () => {
+  it('rejects empty, only spaces and a name over 40 characters', () => {
     expect(characterNameSchema.safeParse('').success).toBe(false);
     expect(characterNameSchema.safeParse('   ').success).toBe(false);
     expect(characterNameSchema.safeParse('a'.repeat(41)).success).toBe(false);
   });
 
-  it('recusa marcação e script, controle e caracteres invisíveis', () => {
+  it('rejects markup and script, control and invisible characters', () => {
     for (const name of [
       '<script>alert(1)</script>',
       'a<b',
@@ -37,7 +37,7 @@ describe('characterNameSchema', () => {
     }
   });
 
-  it('apara os espaços das pontas', () => {
+  it('trims the spaces at the ends', () => {
     expect(characterNameSchema.parse('  Aria  ')).toBe('Aria');
   });
 });

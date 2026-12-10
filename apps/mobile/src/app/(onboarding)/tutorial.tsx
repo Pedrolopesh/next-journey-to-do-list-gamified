@@ -167,8 +167,7 @@ export default function TutorialScreen() {
         <View
           style={welcome ? styles.reserved : undefined}
           pointerEvents={welcome ? 'none' : 'auto'}
-          accessibilityElementsHidden={welcome}
-          importantForAccessibility={welcome ? 'no-hide-descendants' : 'auto'}
+          aria-hidden={welcome}
         >
           {skip}
         </View>

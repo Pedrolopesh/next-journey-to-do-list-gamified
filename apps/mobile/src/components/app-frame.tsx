@@ -29,6 +29,7 @@ const PAGE_PATHS = [
   '/achievements',
   '/history',
   '/story/timeline',
+  '/story/change',
   '/settings',
   '/settings/character',
   '/settings/categories',

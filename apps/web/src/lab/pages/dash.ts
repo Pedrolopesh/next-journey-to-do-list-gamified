@@ -1,4 +1,4 @@
-import './inventario.css';
+import './inventory.css';
 import './dash.css';
 
 import { ACHIEVEMENT_CATALOG, ACHIEVEMENT_TIERS } from '@nextjourney/contracts';
@@ -6,9 +6,9 @@ import { ACHIEVEMENT_CATALOG, ACHIEVEMENT_TIERS } from '@nextjourney/contracts';
 import { SCENES } from '../../qg/scenes';
 import { h, panel } from '../dom';
 import type { LabPage } from '../page';
-import { loadLabData } from './inventario';
-import { type InventoryItem, PAGE_RULES } from './inventario-regras';
-import { PLANNED, STATUS_LABEL } from './pets-montarias-dados';
+import { loadLabData } from './inventory';
+import { type InventoryItem, PAGE_RULES } from './inventory-rules';
+import { PLANNED, STATUS_LABEL } from './pets-mounts-data';
 
 /** Published repository and lab (public links). */
 const REPO_URL = 'https://github.com/Pedrolopesh/next-journey-to-do-list-gamified';

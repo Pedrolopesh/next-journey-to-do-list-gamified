@@ -4,7 +4,7 @@ export const chapterSchema = z.object({
   number: z.number().int().positive(),
   title: z.string().min(1),
   text: z.string().min(1),
-  /** Fecho que puxa o próximo capítulo; opcional enquanto o roteiro da história não ficou pronto. */
+  /** Closing line that pulls the next chapter; optional while the story script is not ready. */
   hook: z.string().min(1).nullish(),
   sceneKey: z.string().min(1),
 });
@@ -19,16 +19,16 @@ export const storySchema = z.object({
 });
 export type Story = z.infer<typeof storySchema>;
 
-/** Item do catálogo (GET /stories). */
+/** Catalog item (GET /stories). */
 export const storySummarySchema = z.object({
   slug: z.string().min(1),
   name: z.string().min(1),
   themeColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   description: z.string(),
   chapterCount: z.number().int().positive(),
-  /** Capítulo em que o usuário está nesta história (1 se nunca jogou; o último se já concluiu). */
+  /** Chapter the user is on in this story (1 if never played; the last one if finished). */
   currentChapter: z.number().int().positive(),
-  /** Quantos capítulos o usuário já concluiu nesta história. */
+  /** How many chapters the user has completed in this story. */
   chaptersCompleted: z.number().int().nonnegative(),
   isActive: z.boolean(),
 });
@@ -37,17 +37,17 @@ export type StorySummary = z.infer<typeof storySummarySchema>;
 export const putStoryRequestSchema = z.object({ slug: z.string().min(1) });
 export type PutStoryRequest = z.infer<typeof putStoryRequestSchema>;
 
-/** Minha história (RF-29): concluídos (check verde), atual (borda roxa + progresso) e futuros (cadeado). */
+/** My story (RF-29): completed (green check), current (purple border + progress) and future (padlock). */
 export const timelineChapterSchema = z.object({
   number: z.number().int().positive(),
   title: z.string(),
   state: z.enum(['completed', 'current', 'locked']),
-  /** Só no capítulo atual da história ativa: a EXP dentro do nível e o que falta para o próximo. */
+  /** Only on the current chapter of the active story: the EXP within the level and what is missing for the next one. */
   expInLevel: z.number().int().nonnegative().nullable(),
   expForNextLevel: z.number().int().positive().nullable(),
-  /** O texto só é revelado nos capítulos já concluídos. */
+  /** The text is only revealed on chapters already completed. */
   text: z.string().nullable(),
-  /** O gancho para o próximo capítulo, revelado junto com o texto (null se a história não tem). */
+  /** The hook to the next chapter, revealed along with the text (null if the story has none). */
   hook: z.string().nullable(),
 });
 

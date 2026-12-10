@@ -2,7 +2,7 @@
 
 Runs before each release and after big changes. Prerequisites: local API up with the seed applied (`pnpm --filter @nextjourney/api db:deploy && db:seed`), app as a development build (Android emulator or device).
 
-Tick each item and note the date, version and device in the PR or the release issue.
+Tick each item and note the date, version and device in the PR or the release issue. Also walk `docs/LESSONS-LEARNED.md`: the problems that already happened and the check for each.
 
 ## 1. Account and session
 
@@ -117,5 +117,7 @@ Blocks submission to the stores. Go through **every screen and every button** an
 - Sign in with the e-mail code, finish the first steps, check a task off and reload the page: the session stays.
 - Two tabs open for longer than the access token lasts: both stay signed in.
 - Not offered in the browser: Apple sign-in and the daily reminder.
-- From 1100 px wide the home is a board: dailies, tasks and habits side by side with a side panel. `N` creates an item, `/` searches, `Escape` closes the panel. Narrower windows keep the app layout.
+- From 1100 px wide the home is a board: dailies, tasks and habits side by side with a side panel. `N` creates an item, `/` searches, `Escape` closes the panel. Between 700 and 1100 px the app uses the tablet layout; narrower windows keep the phone layout. How the wide layout is built: `docs/WIDE-LAYOUT.md`.
 - Publishing needs `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in the site build, the site origin in the API `CORS_ORIGINS` and in the Google OAuth web client origins.
+- Navigation: from the board, the profile, the story, the achievements, the history and the settings, click every link of the top bar and every entry of the account menu. Each one opens its page, the top bar does not move or flash, and the browser back button returns to the page before.
+- "Mudar história" (from the board) shows the six stories as cards, with the info button and the confirm button.

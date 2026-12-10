@@ -2,13 +2,13 @@ import { z } from 'zod';
 
 import { isoDateTimeSchema } from './common';
 
-/** Uma sessão aberta da conta (um aparelho). O id é o da família de refresh tokens, nunca um token. */
+/** An open session of the account (one device). The id is that of the refresh token family, never a token. */
 export const sessionSchema = z.object({
   id: z.uuid(),
   deviceName: z.string(),
   createdAt: isoDateTimeSchema,
   lastUsedAt: isoDateTimeSchema,
-  /** Verdadeiro na sessão do token usado na consulta. */
+  /** True for the session of the token used in the request. */
   current: z.boolean(),
 });
 export type Session = z.infer<typeof sessionSchema>;

@@ -23,16 +23,16 @@ export type EmailConfirmRequest = z.infer<typeof emailConfirmRequestSchema>;
 export const refreshRequestSchema = z.object({ refreshToken: z.string().min(1) });
 export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
 
-/** Login social: o app obtém o ID token do Google ou da Apple e só ele chega à API. */
+/** Social sign-in: the app gets the ID token from Google or Apple and only that reaches the API. */
 export const socialLoginRequestSchema = z.object({
   idToken: z.string().min(1),
   timezone: timezoneSchema.optional(),
-  /** Obrigatório só no primeiro acesso (cria a conta): aceite dos Termos e da Política. */
+  /** Required only on the first sign-in (creates the account): acceptance of the Terms and the Policy. */
   termsVersion: z.string().min(1).optional(),
 });
 export type SocialLoginRequest = z.infer<typeof socialLoginRequestSchema>;
 
-/** DELETE /me: prova de que quem pede é a dona da conta (código por e-mail ou ID token novo do provedor). */
+/** DELETE /me: proof that the requester owns the account (email code or a fresh ID token from the provider). */
 export const deleteAccountRequestSchema = z.union([
   z.object({ emailCode: z.string().regex(/^\d{6}$/) }),
   z.object({ provider: z.enum(['google', 'apple']), idToken: z.string().min(1) }),
@@ -55,7 +55,7 @@ export const userSummarySchema = z.object({
 });
 export type UserSummary = z.infer<typeof userSummarySchema>;
 
-/** Resposta da confirmação do código, do refresh e do login social. */
+/** Response of the code confirmation, the refresh and the social sign-in. */
 export const authResponseSchema = z.object({
   tokens: authTokensSchema,
   user: userSummarySchema,

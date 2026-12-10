@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 /**
- * Protocolo de mensagens entre o app (React Native) e o banner (WebView).
- * Toda mensagem segue { v: 1, type, payload } e é validada com estes schemas nos dois lados.
- * Mensagem inválida é descartada e gera um ERROR. O banner nunca acessa a API.
+ * Message protocol between the app (React Native) and the banner (WebView).
+ * Every message follows { v: 1, type, payload } and is validated with these schemas on both sides.
+ * An invalid message is dropped and raises an ERROR. The banner never calls the API.
  */
 export const BANNER_PROTOCOL_VERSION = 1 as const;
 
@@ -17,7 +17,7 @@ export type SceneKind = z.infer<typeof sceneKindSchema>;
 export const timeOfDaySchema = z.enum(['morning', 'afternoon', 'night']);
 export type TimeOfDay = z.infer<typeof timeOfDaySchema>;
 
-/** Identificador de peça ou cor do catálogo LPC (ex.: `hair-bob`, `dark_brown`). */
+/** Identifier of a piece or color of the LPC catalog (e.g. `hair-bob`, `dark_brown`). */
 const lpcKeySchema = z
   .string()
   .min(1)
@@ -25,8 +25,8 @@ const lpcKeySchema = z
   .regex(/^[a-z0-9_-]+$/);
 
 /**
- * Aparência LPC completa, no nível de detalhe do laboratório: corpo, cor da pele, cabelo e cor,
- * roupa de cima, calça e calçado com suas cores. `null` = sem a peça (ex.: careca, descalço).
+ * Full LPC look, at the level of detail of the lab: body, skin color, hair and its color,
+ * top, trousers and shoes with their colors. `null` = no piece (e.g. bald, barefoot).
  */
 export const lpcLookSchema = z.object({
   bodyType: z.enum(['male', 'female']),
@@ -43,9 +43,9 @@ export const lpcLookSchema = z.object({
 export type LpcLook = z.infer<typeof lpcLookSchema>;
 
 /**
- * Chaves das camadas do personagem (salvas no cadastro). `skin`, `hair`, `outfit` e `accessory` são as
- * chaves simples do app (e das recompensas de conquista); `look` é a aparência LPC detalhada e, quando
- * existe, o banner a usa no lugar do mapa das chaves simples.
+ * Keys of the character layers (saved at sign-up). `skin`, `hair`, `outfit` and `accessory` are the
+ * simple keys of the app (and of the achievement rewards); `look` is the detailed LPC look and, when
+ * present, the banner uses it instead of the map of simple keys.
  */
 export const characterLayersSchema = z.object({
   skin: z.string().min(1),
@@ -56,7 +56,7 @@ export const characterLayersSchema = z.object({
 });
 export type CharacterLayers = z.infer<typeof characterLayersSchema>;
 
-/** Progresso do capítulo, de 0 (borda direita) a 1 (borda esquerda). */
+/** Chapter progress, from 0 (right edge) to 1 (left edge). */
 export const progressSchema = z.number().min(0).max(1);
 
 const envelope = <T extends string, P extends z.ZodType>(type: T, payload: P) =>
@@ -146,7 +146,7 @@ export type BannerToAppMessage = z.infer<typeof bannerToAppMessageSchema>;
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Os WebViews trocam texto: aceita string JSON ou objeto já decodificado. */
+/** WebViews exchange text: accepts a JSON string or an already decoded object. */
 function decode(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
   try {
@@ -172,7 +172,7 @@ export function parseBannerToAppMessage(raw: unknown): ParseResult<BannerToAppMe
     : { ok: false, error: result.error.message };
 }
 
-/** Monta ERROR já no formato do protocolo. */
+/** Builds an ERROR already in the protocol format. */
 export function createErrorMessage(code: string, message: string): BannerToAppMessage {
   return { v: BANNER_PROTOCOL_VERSION, type: 'ERROR', payload: { code, message } };
 }

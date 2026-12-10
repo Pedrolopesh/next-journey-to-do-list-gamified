@@ -2,8 +2,8 @@ import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 
-// Regras que não dependem do plugin do typescript-eslint. Usadas pela base e pelo app Expo
-// (o eslint-config-expo traz a própria instância do typescript-eslint, e duas instâncias conflitam).
+// Rules that do not depend on the typescript-eslint plugin. Used by the base and by the Expo app
+// (eslint-config-expo ships its own typescript-eslint instance, and two instances conflict).
 export default defineConfig(
   {
     ignores: ['**/dist/**', '**/build/**', '**/coverage/**', '**/.turbo/**', '**/node_modules/**'],

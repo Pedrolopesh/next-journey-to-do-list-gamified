@@ -15,7 +15,7 @@ const base = {
   notes: z.string().max(1000).optional(),
 };
 
-/** Criar item. Campos por tipo: diário tem frequência, tarefa tem prazo opcional, hábito não tem prazo. */
+/** Create an item. Fields by type: a daily has a frequency, a to-do has an optional due date, a habit has no due date. */
 export const createItemRequestSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('daily'), scheduleDays: scheduleDaysSchema }),
   z.object({ ...base, type: z.literal('todo'), dueAt: isoDateTimeSchema.optional() }),
@@ -23,7 +23,7 @@ export const createItemRequestSchema = z.discriminatedUnion('type', [
 ]);
 export type CreateItemRequest = z.infer<typeof createItemRequestSchema>;
 
-/** Editar item: o tipo não muda. */
+/** Edit an item: the type does not change. */
 export const updateItemRequestSchema = z
   .object({
     title: base.title,
@@ -36,7 +36,7 @@ export const updateItemRequestSchema = z
   .partial();
 export type UpdateItemRequest = z.infer<typeof updateItemRequestSchema>;
 
-/** Item como a API devolve, já com o estado do dia calculado. */
+/** Item as the API returns it, with the state of the day already computed. */
 export const itemSchema = z.object({
   id: idSchema,
   type: itemTypeSchema,
@@ -51,19 +51,19 @@ export const itemSchema = z.object({
   streak: z.number().int().nonnegative(),
   checksToday: z.number().int().nonnegative(),
   checksThisWeek: z.number().int().nonnegative(),
-  /** Check de hoje que ainda vale (o mais recente): é o que o app desmarca. Nulo sem check hoje. */
+  /** Today's check that still counts (the latest): it is the one the app unchecks. Null with no check today. */
   lastCheckId: idSchema.nullable().default(null),
 });
 export type Item = z.infer<typeof itemSchema>;
 
-/** Tarefa concluída que saiu da lista de tarefas e mora no histórico do perfil. */
+/** Completed to-do that left the to-do list and lives in the profile history. */
 export const historyItemSchema = z.object({
   id: idSchema,
   title: z.string(),
   categoryId: idSchema,
   difficulty: difficultySchema,
   completedAt: isoDateTimeSchema,
-  /** Check que concluiu a tarefa: desmarcar devolve a tarefa à lista (as moedas diminuem). */
+  /** Check that completed the to-do: unchecking returns the to-do to the list (coins go down). */
   checkId: idSchema.nullable(),
   /** What the person filled in when creating the task (optional: older API versions omit them). */
   notes: z.string().nullable().optional(),
@@ -73,7 +73,7 @@ export const historyItemSchema = z.object({
 export type HistoryItem = z.infer<typeof historyItemSchema>;
 
 export const historyQuerySchema = z.object({
-  /** Cursor: só tarefas concluídas antes deste instante (ISO). */
+  /** Cursor: only to-dos completed before this instant (ISO). */
   before: isoDateTimeSchema.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -81,7 +81,7 @@ export type HistoryQuery = z.infer<typeof historyQuerySchema>;
 
 export const historyResponseSchema = z.object({
   items: z.array(historyItemSchema),
-  /** Passe em `before` para a próxima página; nulo no fim. */
+  /** Pass it in `before` for the next page; null at the end. */
   nextCursor: isoDateTimeSchema.nullable(),
 });
 export type HistoryResponse = z.infer<typeof historyResponseSchema>;
