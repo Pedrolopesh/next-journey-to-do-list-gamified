@@ -507,9 +507,14 @@ const HELL_PERIOD = 1300;
 const THRONE_WORLD = 1040;
 const THRONE_BASE = 166;
 
-function passingThrone(env: SceneEnv): { y: number; draw: () => void } {
-  const x = Math.round(scrolled(THRONE_WORLD, env.scroll, HELL_PERIOD));
-  return { y: THRONE_BASE, draw: () => grown(env, x, THRONE_BASE, 0.85, () => throne(env, 0, 0)) };
+function passingThrones(env: SceneEnv): { y: number; draw: () => void }[] {
+  return scrolledAll(THRONE_WORLD, env.scroll, HELL_PERIOD).map((center) => {
+    const x = Math.round(center);
+    return {
+      y: THRONE_BASE,
+      draw: () => grown(env, x, THRONE_BASE, 0.85, () => throne(env, 0, 0)),
+    };
+  });
 }
 const MOUNTAIN_PERIOD = 900;
 
@@ -557,8 +562,8 @@ function journeyMountains(
   }
 }
 
-const routeX = (env: SceneEnv, world: number): number =>
-  Math.round(scrolled(world, env.scroll, HELL_PERIOD));
+const routeXs = (env: SceneEnv, world: number): number[] =>
+  scrolledAll(world, env.scroll, HELL_PERIOD).map(Math.round);
 const farX = (env: SceneEnv, world: number, factor: number, period: number): number =>
   Math.round(scrolled(world, env.scroll, period, factor));
 const farXs = (env: SceneEnv, world: number, factor: number, period: number): number[] =>
@@ -644,14 +649,15 @@ function journey(env: SceneEnv): void {
     }
   }
   for (const item of ROUTE) {
-    const x = routeX(env, item.x);
-    if (x < -60 || x > SCENE_W + 60) continue;
-    if (item.kind === 'brazier') brazier(env, x);
-    else if (item.kind === 'stalagmite') stalagmite(env, x, 176, 34, item.x % 2 ? 1 : -1);
-    else if (item.kind === 'skull') skull(env, x, 176);
-    else if (item.kind === 'ribcage') ribcage(env, x, 178);
-    else if (item.kind === 'trident') trident(env, x, 176);
-    else skullPike(env, x, 174);
+    for (const x of routeXs(env, item.x)) {
+      if (x < -60 || x > SCENE_W + 60) continue;
+      if (item.kind === 'brazier') brazier(env, x);
+      else if (item.kind === 'stalagmite') stalagmite(env, x, 176, 34, item.x % 2 ? 1 : -1);
+      else if (item.kind === 'skull') skull(env, x, 176);
+      else if (item.kind === 'ribcage') ribcage(env, x, 178);
+      else if (item.kind === 'trident') trident(env, x, 176);
+      else skullPike(env, x, 174);
+    }
   }
   embers(env);
   if (env.arrivedFor !== null) portal(env, env.arrivedFor, 170);
@@ -669,7 +675,7 @@ export const hell: SceneDef = {
   // in the demon king's court a throne passes in the background of the journey, at the same pace as the ground
   levelItems: (env) => [
     ...(hellLevelLayers.levelItems?.(env) ?? []),
-    ...(env.journey && env.level === 5 ? [passingThrone(env)] : []),
+    ...(env.journey && env.level === 5 ? passingThrones(env) : []),
   ],
   extrasFor: hellExtras,
   journeyExtrasFor: hellJourneyExtras,
@@ -760,17 +766,18 @@ export const hell: SceneDef = {
       ];
       for (const item of ROUTE) {
         if (item.kind !== 'brazier') continue;
-        const x = routeX(env, item.x);
-        if (x > -80 && x < SCENE_W + 80) {
-          out.push({
-            x,
-            y: BRAZIER_BASE - 26,
-            radius: 70,
-            color: [255, 130, 40],
-            intensity: 0.7,
-            flicker: true,
-            at: all,
-          });
+        for (const x of routeXs(env, item.x)) {
+          if (x > -80 && x < SCENE_W + 80) {
+            out.push({
+              x,
+              y: BRAZIER_BASE - 26,
+              radius: 70,
+              color: [255, 130, 40],
+              intensity: 0.7,
+              flicker: true,
+              at: all,
+            });
+          }
         }
       }
       const gx = geyserScreenXs(env);
