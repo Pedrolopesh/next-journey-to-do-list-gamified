@@ -1,5 +1,5 @@
 import { authResponseSchema } from '@nextjourney/contracts';
-import axios, { isAxiosError } from 'axios';
+import axios from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
@@ -9,7 +9,7 @@ import { log } from '@/logging';
 
 import { resolveApiUrl } from './api-url';
 import { deviceName } from './device-name';
-import { createHttpClient } from './http';
+import { createHttpClient, isRefreshRejected } from './http';
 
 /**
  * A build with a missing or non-https API URL does not crash on start: it records the problem and
@@ -78,8 +78,8 @@ async function restore(): Promise<void> {
     );
     await store.setSession(authResponseSchema.parse(data));
   } catch (error) {
-    // No network or API down: keep the saved refresh token and let the person in again later
-    if (isAxiosError(error) && !error.response) {
+    // No network, rate limit or API down: keep the saved refresh token and let the person in again later
+    if (!isRefreshRejected(error)) {
       store.markSignedOut();
       return;
     }

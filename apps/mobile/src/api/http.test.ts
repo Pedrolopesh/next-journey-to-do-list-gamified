@@ -16,7 +16,7 @@ function respond(config: InternalAxiosRequestConfig, status: number, data: unkno
 }
 
 /** Fake server: /items requires the "new" token; /auth/refresh returns the new token. */
-function fakeServer(options: { refreshFails?: boolean } = {}) {
+function fakeServer(options: { refreshFails?: boolean; refreshStatus?: number } = {}) {
   const calls: { url: string; auth?: string }[] = [];
   const adapter: AxiosAdapter = (config) => {
     const auth = config.headers.get('Authorization') as string | undefined;
@@ -24,7 +24,13 @@ function fakeServer(options: { refreshFails?: boolean } = {}) {
     if (config.url === '/auth/refresh') {
       if (options.refreshFails) {
         return Promise.reject(
-          new AxiosError('x', '401', config, undefined, respond(config, 401, {})),
+          new AxiosError(
+            'x',
+            String(options.refreshStatus ?? 401),
+            config,
+            undefined,
+            respond(config, options.refreshStatus ?? 401, {}),
+          ),
         );
       }
       return Promise.resolve(
@@ -108,6 +114,16 @@ describe('http client with automatic refresh', () => {
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
     expect(server.calls.filter((c) => c.url === '/auth/refresh')).toHaveLength(1);
   });
+
+  it.each([429, 500, 503])(
+    'a %i on the refresh does not end the session: it says nothing about the token',
+    async (status) => {
+      const server = fakeServer({ refreshFails: true, refreshStatus: status });
+      const { client, onSessionExpired } = setup(server);
+      await expect(client.get('/items')).rejects.toBeTruthy();
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    },
+  );
 
   it('without a refresh token it does not try to renew', async () => {
     const server = fakeServer();
