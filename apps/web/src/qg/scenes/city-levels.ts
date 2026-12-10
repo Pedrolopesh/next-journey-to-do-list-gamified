@@ -1,5 +1,5 @@
 import { LAMP_WORLD, STREET_PERIOD } from './city-street';
-import { rect, scrolled } from './draw';
+import { rect, scrolledAll } from './draw';
 import {
   balloons,
   CASUAL,
@@ -497,18 +497,22 @@ export function cityStreetFlags(env: SceneEnv): void {
   if (env.level !== 4 || !env.journey) return;
   LAMP_WORLD.forEach((world, i) => {
     const next = (LAMP_WORLD[i + 1] ?? (LAMP_WORLD[0] ?? 0) + STREET_PERIOD) - world;
-    const start = Math.round(scrolled(world, env.scroll, STREET_PERIOD));
-    flagLine(env, start + 6, 134, start + next + 6, 134, 12, i);
+    for (const x of scrolledAll(world, env.scroll, STREET_PERIOD)) {
+      const start = Math.round(x);
+      flagLine(env, start + 6, 134, start + next + 6, 134, 12, i);
+    }
   });
 }
 
 /** Road markings: the level 3 crosswalk, which passes under the cars. */
 export function cityRoadMarks(env: SceneEnv): void {
   if (env.level !== 3 || !env.journey) return;
-  const x = Math.round(scrolled(310, env.scroll, STREET_PERIOD * 2));
-  if (x < -60 || x > SCENE_W + 20) return;
-  for (let i = 0; i < 7; i++)
-    rect(env, x + i * 8, 148, 5, 29, env.time === 'night' ? '#c8c8cc' : '#f4f4f6');
+  for (const center of scrolledAll(310, env.scroll, STREET_PERIOD * 2)) {
+    const x = Math.round(center);
+    if (x < -60 || x > SCENE_W + 20) continue;
+    for (let i = 0; i < 7; i++)
+      rect(env, x + i * 8, 148, 5, 29, env.time === 'night' ? '#c8c8cc' : '#f4f4f6');
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

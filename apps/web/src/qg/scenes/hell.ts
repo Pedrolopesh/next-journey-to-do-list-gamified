@@ -1,4 +1,15 @@
-import { byTime, flame, glow, gradientRect, portal, rect, rng, scrolled, tileArea } from './draw';
+import {
+  byTime,
+  flame,
+  glow,
+  gradientRect,
+  portal,
+  rect,
+  rng,
+  scrolled,
+  scrolledAll,
+  tileArea,
+} from './draw';
 import {
   HELL_GROUND,
   HELL_LEVEL_COUNT,
@@ -496,9 +507,14 @@ const HELL_PERIOD = 1300;
 const THRONE_WORLD = 1040;
 const THRONE_BASE = 166;
 
-function passingThrone(env: SceneEnv): { y: number; draw: () => void } {
-  const x = Math.round(scrolled(THRONE_WORLD, env.scroll, HELL_PERIOD));
-  return { y: THRONE_BASE, draw: () => grown(env, x, THRONE_BASE, 0.85, () => throne(env, 0, 0)) };
+function passingThrones(env: SceneEnv): { y: number; draw: () => void }[] {
+  return scrolledAll(THRONE_WORLD, env.scroll, HELL_PERIOD).map((center) => {
+    const x = Math.round(center);
+    return {
+      y: THRONE_BASE,
+      draw: () => grown(env, x, THRONE_BASE, 0.85, () => throne(env, 0, 0)),
+    };
+  });
 }
 const MOUNTAIN_PERIOD = 900;
 
@@ -546,10 +562,12 @@ function journeyMountains(
   }
 }
 
-const routeX = (env: SceneEnv, world: number): number =>
-  Math.round(scrolled(world, env.scroll, HELL_PERIOD));
+const routeXs = (env: SceneEnv, world: number): number[] =>
+  scrolledAll(world, env.scroll, HELL_PERIOD).map(Math.round);
 const farX = (env: SceneEnv, world: number, factor: number, period: number): number =>
   Math.round(scrolled(world, env.scroll, period, factor));
+const farXs = (env: SceneEnv, world: number, factor: number, period: number): number[] =>
+  scrolledAll(world, env.scroll, period, factor).map(Math.round);
 
 /** Path pieces, scattered with no fixed rhythm. */
 const ROUTE: {
@@ -597,7 +615,7 @@ function journey(env: SceneEnv): void {
     'rgba(255,120,40,0.5)',
     env.scroll * 0.04,
   );
-  volcano(env, farX(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD));
+  for (const x of farXs(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD)) volcano(env, x);
   journeyMountains(
     env,
     59,
@@ -614,29 +632,32 @@ function journey(env: SceneEnv): void {
   lavaLake(env, env.scroll * 0.5, geyserScreenXs(env));
   const random = rng(8);
   for (let i = 0; i < 12; i++) {
-    const x = scrolled(random() * 820, env.scroll, 820);
+    const world = random() * 820;
     const y = 168 + random() * 50;
     const len = 10 + random() * 22;
     const pulse = 0.6 + 0.4 * Math.sin(env.t * 1.6 + i);
-    rect(
-      env,
-      x,
-      y,
-      len,
-      1,
-      `rgba(255,${Math.round(110 + 60 * pulse)},26,${(0.55 + pulse * 0.4).toFixed(2)})`,
-    );
-    rect(env, x + len * 0.3, y + 1, len * 0.3, 1, 'rgba(255,170,60,0.6)');
+    for (const x of scrolledAll(world, env.scroll, 820)) {
+      rect(
+        env,
+        x,
+        y,
+        len,
+        1,
+        `rgba(255,${Math.round(110 + 60 * pulse)},26,${(0.55 + pulse * 0.4).toFixed(2)})`,
+      );
+      rect(env, x + len * 0.3, y + 1, len * 0.3, 1, 'rgba(255,170,60,0.6)');
+    }
   }
   for (const item of ROUTE) {
-    const x = routeX(env, item.x);
-    if (x < -60 || x > SCENE_W + 60) continue;
-    if (item.kind === 'brazier') brazier(env, x);
-    else if (item.kind === 'stalagmite') stalagmite(env, x, 176, 34, item.x % 2 ? 1 : -1);
-    else if (item.kind === 'skull') skull(env, x, 176);
-    else if (item.kind === 'ribcage') ribcage(env, x, 178);
-    else if (item.kind === 'trident') trident(env, x, 176);
-    else skullPike(env, x, 174);
+    for (const x of routeXs(env, item.x)) {
+      if (x < -60 || x > SCENE_W + 60) continue;
+      if (item.kind === 'brazier') brazier(env, x);
+      else if (item.kind === 'stalagmite') stalagmite(env, x, 176, 34, item.x % 2 ? 1 : -1);
+      else if (item.kind === 'skull') skull(env, x, 176);
+      else if (item.kind === 'ribcage') ribcage(env, x, 178);
+      else if (item.kind === 'trident') trident(env, x, 176);
+      else skullPike(env, x, 174);
+    }
   }
   embers(env);
   if (env.arrivedFor !== null) portal(env, env.arrivedFor, 170);
@@ -654,7 +675,7 @@ export const hell: SceneDef = {
   // in the demon king's court a throne passes in the background of the journey, at the same pace as the ground
   levelItems: (env) => [
     ...(hellLevelLayers.levelItems?.(env) ?? []),
-    ...(env.journey && env.level === 5 ? [passingThrone(env)] : []),
+    ...(env.journey && env.level === 5 ? passingThrones(env) : []),
   ],
   extrasFor: hellExtras,
   journeyExtrasFor: hellJourneyExtras,
@@ -733,29 +754,30 @@ export const hell: SceneDef = {
           flicker: true,
           at: all,
         },
-        {
-          x: farX(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD),
+        ...farXs(env, VOLCANO.x, 0.1, MOUNTAIN_PERIOD).map((x) => ({
+          x,
           y: VOLCANO.peak,
           radius: 80,
-          color: [255, 120, 40],
+          color: [255, 120, 40] as [number, number, number],
           intensity: 0.45,
           flicker: true,
           at: all,
-        },
+        })),
       ];
       for (const item of ROUTE) {
         if (item.kind !== 'brazier') continue;
-        const x = routeX(env, item.x);
-        if (x > -80 && x < SCENE_W + 80) {
-          out.push({
-            x,
-            y: BRAZIER_BASE - 26,
-            radius: 70,
-            color: [255, 130, 40],
-            intensity: 0.7,
-            flicker: true,
-            at: all,
-          });
+        for (const x of routeXs(env, item.x)) {
+          if (x > -80 && x < SCENE_W + 80) {
+            out.push({
+              x,
+              y: BRAZIER_BASE - 26,
+              radius: 70,
+              color: [255, 130, 40],
+              intensity: 0.7,
+              flicker: true,
+              at: all,
+            });
+          }
         }
       }
       const gx = geyserScreenXs(env);
