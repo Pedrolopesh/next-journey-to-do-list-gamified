@@ -1,6 +1,5 @@
-import { QueryClient } from '@tanstack/react-query';
-
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
+import { createTestQueryClient } from '@/test-support/query-client';
 
 import { showNextPending } from '../queries';
 
@@ -30,7 +29,7 @@ describe('showNextPending', () => {
       item('a', '2026-10-09T12:00:01Z', true),
       item('c', '2026-10-09T12:00:00Z', false),
     ]);
-    await showNextPending(new QueryClient());
+    await showNextPending(createTestQueryClient());
     expect(
       useFeedbackStore.getState().modals.map((m) => (m.kind === 'achievement' ? m.slug : '')),
     ).toEqual(['a']);
@@ -39,20 +38,20 @@ describe('showNextPending', () => {
   it('does not open another modal if one is already open', async () => {
     useFeedbackStore.setState({ modals: [{ kind: 'level', level: 2 }] });
     mockFetch.mockResolvedValue([item('a', '2026-10-09T12:00:01Z', true)]);
-    await showNextPending(new QueryClient());
+    await showNextPending(createTestQueryClient());
     expect(useFeedbackStore.getState().modals).toHaveLength(1);
   });
 
   it('does not repeat an achievement already shown in this session', async () => {
     useFeedbackStore.setState({ shownAchievements: ['a'] });
     mockFetch.mockResolvedValue([item('a', '2026-10-09T12:00:01Z', true)]);
-    await showNextPending(new QueryClient());
+    await showNextPending(createTestQueryClient());
     expect(useFeedbackStore.getState().modals).toHaveLength(0);
   });
 
   it('without network, it does not break and shows nothing', async () => {
     mockFetch.mockRejectedValue(new Error('offline'));
-    await expect(showNextPending(new QueryClient())).resolves.toBeUndefined();
+    await expect(showNextPending(createTestQueryClient())).resolves.toBeUndefined();
     expect(useFeedbackStore.getState().modals).toHaveLength(0);
   });
 });

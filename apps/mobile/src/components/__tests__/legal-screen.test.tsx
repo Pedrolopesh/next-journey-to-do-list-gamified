@@ -1,6 +1,8 @@
 import { LEGAL_VERSION, type LegalDocument } from '@nextjourney/contracts';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { createTestQueryClient } from '@/test-support/query-client';
 
 import LegalScreen from '../../app/legal/[slug]';
 
@@ -36,7 +38,7 @@ const DOCUMENT: LegalDocument = {
 };
 
 function renderScreen() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = createTestQueryClient();
   return render(
     <QueryClientProvider client={client}>
       <LegalScreen />

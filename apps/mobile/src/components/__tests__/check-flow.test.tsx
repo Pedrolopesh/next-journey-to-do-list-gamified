@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AxiosError } from 'axios';
 import type { PropsWithChildren } from 'react';
@@ -8,6 +8,7 @@ import { queryKeys } from '@/api/queries';
 import { useCheckFlow } from '@/features/check/use-check-flow';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useOfflineStore } from '@/features/offline/offline-store';
+import { createTestQueryClient } from '@/test-support/query-client';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -58,9 +59,7 @@ async function checkThree(answer: Answer) {
         );
       }),
   );
-  const client = new QueryClient({
-    defaultOptions: { mutations: { retry: false, gcTime: Infinity } },
-  });
+  const client = createTestQueryClient();
   client.setQueryData(queryKeys.items('todo'), items);
   const refetch = jest.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: PropsWithChildren) => (
