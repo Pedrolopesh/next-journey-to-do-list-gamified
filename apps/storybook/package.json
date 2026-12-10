@@ -1,0 +1,33 @@
+{
+  "name": "@nextjourney/storybook",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 6006",
+    "build": "storybook build -o dist",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/pixelify-sans": "0.4.2",
+    "@nextjourney/eslint-config": "workspace:*",
+    "@nextjourney/tsconfig": "workspace:*",
+    "@storybook/react-native-web-vite": "10.6.10",
+    "@tabler/icons-react-native": "^3.50.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "~19.3.0",
+    "eslint": "^9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.88.0",
+    "react-native-web": "^0.21.4",
+    "storybook": "10.6.10",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.6"
+  },
+  "dependencies": {
+    "@nextjourney/contracts": "workspace:*",
+    "@nextjourney/insignias": "workspace:*"
+  }
+}
