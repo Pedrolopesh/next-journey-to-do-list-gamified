@@ -360,7 +360,8 @@ function journey(env: SceneEnv): void {
   for (let row = 0; row * 12 < FLOOR; row++) {
     const y = row * 12;
     const offset = row % 2 ? 0 : 16;
-    for (let col = startCol; col < startCol + 15; col++) {
+    // enough columns to cover the whole picture, which is wider on the browser app
+    for (let col = startCol; col < startCol + Math.ceil(SCENE_W / 32) + 3; col++) {
       const x = col * 32 + offset - shift;
       if (x > SCENE_W || x < -34) continue;
       rect(env, x, y, 31, 11, `rgba(255,255,255,${0.02 + noise(col, row) * 0.05})`);
