@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fontSize, radius, size, softGlow } from '@/theme';
+import { colors, mix, size } from '@/theme';
 
 type Props = {
   checked: boolean;
@@ -11,7 +11,22 @@ type Props = {
   onPress: () => void;
 };
 
-/** Round check of the item rows (lists and history): empty, or green with a check mark. */
+/** Size of one block of the pixel check mark. */
+const UNIT = 3;
+
+/** The check mark drawn with blocks, like the pixel art icons of the app. */
+const PIXEL_CHECK: [number, number][] = [
+  [0, 3],
+  [1, 4],
+  [2, 5],
+  [3, 4],
+  [4, 3],
+  [5, 2],
+  [6, 1],
+  [7, 0],
+];
+
+/** Pixel check of the item rows (lists and history): a blocky square, green with a block check mark when done. */
 export function CheckBox({ checked, disabled = false, loading = false, label, onPress }: Props) {
   return (
     <Pressable
@@ -20,31 +35,55 @@ export function CheckBox({ checked, disabled = false, loading = false, label, on
       accessibilityLabel={label}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[
-        styles.check,
-        checked && styles.checkDone,
-        checked && softGlow(colors.status.success, { strength: 0.6 }),
+      style={({ pressed }) => [
+        styles.box,
+        checked && styles.boxDone,
+        { transform: [{ translateY: pressed ? 2 : 0 }] },
       ]}
     >
       {loading ? (
         <ActivityIndicator color={checked ? colors.text.onPrimary : colors.brand.primaryLight} />
       ) : checked ? (
-        <Text style={styles.checkMark}>✓</Text>
+        <View style={styles.mark}>
+          {PIXEL_CHECK.map(([x, y]) => (
+            <View key={`${x}-${y}`} style={[styles.block, { left: x * UNIT, top: y * UNIT }]} />
+          ))}
+        </View>
       ) : null}
+      <View pointerEvents="none" style={[styles.corner, styles.cornerTop]} />
+      <View pointerEvents="none" style={[styles.corner, styles.cornerBottom]} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  check: {
+  box: {
     width: size.touchTarget,
     height: size.touchTarget,
-    borderRadius: radius.pill,
-    borderWidth: 2,
+    borderRadius: 2,
+    borderWidth: 3,
     borderColor: colors.border.strong,
+    backgroundColor: colors.bg.sunken,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkDone: { backgroundColor: colors.status.success, borderColor: colors.status.success },
-  checkMark: { color: colors.text.onPrimary, fontSize: fontSize[20], fontWeight: '700' },
+  boxDone: {
+    backgroundColor: colors.status.success,
+    borderColor: mix(colors.status.success, '#ffffff', 0.35),
+  },
+  mark: { width: 8 * UNIT, height: 6 * UNIT },
+  block: {
+    position: 'absolute',
+    width: UNIT,
+    height: UNIT * 2,
+    backgroundColor: colors.text.onPrimary,
+  },
+  corner: {
+    position: 'absolute',
+    width: UNIT,
+    height: UNIT,
+    backgroundColor: colors.bg.base,
+  },
+  cornerTop: { top: -UNIT, left: -UNIT },
+  cornerBottom: { bottom: -UNIT, right: -UNIT },
 });
