@@ -7,10 +7,10 @@ const perDifficulty = z.object({
 });
 
 /**
- * Valores da tabela `game_config`. Ficam no back-end para ajustar sem publicar o app.
- * EXP para concluir o nível n (e o capítulo n) = levelExpTable[n - 1]; passando do fim da tabela
- * vale o último valor. Cada nível ganho conclui um capítulo da história ativa (até chaptersPerStory).
- * Ao desmarcar, o usuário perde undoCoinPenalty[capítulo - 1] moedas (último valor depois do fim).
+ * Values of the `game_config` table. They live in the back end so they can be tuned without publishing the app.
+ * EXP to complete level n (and chapter n) = levelExpTable[n - 1]; past the end of the table
+ * the last value applies. Each level gained completes a chapter of the active story (up to chaptersPerStory).
+ * On uncheck, the user loses undoCoinPenalty[chapter - 1] coins (last value after the end).
  */
 export const gameConfigSchema = z.object({
   expByDifficulty: perDifficulty,
@@ -22,7 +22,7 @@ export const gameConfigSchema = z.object({
 });
 export type GameConfig = z.infer<typeof gameConfigSchema>;
 
-/** Valores iniciais da especificação (seed do game_config). */
+/** Initial values of the specification (game_config seed). */
 export const DEFAULT_GAME_CONFIG: GameConfig = {
   expByDifficulty: { easy: 5, medium: 10, hard: 20 },
   coinsByDifficulty: { easy: 1, medium: 2, hard: 4 },

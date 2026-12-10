@@ -8,7 +8,7 @@ export type ItemType = z.infer<typeof itemTypeSchema>;
 
 export const idSchema = z.uuid();
 
-/** Dia local do usuário, no formato AAAA-MM-DD (já calculado no fuso do perfil). */
+/** The user's local day, as YYYY-MM-DD (already computed in the profile time zone). */
 export const localDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -18,7 +18,7 @@ export const localDateSchema = z
   }, 'Data inválida');
 export type LocalDate = z.infer<typeof localDateSchema>;
 
-/** Fuso IANA (ex.: America/Sao_Paulo). */
+/** IANA time zone (e.g. America/Sao_Paulo). */
 export const timezoneSchema = z.string().refine((value) => {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value });
@@ -30,7 +30,7 @@ export const timezoneSchema = z.string().refine((value) => {
 
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
-/** Dias da semana de 0 (domingo) a 6 (sábado), sem repetição. "Todo dia" = os 7 dias. */
+/** Days of the week from 0 (Sunday) to 6 (Saturday), no repeats. "Every day" = all 7 days. */
 export const scheduleDaysSchema = z
   .array(z.number().int().min(0).max(6))
   .min(1)

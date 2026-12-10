@@ -50,7 +50,7 @@ describe('extrasOf', () => {
     expect(extrasOf(def, 3)[0]?.x).toBe(3);
   });
 
-  it('devolve a mesma lista nas chamadas seguintes', () => {
+  it('returns the same list on later calls', () => {
     expect(extrasOf(def, 2)).toBe(extrasOf(def, 2));
   });
 

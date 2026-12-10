@@ -125,7 +125,7 @@ Limits today:
 - Roofs are drawn in code in three shapes; the roof sheets are not used.
 - The character does not walk on these maps in the lab yet; the path is only painted.
 - There is no art for desert, modern city or space. Those need other free packs (checking the
-  license, as in `apps/web/lab/CREDITS-CENARIOS.md`) or props drawn in code.
+  license, as in `apps/web/lab/CREDITS-SCENERY.md`) or props drawn in code.
 
 ## Adding things
 
@@ -136,4 +136,4 @@ Limits today:
 - A piece from a sheet: find its rectangle and add it to `apps/web/src/lab/pages/mapas-pecas.ts`.
 
 Every sheet used must stay listed, with author and license, in
-`apps/web/lab/CREDITS-CENARIOS.md`.
+`apps/web/lab/CREDITS-SCENERY.md`.

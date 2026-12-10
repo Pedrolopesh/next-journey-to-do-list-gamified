@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup';
 
-// ESM + CJS: o NestJS roda em CommonJS; Metro e Vite leem ESM.
+// ESM + CJS: NestJS runs on CommonJS; Metro and Vite read ESM.
 export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm', 'cjs'],

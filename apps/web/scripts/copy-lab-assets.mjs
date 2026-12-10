@@ -4,4 +4,4 @@ import { cpSync } from 'node:fs';
 cpSync(new URL('../lab', import.meta.url), new URL('../dist-lab/lab', import.meta.url), {
   recursive: true,
 });
-console.log('assets do laboratório copiados para dist-lab/lab');
+console.log('lab assets copied to dist-lab/lab');

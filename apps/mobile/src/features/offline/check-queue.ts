@@ -23,7 +23,7 @@ export function backoffMs(attempt: number): number {
 }
 
 export function enqueue(queue: QueuedCheck[], entry: QueuedCheck): QueuedCheck[] {
-  // O mesmo checkId nunca entra duas vezes
+  // The same checkId never enters twice
   return queue.some((queued) => queued.checkId === entry.checkId) ? queue : [...queue, entry];
 }
 

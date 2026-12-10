@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { idSchema } from './common';
 
-/** Paleta de cores das categorias (tokens do design system). */
+/** Color palette of the categories (design system tokens). */
 export const CATEGORY_COLORS = [
   '#7c3aed',
   '#a78bfa',
@@ -32,5 +32,5 @@ export type CreateCategoryRequest = z.infer<typeof createCategoryRequestSchema>;
 export const updateCategoryRequestSchema = createCategoryRequestSchema.partial();
 export type UpdateCategoryRequest = z.infer<typeof updateCategoryRequestSchema>;
 
-/** Excluir uma categoria com itens ativos exige a categoria de destino. */
+/** Deleting a category with active items requires a target category. */
 export const deleteCategoryQuerySchema = z.object({ moveTo: idSchema.optional() });

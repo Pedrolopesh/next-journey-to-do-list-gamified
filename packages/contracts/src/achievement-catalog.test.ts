@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CATALOG, ACHIEVEMENT_TRAILS } from './achievement-catalog';
 import { achievementSchema, appEventSchema } from './achievements';
 
-describe('catálogo de conquistas', () => {
-  it('tem 70 conquistas com slugs únicos', () => {
+describe('achievement catalog', () => {
+  it('has 70 achievements with unique slugs', () => {
     const slugs = ACHIEVEMENT_CATALOG.map((a) => a.slug);
     expect(slugs).toHaveLength(70);
     expect(new Set(slugs).size).toBe(70);
   });
 
-  it('toda conquista aponta para uma trilha existente e tem texto', () => {
+  it('every achievement points to an existing track and has text', () => {
     const trails = new Set(ACHIEVEMENT_TRAILS.map((t) => t.id));
     for (const a of ACHIEVEMENT_CATALOG) {
       expect(trails.has(a.trail), a.slug).toBe(true);
@@ -19,19 +19,19 @@ describe('catálogo de conquistas', () => {
     }
   });
 
-  it('a Maratonista é Ouro na trilha de constância', () => {
+  it('the Maratonista is Gold on the consistency track', () => {
     const marathon = ACHIEVEMENT_CATALOG.find((a) => a.slug === 'maratonista');
     expect(marathon?.tier).toBe(3);
     expect(marathon?.trail).toBe('constancia');
   });
 
-  it('as conquistas surpresa existem e a lista não tem recompensa de item', () => {
+  it('the surprise achievements exist and the list has no item reward', () => {
     expect(ACHIEVEMENT_CATALOG.some((a) => 'secret' in a)).toBe(true);
     expect(Object.keys(ACHIEVEMENT_CATALOG[0] ?? {})).not.toContain('rewardKey');
   });
 });
 
-describe('contrato de conquistas', () => {
+describe('achievements contract', () => {
   const base = {
     slug: 'a',
     name: 'A',
@@ -46,15 +46,15 @@ describe('contrato de conquistas', () => {
     progress: null,
   };
 
-  it('aceita surpresa bloqueada sem descrição', () => {
+  it('accepts a locked surprise with no description', () => {
     expect(achievementSchema.safeParse(base).success).toBe(true);
   });
 
-  it('rejeita classe fora de 1 a 4', () => {
+  it('rejects a class outside 1 to 4', () => {
     expect(achievementSchema.safeParse({ ...base, tier: 5 }).success).toBe(false);
   });
 
-  it('o evento do app só aceita tipos da lista', () => {
+  it('the app event only accepts types from the list', () => {
     expect(appEventSchema.safeParse({ type: 'reminder_enabled' }).success).toBe(true);
     expect(appEventSchema.safeParse({ type: 'unlock_everything' }).success).toBe(false);
   });

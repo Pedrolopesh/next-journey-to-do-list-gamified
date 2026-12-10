@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Classes da conquista: define a cor da moldura da insígnia e do topo do modal. */
+/** Achievement classes: set the color of the badge frame and of the top of the modal. */
 export const ACHIEVEMENT_TIERS = [
   { tier: 1, name: 'Bronze' },
   { tier: 2, name: 'Prata' },
@@ -16,7 +16,7 @@ export const achievementTierSchema = z.union([
 ]);
 export type AchievementTier = z.infer<typeof achievementTierSchema>;
 
-/** Trilhas: agrupam as conquistas na galeria. */
+/** Tracks: group the achievements in the gallery. */
 export const ACHIEVEMENT_TRAILS = [
   {
     id: 'inicio',
@@ -47,15 +47,15 @@ export type AchievementDef = {
   tier: AchievementTier;
   name: string;
   description: string;
-  /** Nome da insígnia 24x24 em `@nextjourney/insignias`. */
+  /** Name of the 24x24 badge in `@nextjourney/insignias`. */
   glyph: string;
-  /** Surpresa: a descrição só é enviada depois de desbloquear. */
+  /** Surprise: the description is only sent after it unlocks. */
   secret?: true;
 };
 
 /**
- * Catálogo único das conquistas (fonte da API, do app e do laboratório). O critério de cada uma
- * mora na API, em `progression/domain/achievements.ts`, pelo `slug`.
+ * Single achievement catalog (source for the API, the app and the lab). The criterion of each one
+ * lives in the API, in `progression/domain/achievements.ts`, keyed by `slug`.
  */
 export const ACHIEVEMENT_CATALOG = [
   {

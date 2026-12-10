@@ -2,11 +2,11 @@ import { z } from 'zod';
 
 import { achievementTierSchema } from './achievement-catalog';
 
-/** Catálogo de conquistas com progresso e estado para o usuário (GET /achievements). */
+/** Achievement catalog with progress and state for the user (GET /achievements). */
 export const achievementSchema = z.object({
   slug: z.string(),
   name: z.string(),
-  /** Nula enquanto uma conquista surpresa está bloqueada. */
+  /** Null while a surprise achievement is locked. */
   description: z.string().nullable(),
   trail: z.string(),
   tier: achievementTierSchema,
@@ -14,21 +14,21 @@ export const achievementSchema = z.object({
   secret: z.boolean(),
   unlocked: z.boolean(),
   unlockedAt: z.string().nullable(),
-  /** Desbloqueada, mas o app ainda não confirmou o aviso (modal). */
+  /** Unlocked, but the app has not confirmed the notice (modal) yet. */
   pending: z.boolean(),
-  /** Progresso numérico quando faz sentido (ex.: 37 de 100 checks). */
+  /** Numeric progress when it makes sense (e.g. 37 of 100 checks). */
   progress: z
     .object({ current: z.number().int().nonnegative(), target: z.number().int().positive() })
     .nullable(),
 });
 export type Achievement = z.infer<typeof achievementSchema>;
 
-/** Corpo de POST /v1/achievements/ack: o app avisou o jogador destas conquistas. */
+/** Body of POST /v1/achievements/ack: the app notified the player of these achievements. */
 export const ackAchievementsSchema = z.object({
   slugs: z.array(z.string().min(1)).min(1).max(100),
 });
 export type AckAchievements = z.infer<typeof ackAchievementsSchema>;
 
-/** Corpo de POST /v1/me/events: fatos do aparelho que o servidor não observa sozinho. */
+/** Body of POST /v1/me/events: facts from the device that the server cannot observe by itself. */
 export const appEventSchema = z.object({ type: z.enum(['reminder_enabled']) });
 export type AppEvent = z.infer<typeof appEventSchema>;

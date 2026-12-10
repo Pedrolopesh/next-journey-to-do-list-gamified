@@ -117,7 +117,7 @@ function addPart({ id, slot, name, def, material }) {
     layers.flatMap((layer) => Object.values(layer.paths)),
   );
   if (!resolved) {
-    console.warn(`PULADO (licença restritiva): ${name}`);
+    console.warn(`SKIPPED (restrictive license): ${name}`);
     return;
   }
   for (const layer of layers) {

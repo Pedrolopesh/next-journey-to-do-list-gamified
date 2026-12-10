@@ -2,23 +2,23 @@ import './lab.css';
 
 import { h } from './dom';
 import type { LabPage } from './page';
-import { accessoriesPage } from './pages/acessorios';
+import { accessoriesPage } from './pages/accessories';
 import { achievementsV2Page } from './pages/achievements-v2';
 import { appButtonsPage } from './pages/app-buttons';
-import { weaponsPage } from './pages/armas-acessorios';
-import { hairPage } from './pages/cabelos';
 import { characterPage } from './pages/character';
+import { clothesPage } from './pages/clothes-accessories';
 import { dashPage } from './pages/dash';
 import { glowPage } from './pages/glow';
+import { hairPage } from './pages/hair';
 import { indicatorsPage } from './pages/indicators';
-import { SCENERY_PAGES } from './pages/mapas';
-import { modifiersPage } from './pages/modificadores';
-import { petsPage } from './pages/pets-montarias';
+import { SCENERY_PAGES } from './pages/maps';
+import { modifiersPage } from './pages/modifiers';
+import { petsPage } from './pages/pets-mounts';
 import { portalPage } from './pages/portal';
-import { clothesPage } from './pages/roupas-acessorios';
 import { scenesPage } from './pages/scenes';
 import { scoringPage } from './pages/scoring';
 import { STORY_PAGES } from './pages/stories';
+import { weaponsPage } from './pages/weapons-accessories';
 
 /** Lab pages, in the order of the side menu. */
 const PAGES: LabPage[] = [

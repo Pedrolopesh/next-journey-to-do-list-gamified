@@ -60,9 +60,9 @@ describe('lab sign-in', () => {
       '/lab',
       '/LAB.html',
       '/lab%2Ehtml',
-      '/lab/inventario-lpc.json',
+      '/lab/lpc-inventory.json',
       '/lab/inventory/a.png',
-      '/lab/assets/%2e%2e%2finventario-lpc.json',
+      '/lab/assets/%2e%2e%2flpc-inventory.json',
       '//lab.html',
       '/anything-new',
     ]) {
