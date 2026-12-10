@@ -2,7 +2,7 @@
 
 Runs before each release and after big changes. Prerequisites: local API up with the seed applied (`pnpm --filter @nextjourney/api db:deploy && db:seed`), app as a development build (Android emulator or device).
 
-Tick each item and note the date, version and device in the PR or the release issue.
+Tick each item and note the date, version and device in the PR or the release issue. Also walk `docs/LESSONS-LEARNED.md`: the problems that already happened and the check for each.
 
 ## 1. Account and session
 
