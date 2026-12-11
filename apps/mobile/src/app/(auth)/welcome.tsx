@@ -23,34 +23,30 @@ const ENTER_MS = 520;
 /** The buttons start a little after the title comes down. */
 const BUTTONS_DELAY_MS = 160;
 
-/** Title from above and buttons from below, once the intro video has ended. */
-function useEntrance(ended: boolean) {
+/** 0 → 1 once `active` turns on (at once with reduce motion). */
+function useAppear(active: boolean, delay = 0) {
   const reduceMotion = useReduceMotion();
-  const [title] = useState(() => new Animated.Value(0));
-  const [actions] = useState(() => new Animated.Value(0));
+  const [value] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (!ended) return;
+    if (!active) return;
     if (reduceMotion) {
-      title.setValue(1);
-      actions.setValue(1);
+      value.setValue(1);
       return;
     }
-    Animated.parallel([
-      Animated.timing(title, { toValue: 1, duration: ENTER_MS, useNativeDriver: NATIVE_DRIVER }),
-      Animated.timing(actions, {
-        toValue: 1,
-        duration: ENTER_MS,
-        delay: BUTTONS_DELAY_MS,
-        useNativeDriver: NATIVE_DRIVER,
-      }),
-    ]).start();
-  }, [ended, reduceMotion, title, actions]);
-  const slide = (value: Animated.Value, from: number) => ({
-    opacity: value,
-    transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }],
-  });
-  return { titleStyle: slide(title, -48), actionsStyle: slide(actions, 64) };
+    Animated.timing(value, {
+      toValue: 1,
+      duration: ENTER_MS,
+      delay,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [active, delay, reduceMotion, value]);
+  return value;
 }
+
+const slide = (value: Animated.Value, from: number) => ({
+  opacity: value,
+  transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }],
+});
 
 /** First screen without a session: Apple, Google or email (no password anywhere). */
 export default function WelcomeScreen() {
@@ -62,7 +58,12 @@ export default function WelcomeScreen() {
   const ribbonWidth = Math.min(RIBBON_WIDTH, screenWidth - space.screenMargin * 2);
   const grouped = useInEntryColumn();
   const ended = useIntroStore((state) => state.ended);
-  const { titleStyle, actionsStyle } = useEntrance(ended);
+  // Phone: once the video ends only "Começar" shows, over the whole scenery; it opens the sign-in
+  const [started, setStarted] = useState(false);
+  const signInOpen = ended && (grouped || started);
+  const titleStyle = slide(useAppear(ended), -48);
+  const startStyle = slide(useAppear(ended, BUTTONS_DELAY_MS), 32);
+  const actionsStyle = slide(useAppear(signInOpen, grouped ? BUTTONS_DELAY_MS : 0), 64);
 
   return (
     <View style={styles.screen}>
@@ -106,43 +107,61 @@ export default function WelcomeScreen() {
             </>
           )}
         </Animated.View>
-        <Animated.View
-          style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
-          pointerEvents={ended ? 'auto' : 'none'}
-          testID="welcome-actions"
-        >
-          <Text style={styles.tagline}>{t('entry.tagline')}</Text>
-          <SocialButtons showDivider={false} />
-          <Button
-            label={t('entry.continueEmail')}
-            onPress={() => {
-              router.push('/email');
-            }}
-          />
-          <Text style={styles.legal}>
-            {t('entry.legal.before')}
-            <Text
-              style={styles.underline}
-              accessibilityRole="link"
+        {grouped || started ? null : (
+          <Animated.View
+            style={[styles.start, startStyle]}
+            pointerEvents={ended ? 'auto' : 'none'}
+            testID="welcome-start"
+          >
+            <View style={styles.startButton}>
+              <Button
+                label={t('entry.start')}
+                onPress={() => {
+                  setStarted(true);
+                }}
+              />
+            </View>
+          </Animated.View>
+        )}
+        {grouped || started ? (
+          <Animated.View
+            style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
+            pointerEvents={signInOpen ? 'auto' : 'none'}
+            testID="welcome-actions"
+          >
+            <Text style={styles.tagline}>{t('entry.tagline')}</Text>
+            <SocialButtons showDivider={false} />
+            <Button
+              label={t('entry.continueEmail')}
               onPress={() => {
-                router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+                router.push('/email');
               }}
-            >
-              {t('entry.legal.terms')}
+            />
+            <Text style={styles.legal}>
+              {t('entry.legal.before')}
+              <Text
+                style={styles.underline}
+                accessibilityRole="link"
+                onPress={() => {
+                  router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+                }}
+              >
+                {t('entry.legal.terms')}
+              </Text>
+              {t('entry.legal.middle')}
+              <Text
+                style={styles.underline}
+                accessibilityRole="link"
+                onPress={() => {
+                  router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+                }}
+              >
+                {t('entry.legal.privacy')}
+              </Text>
+              {t('entry.legal.after')}
             </Text>
-            {t('entry.legal.middle')}
-            <Text
-              style={styles.underline}
-              accessibilityRole="link"
-              onPress={() => {
-                router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-              }}
-            >
-              {t('entry.legal.privacy')}
-            </Text>
-            {t('entry.legal.after')}
-          </Text>
-        </Animated.View>
+          </Animated.View>
+        ) : null}
       </View>
     </View>
   );
@@ -184,6 +203,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   title: { color: colors.brand.primaryLight, fontSize: fontSize[28], fontWeight: '700' },
+  // "Começar" alone in the middle of the scenery
+  start: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: space[40] },
+  startButton: { width: 240 },
   actions: { gap: space[12] },
   // A dark panel under the buttons, so they read over the beach and the rocks
   actionsOverArt: {

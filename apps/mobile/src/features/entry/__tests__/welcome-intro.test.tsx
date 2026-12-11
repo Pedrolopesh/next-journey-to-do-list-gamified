@@ -31,26 +31,37 @@ describe('welcome intro', () => {
     await act(async () => {});
     expect(screen.getByTestId('entry-intro-still')).toBeTruthy();
     expect(screen.getByTestId('entry-intro-skip')).toBeTruthy();
-    expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('none');
+    expect(screen.getByTestId('welcome-start').props.pointerEvents).toBe('none');
+    expect(screen.queryByTestId('welcome-actions')).toBeNull();
   });
 
-  it('a tap skips the video, keeps the still and releases the buttons', async () => {
+  it('a tap skips the video, keeps the still and offers only Começar', async () => {
     await render(<WelcomeScreen />);
     await act(async () => {});
     await fireEvent.press(screen.getByLabelText('Pular a introdução'));
     expect(useIntroStore.getState().ended).toBe(true);
     expect(screen.queryByTestId('entry-intro-skip')).toBeNull();
     expect(screen.getByTestId('entry-intro-still')).toBeTruthy();
+    expect(screen.getByTestId('welcome-start').props.pointerEvents).toBe('auto');
+    expect(screen.queryByTestId('welcome-actions')).toBeNull();
+  });
+
+  it('Começar opens the sign-in buttons', async () => {
+    useIntroStore.setState({ ended: true });
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByText('Começar'));
+    expect(screen.queryByTestId('welcome-start')).toBeNull();
     expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('auto');
   });
 
-  it('with reduce motion on there is no video: the still and the buttons come at once', async () => {
+  it('with reduce motion on there is no video: the still and Começar come at once', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(<WelcomeScreen />);
     await act(async () => {});
     expect(useIntroStore.getState().ended).toBe(true);
     expect(screen.queryByTestId('entry-intro-skip')).toBeNull();
-    expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('auto');
+    expect(screen.getByTestId('welcome-start').props.pointerEvents).toBe('auto');
   });
 
   it('the buttons come anyway when the video never ends', async () => {
