@@ -51,3 +51,9 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 
 - **What happened:** the default query cache timer kept Jest alive after the last test (pre-push took about 5 minutes).
 - **Rule:** tests that create a query client use `createTestQueryClient()` (`src/test-support/query-client.ts`).
+
+## 10. Build output inside a linted package
+
+- **What happened:** after a local site build copied the Storybook bundle into `apps/web/dist-lab/storybook`, the web lint read the minified bundle and failed with thousands of errors.
+- **Rule:** every folder that receives build output is ignored by the lint of its package (`globalIgnores` in the package `eslint.config.js`).
+- **Check:** run `pnpm --filter @nextjourney/web lint` after a full local site build (`pnpm run build:lab` plus `node scripts/copy-storybook.mjs`).
