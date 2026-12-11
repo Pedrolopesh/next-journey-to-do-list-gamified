@@ -20,10 +20,12 @@ import { StoryProgressCard } from '@/components/story-progress-card';
 import { TabScreen } from '@/components/tab-screen';
 import { useWide } from '@/features/desktop/use-desktop';
 import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
+import { useMarkInteractive } from '@/features/observability/use-mark-interactive';
 import { useTourReveal, useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, space } from '@/theme';
 
 export default function HomeRoute() {
+  useMarkInteractive();
   return useWide() ? <DesktopBoard /> : <HomeScreen />;
 }
 

@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  EAS_CLI_VERSION: 28.2.0
+  EAS_CLI_VERSION: 28.3.0
 
 jobs:
   build:
