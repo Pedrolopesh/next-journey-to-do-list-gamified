@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { socialLogin } from '@/api/endpoints';
 import { isNetworkError, toApiError } from '@/api/errors';
 import { useSessionStore } from '@/auth/session-store';
+import { AppleLogo } from '@/components/apple-logo';
 import { Button } from '@/components/button';
 import { GoogleButton } from '@/components/google-button';
 import { playSfx } from '@/features/audio/sfx';
@@ -14,6 +15,7 @@ import {
   getGoogleIdToken,
   googleEnabled,
   isAppleAvailable,
+  isExpoGo,
 } from '@/features/auth/social-id-token';
 import { TERMS_VERSION } from '@/features/auth/terms';
 import { toast } from '@/features/feedback/toast-store';
@@ -32,7 +34,8 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
 
   useEffect(() => {
     configureGoogle();
-    void isAppleAvailable().then(setAppleAvailable);
+    // Expo Go cannot ask the device for Apple sign-in; its buttons are only for the look
+    if (!isExpoGo) void isAppleAvailable().then(setAppleAvailable);
   }, []);
 
   const finish = async (provider: 'google' | 'apple', idToken: string): Promise<void> => {
@@ -57,6 +60,10 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
   };
 
   const google = async (): Promise<void> => {
+    if (isExpoGo) {
+      toast.info(t('auth.previewOnly'));
+      return;
+    }
     setError(null);
     setBusy('google');
     try {
@@ -71,6 +78,10 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
   };
 
   const apple = async (): Promise<void> => {
+    if (isExpoGo) {
+      toast.info(t('auth.previewOnly'));
+      return;
+    }
     setError(null);
     setBusy('apple');
     try {
@@ -83,11 +94,15 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
     }
   };
 
-  if (!googleEnabled && !appleAvailable) return null;
+  // Expo Go: both buttons show for the look only (see isExpoGo)
+  const showGoogle = googleEnabled || isExpoGo;
+  // Apple sign-in exists on iPhone only, in the preview as in the store app
+  const showApple = appleAvailable || (isExpoGo && Platform.OS === 'ios');
+  if (!showGoogle && !showApple) return null;
   return (
     <View style={styles.container}>
       {showDivider ? <Text style={styles.or}>{t('auth.or')}</Text> : null}
-      {googleEnabled ? (
+      {showGoogle ? (
         <GoogleButton
           loading={busy === 'google'}
           onPress={() => void google()}
@@ -97,10 +112,11 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
           }}
         />
       ) : null}
-      {appleAvailable ? (
+      {showApple ? (
         <Button
           label={t('auth.continueApple')}
-          variant="secondary"
+          variant="apple"
+          icon={<AppleLogo />}
           loading={busy === 'apple'}
           onPress={() => void apple()}
         />

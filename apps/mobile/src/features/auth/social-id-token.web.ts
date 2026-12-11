@@ -2,6 +2,8 @@
 export const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 export const googleEnabled = googleClientId !== '';
 
+export const isExpoGo = false;
+
 export function configureGoogle(): void {}
 
 export const isAppleAvailable = (): Promise<boolean> => Promise.resolve(false);

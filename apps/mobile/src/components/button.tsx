@@ -6,7 +6,7 @@ import { colors, fontSize, mix, pixelText, radius, size } from '@/theme';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'google';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'google' | 'apple';
   loading?: boolean;
   disabled?: boolean;
   /** Solid color behind the outlined button: stops another button's glow from showing through the translucent background. */
@@ -19,6 +19,11 @@ type Props = {
 
 /** Red face of the Google sign-in button. */
 const GOOGLE_RED = '#DB4437';
+
+/** Black face of the Apple sign-in button, with the light edge and gray ledge of the site's App Store button. */
+const APPLE_FACE = '#0B0B0F';
+const APPLE_EDGE = '#E4E4E7';
+const APPLE_LEDGE = '#52525B';
 
 /** Thickness of the "ledge" under the button; it sinks into it when pressed. */
 const LEDGE = 4;
@@ -39,6 +44,8 @@ export function Button({
 }: Props) {
   const inactive = disabled || loading;
   const filled = variant === 'primary' || variant === 'danger' || variant === 'google';
+  // White label and spinner: on the colored faces and on the black Apple face
+  const lightLabel = filled || variant === 'apple';
   const face =
     variant === 'danger'
       ? colors.status.dangerFill
@@ -62,6 +69,14 @@ export function Button({
           borderBottomColor: mix(face, '#000000', 0.45),
           marginTop: pressed ? LEDGE - 1 : 0,
         },
+        variant === 'apple' && {
+          backgroundColor: APPLE_FACE,
+          borderWidth: 2,
+          borderBottomWidth: pressed ? 2 : LEDGE,
+          borderColor: APPLE_EDGE,
+          borderBottomColor: APPLE_LEDGE,
+          marginTop: pressed ? LEDGE - 2 : 0,
+        },
         variant === 'secondary' && {
           backgroundColor: backdrop,
           borderWidth: 2,
@@ -74,11 +89,11 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={filled ? colors.text.onPrimary : colors.brand.primaryLight} />
+        <ActivityIndicator color={lightLabel ? colors.text.onPrimary : colors.brand.primaryLight} />
       ) : (
         <View style={styles.content}>
           {icon}
-          <Text style={[styles.label, !filled && styles.ghostLabel]}>{pixelText(label)}</Text>
+          <Text style={[styles.label, !lightLabel && styles.ghostLabel]}>{pixelText(label)}</Text>
         </View>
       )}
     </Pressable>
