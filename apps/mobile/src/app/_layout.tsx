@@ -19,6 +19,7 @@ import { AppFrame } from '@/components/app-frame';
 import { Button } from '@/components/button';
 import { DesktopChrome } from '@/components/desktop/desktop-chrome';
 import { renderShell } from '@/components/desktop/desktop-shell';
+import { ConfettiHost } from '@/components/pixel-confetti';
 import { ProgressionModalHost } from '@/components/progression-modal-host';
 import { ToastHost } from '@/components/toast-host';
 import { BackgroundMusic } from '@/features/audio/background-music';
@@ -217,6 +218,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <AppFrame>
         <Gate />
+        <ConfettiHost />
         <ToastHost />
       </AppFrame>
       <BackgroundMusic />
