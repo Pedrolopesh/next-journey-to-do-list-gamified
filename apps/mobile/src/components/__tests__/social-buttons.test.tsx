@@ -29,6 +29,7 @@ jest.mock('@/features/auth/social-id-token', () => ({
 jest.mock('@/api/endpoints', () => ({ socialLogin: jest.fn() }));
 
 beforeEach(() => {
+  useToastStore.setState({ current: null });
   mockSocial.googleEnabled = false;
   mockSocial.isExpoGo = false;
   mockSocial.getAppleIdToken.mockReset();
@@ -51,7 +52,10 @@ describe('SocialButtons', () => {
     await fireEvent.press(screen.getByText('Continuar com Apple'));
     expect(mockSocial.getAppleIdToken).not.toHaveBeenCalled();
     expect(useToastStore.getState().current?.message).toContain('só funciona no app instalado');
+    // The Google press explains itself too (the previous toast is cleared first)
+    useToastStore.setState({ current: null });
     await fireEvent.press(screen.getByText('Começar com o Google'));
     expect(mockSocial.getGoogleIdToken).not.toHaveBeenCalled();
+    expect(useToastStore.getState().current?.message).toContain('só funciona no app instalado');
   });
 });

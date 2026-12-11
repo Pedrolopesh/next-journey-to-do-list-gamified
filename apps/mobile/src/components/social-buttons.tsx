@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { socialLogin } from '@/api/endpoints';
 import { isNetworkError, toApiError } from '@/api/errors';
@@ -34,7 +34,8 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
 
   useEffect(() => {
     configureGoogle();
-    void isAppleAvailable().then(setAppleAvailable);
+    // Expo Go cannot ask the device for Apple sign-in; its buttons are only for the look
+    if (!isExpoGo) void isAppleAvailable().then(setAppleAvailable);
   }, []);
 
   const finish = async (provider: 'google' | 'apple', idToken: string): Promise<void> => {
@@ -95,7 +96,8 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
 
   // Expo Go: both buttons show for the look only (see isExpoGo)
   const showGoogle = googleEnabled || isExpoGo;
-  const showApple = appleAvailable || isExpoGo;
+  // Apple sign-in exists on iPhone only, in the preview as in the store app
+  const showApple = appleAvailable || (isExpoGo && Platform.OS === 'ios');
   if (!showGoogle && !showApple) return null;
   return (
     <View style={styles.container}>
