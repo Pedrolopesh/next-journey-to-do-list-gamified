@@ -44,6 +44,8 @@ export function Button({
 }: Props) {
   const inactive = disabled || loading;
   const filled = variant === 'primary' || variant === 'danger' || variant === 'google';
+  // White label and spinner: on the colored faces and on the black Apple face
+  const lightLabel = filled || variant === 'apple';
   const face =
     variant === 'danger'
       ? colors.status.dangerFill
@@ -87,15 +89,11 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          color={filled || variant === 'apple' ? colors.text.onPrimary : colors.brand.primaryLight}
-        />
+        <ActivityIndicator color={lightLabel ? colors.text.onPrimary : colors.brand.primaryLight} />
       ) : (
         <View style={styles.content}>
           {icon}
-          <Text style={[styles.label, !filled && variant !== 'apple' && styles.ghostLabel]}>
-            {pixelText(label)}
-          </Text>
+          <Text style={[styles.label, !lightLabel && styles.ghostLabel]}>{pixelText(label)}</Text>
         </View>
       )}
     </Pressable>
