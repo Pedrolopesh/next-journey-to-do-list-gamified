@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { socialLogin } from '@/api/endpoints';
 import { isNetworkError, toApiError } from '@/api/errors';
 import { useSessionStore } from '@/auth/session-store';
+import { AppleLogo } from '@/components/apple-logo';
 import { Button } from '@/components/button';
 import { GoogleButton } from '@/components/google-button';
 import { playSfx } from '@/features/audio/sfx';
@@ -100,7 +101,8 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
       {appleAvailable ? (
         <Button
           label={t('auth.continueApple')}
-          variant="secondary"
+          variant="apple"
+          icon={<AppleLogo />}
           loading={busy === 'apple'}
           onPress={() => void apple()}
         />
