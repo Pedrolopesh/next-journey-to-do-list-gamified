@@ -4,13 +4,19 @@ name: App build
 # Play internal test track (as a draft). Runs on every merge that touches the app, and by hand from the
 # Actions tab. Publishing to production in either store stays a manual step in the store consoles.
 # Needs the repository secret EXPO_TOKEN (an Expo access token of the project owner).
+# A green run means the builds were queued, not that the stores accepted them: the build and the
+# submission finish on Expo (see the dashboard or the Expo emails). The stores refuse a new build for a
+# version that is already published, so raise `version` in app.config.ts after each store release.
 on:
   push:
     branches: [main]
     paths:
       - apps/mobile/**
       - '!apps/mobile/**/*.md'
-      - packages/**
+      # Only the workspace packages the app bundles
+      - packages/contracts/**
+      - packages/insignias/**
+      - '!packages/**/*.md'
       - pnpm-lock.yaml
   workflow_dispatch:
     inputs:
@@ -28,7 +34,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-build
+  # Separate groups: a button run must not be replaced by a later merge run, or the other way around
+  group: app-build-${{ github.event_name }}
   cancel-in-progress: false
 
 env:
@@ -36,17 +43,11 @@ env:
 
 jobs:
   build:
+    # The button can be pressed on any branch: only main (reviewed code) reaches the stores
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @nextjourney/mobile...
-
       - name: Check the Expo token
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -55,6 +56,14 @@ jobs:
             echo "::error::Missing repository secret EXPO_TOKEN (Expo access token)"
             exit 1
           fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @nextjourney/mobile...
 
       # --no-wait: the build and the store submission run on Expo; this job only queues them
       - name: Queue the store builds
@@ -66,8 +75,11 @@ jobs:
         run: |
           args=(--profile production --non-interactive --no-wait)
           if [ "$SUBMIT" = "true" ]; then args+=(--auto-submit); fi
+          # Each platform is queued on its own: a failure on one does not skip the other
+          failed=0
           for platform in ios android; do
             if [ "$PLATFORM" = "all" ] || [ "$PLATFORM" = "$platform" ]; then
-              npx --yes "eas-cli@${EAS_CLI_VERSION}" build --platform "$platform" "${args[@]}"
+              npx --yes "eas-cli@${EAS_CLI_VERSION}" build --platform "$platform" "${args[@]}" || failed=1
             fi
           done
+          exit "$failed"
