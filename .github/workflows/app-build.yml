@@ -1,0 +1,73 @@
+name: App build
+
+# Builds the store app (production profile) in the cloud and sends it to TestFlight and to the Google
+# Play internal test track (as a draft). Runs on every merge that touches the app, and by hand from the
+# Actions tab. Publishing to production in either store stays a manual step in the store consoles.
+# Needs the repository secret EXPO_TOKEN (an Expo access token of the project owner).
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - '!apps/mobile/**/*.md'
+      - packages/**
+      - pnpm-lock.yaml
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which store build to generate
+        type: choice
+        options: [all, ios, android]
+        default: all
+      submit:
+        description: Send the build to TestFlight and the Play internal track when it finishes
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-build
+  cancel-in-progress: false
+
+env:
+  EAS_CLI_VERSION: 28.2.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @nextjourney/mobile...
+
+      - name: Check the Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing repository secret EXPO_TOKEN (Expo access token)"
+            exit 1
+          fi
+
+      # --no-wait: the build and the store submission run on Expo; this job only queues them
+      - name: Queue the store builds
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
+          SUBMIT: ${{ github.event_name == 'push' && 'true' || inputs.submit }}
+        run: |
+          args=(--profile production --non-interactive --no-wait)
+          if [ "$SUBMIT" = "true" ]; then args+=(--auto-submit); fi
+          for platform in ios android; do
+            if [ "$PLATFORM" = "all" ] || [ "$PLATFORM" = "$platform" ]; then
+              npx --yes "eas-cli@${EAS_CLI_VERSION}" build --platform "$platform" "${args[@]}"
+            fi
+          done
