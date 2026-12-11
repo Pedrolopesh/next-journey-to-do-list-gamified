@@ -33,6 +33,12 @@ describe('useEntrySplit', () => {
     expect(result.current).toBe(false);
   });
 
+  it('is on for an 11-inch tablet held upright', async () => {
+    setWidth(820, 1180);
+    const { result } = await renderHook(() => useEntrySplit());
+    expect(result.current).toBe(true);
+  });
+
   it('is on for a large tablet in the app', async () => {
     setWidth(1032);
     const { result } = await renderHook(() => useEntrySplit());

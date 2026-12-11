@@ -6,7 +6,7 @@ export const DESKTOP_MIN_WIDTH = 1100;
 export const TABLET_MIN_WIDTH = 700;
 
 /** Narrowest tablet window that fits the entry split (art on the left, the step on the right). */
-export const ENTRY_SPLIT_MIN_WIDTH = 900;
+export const ENTRY_SPLIT_MIN_WIDTH = 800;
 
 /** True on a browser wide enough for the desktop layout. */
 export function useDesktop(): boolean {

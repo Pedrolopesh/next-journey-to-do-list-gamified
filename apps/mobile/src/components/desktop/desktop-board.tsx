@@ -37,6 +37,10 @@ import { QuestButton } from './quest-button';
 const SCENE_HEIGHT = 200;
 const STRIP_MARGIN = 16;
 const DRAWER_WIDTH = 380;
+/** Top bar, scenery strip with its margins, the gap between the rows and the bottom margin. */
+const TABLET_CHROME = 64 + SCENE_HEIGHT + STRIP_MARGIN * 2 + 12 + 16;
+const UPPER_MIN = 468;
+const LOWER_MIN = 320;
 /** Narrower than this, the portrait leaves so the card does not cover the hero. */
 const PORTRAIT_MIN_WIDTH = 1280;
 
@@ -46,7 +50,7 @@ export function DesktopBoard() {
   const go = useGo();
   const { data: me } = useMe();
   const home = useHome();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const tablet = useTablet();
   const insets = useSafeAreaInsets();
   const [coinsInfo, setCoinsInfo] = useState(false);
@@ -124,6 +128,10 @@ export function DesktopBoard() {
     />
   );
 
+  // The lists use the height of a taller tablet; a shorter one keeps the minimums and scrolls
+  const room = height - insets.top - TABLET_CHROME;
+  const upperHeight = Math.max(UPPER_MIN, Math.round(room * 0.6));
+  const lowerHeight = Math.max(LOWER_MIN, room - upperHeight - 12);
   const closePanel = (): void => {
     setPanel({ kind: 'idle' });
   };
@@ -234,11 +242,11 @@ export function DesktopBoard() {
           {tablet ? (
             <ScrollView contentContainerStyle={styles.stacked}>
               <View ref={columnsTarget} style={styles.stacked}>
-                <View style={styles.upperRow}>
+                <View style={[styles.upperRow, { height: upperHeight }]}>
                   {column('daily', t('dailies.title'), t('desktop.newDaily'), t('dailies.empty'))}
                   {column('todo', t('todos.title'), t('desktop.newTodo'), t('todos.empty'))}
                 </View>
-                <View style={styles.lowerRow}>
+                <View style={[styles.lowerRow, { height: lowerHeight }]}>
                   {column('habit', t('habits.title'), t('desktop.newHabit'), t('habits.empty'))}
                 </View>
               </View>
@@ -338,8 +346,8 @@ const styles = StyleSheet.create({
   heroInfoTablet: { width: 196 },
   countersTablet: { gap: 8 },
   stacked: { gap: 12 },
-  upperRow: { flexDirection: 'row', gap: 12, height: 468 },
-  lowerRow: { flexDirection: 'row', height: 320 },
+  upperRow: { flexDirection: 'row', gap: 12 },
+  lowerRow: { flexDirection: 'row' },
   drawerLayer: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
   scrim: { flex: 1, backgroundColor: 'rgba(8, 8, 20, 0.7)' },
   // a row, so the panel stretches to the full height as it does beside the columns

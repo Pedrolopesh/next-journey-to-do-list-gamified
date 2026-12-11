@@ -7,7 +7,7 @@ import { useEntrySplit, useWide } from '@/features/desktop/use-desktop';
 import { colors, columnWidth } from '@/theme';
 
 /** Drawn for the whole window where the entry split fits (desktop and large tablets). */
-const FIRST_PATHS = [
+export const FIRST_PATHS = [
   // entry
   '/welcome',
   '/email',
