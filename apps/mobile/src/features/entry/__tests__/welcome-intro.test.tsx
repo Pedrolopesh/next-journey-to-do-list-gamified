@@ -26,12 +26,13 @@ afterEach(() => {
 });
 
 describe('welcome intro', () => {
-  it('plays the video over the still and holds the buttons back until it ends', async () => {
+  it('plays the video alone: no banner, button or text until it ends', async () => {
     await render(<WelcomeScreen />);
     await act(async () => {});
     expect(screen.getByTestId('entry-intro-still')).toBeTruthy();
     expect(screen.getByTestId('entry-intro-skip')).toBeTruthy();
-    expect(screen.getByTestId('welcome-start').props.pointerEvents).toBe('none');
+    expect(screen.queryByTestId('welcome-ribbon')).toBeNull();
+    expect(screen.queryByTestId('welcome-start')).toBeNull();
     expect(screen.queryByTestId('welcome-actions')).toBeNull();
   });
 

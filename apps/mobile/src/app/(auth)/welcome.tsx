@@ -76,94 +76,99 @@ export default function WelcomeScreen() {
           grouped ? styles.grouped : styles.stacked,
         ]}
       >
-        {/* Beside the scenery the content is centred: the toggle stays in the corner */}
-        <View style={grouped ? styles.corner : styles.toggle}>
-          <MusicToggle />
-        </View>
-        <Animated.View
-          style={[grouped ? styles.heroGrouped : styles.hero, titleStyle]}
-          pointerEvents={ended ? 'auto' : 'none'}
-        >
-          {grouped ? (
-            <>
-              <Image source={logo} style={styles.logoSmall} accessibilityIgnoresInvertColors />
-              <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
-            </>
-          ) : (
-            <>
-              {/* The name is painted on the pixel banner; readers get it from the label */}
-              <Image
-                source={ribbon}
-                style={{ width: ribbonWidth, height: ribbonWidth / RIBBON_RATIO }}
-                resizeMode="contain"
-                accessibilityRole="header"
-                accessibilityLabel={t('auth.welcomeTitle')}
-                accessibilityIgnoresInvertColors
-                testID="welcome-ribbon"
-              />
-              <View style={styles.plaque}>
-                <Text style={styles.plaqueText}>{t('auth.welcomeSubtitle')}</Text>
-              </View>
-            </>
-          )}
-        </Animated.View>
-        {/* Phone: the middle holds "Começar"; once pressed it stays empty and the buttons sit at the bottom */}
-        {grouped ? null : started ? (
-          <View style={styles.start} />
-        ) : (
-          <Animated.View
-            style={[styles.start, startStyle]}
-            pointerEvents={ended ? 'auto' : 'none'}
-            testID="welcome-start"
-          >
-            <View style={styles.startButton}>
-              <Button
-                label={t('entry.start')}
-                onPress={() => {
-                  setStarted(true);
-                }}
-              />
+        {/* Nothing over the video: banner, button and sound icon only exist once it has ended */}
+        {ended ? (
+          <>
+            {/* Beside the scenery the content is centred: the toggle stays in the corner */}
+            <View style={grouped ? styles.corner : styles.toggle}>
+              <MusicToggle />
             </View>
-          </Animated.View>
-        )}
-        {grouped || started ? (
-          <Animated.View
-            style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
-            pointerEvents={signInOpen ? 'auto' : 'none'}
-            testID="welcome-actions"
-          >
-            <Text style={styles.tagline}>{t('entry.tagline')}</Text>
-            <SocialButtons showDivider={false} />
-            <Button
-              label={t('entry.continueEmail')}
-              onPress={() => {
-                router.push('/email');
-              }}
-            />
-            <Text style={styles.legal}>
-              {t('entry.legal.before')}
-              <Text
-                style={styles.underline}
-                accessibilityRole="link"
-                onPress={() => {
-                  router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
-                }}
+            <Animated.View
+              style={[grouped ? styles.heroGrouped : styles.hero, titleStyle]}
+              pointerEvents={ended ? 'auto' : 'none'}
+            >
+              {grouped ? (
+                <>
+                  <Image source={logo} style={styles.logoSmall} accessibilityIgnoresInvertColors />
+                  <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
+                </>
+              ) : (
+                <>
+                  {/* The name is painted on the pixel banner; readers get it from the label */}
+                  <Image
+                    source={ribbon}
+                    style={{ width: ribbonWidth, height: ribbonWidth / RIBBON_RATIO }}
+                    resizeMode="contain"
+                    accessibilityRole="header"
+                    accessibilityLabel={t('auth.welcomeTitle')}
+                    accessibilityIgnoresInvertColors
+                    testID="welcome-ribbon"
+                  />
+                  <View style={styles.plaque}>
+                    <Text style={styles.plaqueText}>{t('auth.welcomeSubtitle')}</Text>
+                  </View>
+                </>
+              )}
+            </Animated.View>
+            {/* Phone: the middle holds "Começar"; once pressed it stays empty and the buttons sit at the bottom */}
+            {grouped ? null : started ? (
+              <View style={styles.start} />
+            ) : (
+              <Animated.View
+                style={[styles.start, startStyle]}
+                pointerEvents={ended ? 'auto' : 'none'}
+                testID="welcome-start"
               >
-                {t('entry.legal.terms')}
-              </Text>
-              {t('entry.legal.middle')}
-              <Text
-                style={styles.underline}
-                accessibilityRole="link"
-                onPress={() => {
-                  router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-                }}
+                <View style={styles.startButton}>
+                  <Button
+                    label={t('entry.start')}
+                    onPress={() => {
+                      setStarted(true);
+                    }}
+                  />
+                </View>
+              </Animated.View>
+            )}
+            {grouped || started ? (
+              <Animated.View
+                style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
+                pointerEvents={signInOpen ? 'auto' : 'none'}
+                testID="welcome-actions"
               >
-                {t('entry.legal.privacy')}
-              </Text>
-              {t('entry.legal.after')}
-            </Text>
-          </Animated.View>
+                <Text style={styles.tagline}>{t('entry.tagline')}</Text>
+                <SocialButtons showDivider={false} />
+                <Button
+                  label={t('entry.continueEmail')}
+                  onPress={() => {
+                    router.push('/email');
+                  }}
+                />
+                <Text style={styles.legal}>
+                  {t('entry.legal.before')}
+                  <Text
+                    style={styles.underline}
+                    accessibilityRole="link"
+                    onPress={() => {
+                      router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+                    }}
+                  >
+                    {t('entry.legal.terms')}
+                  </Text>
+                  {t('entry.legal.middle')}
+                  <Text
+                    style={styles.underline}
+                    accessibilityRole="link"
+                    onPress={() => {
+                      router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+                    }}
+                  >
+                    {t('entry.legal.privacy')}
+                  </Text>
+                  {t('entry.legal.after')}
+                </Text>
+              </Animated.View>
+            ) : null}
+          </>
         ) : null}
       </View>
     </View>
