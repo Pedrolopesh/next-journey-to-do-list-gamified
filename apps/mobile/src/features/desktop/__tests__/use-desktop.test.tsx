@@ -33,6 +33,15 @@ describe('useEntrySplit', () => {
     expect(result.current).toBe(false);
   });
 
+  it('stays on when a keyboard shrinks the window of a tablet', async () => {
+    Dimensions.set({
+      window: { width: 820, height: 560, scale: 2, fontScale: 1 },
+      screen: { width: 820, height: 1180, scale: 2, fontScale: 1 },
+    });
+    const { result } = await renderHook(() => useEntrySplit());
+    expect(result.current).toBe(true);
+  });
+
   it('is on for an 11-inch tablet held upright', async () => {
     setWidth(820, 1180);
     const { result } = await renderHook(() => useEntrySplit());

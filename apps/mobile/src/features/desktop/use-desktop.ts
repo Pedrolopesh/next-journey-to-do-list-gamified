@@ -1,4 +1,4 @@
-import { Platform, useWindowDimensions } from 'react-native';
+import { Dimensions, Platform, useWindowDimensions } from 'react-native';
 
 /** Narrowest browser window that fits the three columns and the side panel. */
 export const DESKTOP_MIN_WIDTH = 1100;
@@ -33,9 +33,12 @@ export function useWide(): boolean {
  * browser and a large tablet. Narrower tablets keep the phone column, which fits them.
  */
 export function useEntrySplit(): boolean {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const desktop = useDesktop();
-  // The shorter side keeps a big phone held sideways out: it is wide, but only about 430 tall
-  const tablet = Math.min(width, height) >= TABLET_MIN_WIDTH;
+  // The shorter side of the screen keeps a big phone held sideways out: it is wide, but only about
+  // 430 tall. The screen, not the window, so an open keyboard that shrinks the window does not
+  // flip the layout (and remount the step) while someone types
+  const screen = Dimensions.get('screen');
+  const tablet = Math.min(screen.width, screen.height) >= TABLET_MIN_WIDTH;
   return desktop || (Platform.OS !== 'web' && tablet && width >= ENTRY_SPLIT_MIN_WIDTH);
 }

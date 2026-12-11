@@ -129,7 +129,7 @@ export function DesktopBoard() {
   );
 
   // The lists use the height of a taller tablet; a shorter one keeps the minimums and scrolls
-  const room = height - insets.top - TABLET_CHROME;
+  const room = height - insets.top - insets.bottom - TABLET_CHROME;
   const upperHeight = Math.max(UPPER_MIN, Math.round(room * 0.6));
   const lowerHeight = Math.max(LOWER_MIN, room - upperHeight - 12);
   const closePanel = (): void => {
