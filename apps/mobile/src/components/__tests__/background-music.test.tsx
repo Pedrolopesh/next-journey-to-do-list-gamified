@@ -4,7 +4,6 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useSessionStore } from '@/auth/session-store';
 import { useAudioStore } from '@/features/audio/audio-store';
 import { BackgroundMusic } from '@/features/audio/background-music';
-import { ENTRY } from '@/features/audio/tracks';
 import { useIntroStore } from '@/features/entry/intro-store';
 
 const mockPlayer = {
@@ -81,12 +80,13 @@ describe('BackgroundMusic', () => {
     expect(createAudioPlayer).not.toHaveBeenCalled();
   });
 
-  it('signed out, loops the entry ambience once the video ends', async () => {
+  it('signed out, moves to the app music once the video ends', async () => {
     useAudioStore.setState({ musicOn: true, preview: null });
     useSessionStore.setState({ status: 'signedOut' });
     useIntroStore.setState({ ended: true });
     await render(<BackgroundMusic />);
-    expect(createAudioPlayer).toHaveBeenCalledWith(ENTRY);
+    expect(mockSource).toHaveBeenLastCalledWith(null);
+    expect(createAudioPlayer).toHaveBeenCalledWith(1);
     expect(mockPlayer.play).toHaveBeenCalled();
   });
 

@@ -107,7 +107,10 @@ export default function WelcomeScreen() {
             </>
           )}
         </Animated.View>
-        {grouped || started ? null : (
+        {/* Phone: the middle holds "Começar"; once pressed it stays empty and the buttons sit at the bottom */}
+        {grouped ? null : started ? (
+          <View style={styles.start} />
+        ) : (
           <Animated.View
             style={[styles.start, startStyle]}
             pointerEvents={ended ? 'auto' : 'none'}
@@ -179,13 +182,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.screenMargin,
   },
   grouped: { justifyContent: 'center', gap: space[16] },
-  // Banner and buttons together in the upper half: the hero stays visible below them
+  // Banner at the top; the middle grows, so the sign-in buttons end up at the bottom
   stacked: { justifyContent: 'flex-start', gap: space[16] },
   corner: { position: 'absolute', top: space[16], right: 0 },
   toggle: { position: 'absolute', top: space[16], right: space.screenMargin, zIndex: 1 },
   heroGrouped: { alignItems: 'center', gap: space[8] },
   logoSmall: { width: 64, height: 56 },
-  // Over the sky of the art, at the top; the buttons follow right below, leaving the hero in view
+  // Over the sky of the art, at the top
   hero: { alignItems: 'center', marginTop: space[24] },
   // A dark red label hanging under the banner, with the gold of its trim
   plaque: {

@@ -46,7 +46,7 @@ describe('welcome intro', () => {
     expect(screen.queryByTestId('welcome-actions')).toBeNull();
   });
 
-  it('Começar opens the sign-in buttons', async () => {
+  it('Começar opens the sign-in buttons at the bottom', async () => {
     useIntroStore.setState({ ended: true });
     await render(<WelcomeScreen />);
     await act(async () => {});
