@@ -4,6 +4,8 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useSessionStore } from '@/auth/session-store';
 import { useAudioStore } from '@/features/audio/audio-store';
 import { BackgroundMusic } from '@/features/audio/background-music';
+import { ENTRY } from '@/features/audio/tracks';
+import { useIntroStore } from '@/features/entry/intro-store';
 
 const mockPlayer = {
   play: jest.fn(),
@@ -27,7 +29,8 @@ describe('BackgroundMusic', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSource.mockReturnValue(1);
-    useSessionStore.setState({ status: 'signedOut' });
+    useSessionStore.setState({ status: 'signedIn' });
+    useIntroStore.setState({ ended: false });
     mockMe.mockReturnValue({ data: undefined, isLoading: false });
   });
 
@@ -69,6 +72,22 @@ describe('BackgroundMusic', () => {
     useSessionStore.setState({ status: 'loading' });
     await render(<BackgroundMusic />);
     expect(mockSource).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('signed out, stays silent while the entry video plays its own sound', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    useSessionStore.setState({ status: 'signedOut' });
+    await render(<BackgroundMusic />);
+    expect(createAudioPlayer).not.toHaveBeenCalled();
+  });
+
+  it('signed out, loops the entry ambience once the video ends', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    useSessionStore.setState({ status: 'signedOut' });
+    useIntroStore.setState({ ended: true });
+    await render(<BackgroundMusic />);
+    expect(createAudioPlayer).toHaveBeenCalledWith(ENTRY);
+    expect(mockPlayer.play).toHaveBeenCalled();
   });
 
   it('stays quiet when the person turned the music off', async () => {
