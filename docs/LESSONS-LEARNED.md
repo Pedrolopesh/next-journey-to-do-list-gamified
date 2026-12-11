@@ -57,3 +57,9 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **What happened:** after a local site build copied the Storybook bundle into `apps/web/dist-lab/storybook`, the web lint read the minified bundle and failed with thousands of errors.
 - **Rule:** every folder that receives build output is ignored by the lint of its package (`globalIgnores` in the package `eslint.config.js`).
 - **Check:** run `pnpm --filter @nextjourney/web lint` after a full local site build (`pnpm run build:lab` plus `node scripts/copy-storybook.mjs`).
+
+## 11. Hidden overlays on top of a native video
+
+- **What happened:** the welcome banner and the start button sat over the intro video with opacity 0 and showed on the phone during the whole video, while the web hid them.
+- **Rule:** content that must not appear until a step ends is not rendered until then (`{ended ? ... : null}`); opacity alone is not a reliable hide over native views.
+- **Check:** `apps/mobile/src/features/entry/__tests__/welcome-intro.test.tsx` asserts the banner, start button and actions are absent while the video plays.
