@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -14,6 +14,10 @@ import { useIntroStore } from '@/features/entry/intro-store';
 import { colors, fontSize, NATIVE_DRIVER, space } from '@/theme';
 
 const logo = require('../../../assets/images/logo-livro.png') as number;
+/** "Next Journey" on a red pixel-art banner (176x60 art pixels, drawn at 6x). */
+const ribbon = require('../../../assets/intro/title-ribbon.png') as number;
+const RIBBON_WIDTH = 352;
+const RIBBON_RATIO = 176 / 60;
 
 const ENTER_MS = 520;
 /** The buttons start a little after the title comes down. */
@@ -53,6 +57,9 @@ export default function WelcomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  // Two points per banner pixel when the screen allows it; the image keeps its own proportion
+  const ribbonWidth = Math.min(RIBBON_WIDTH, screenWidth - space.screenMargin * 2);
   const grouped = useInEntryColumn();
   const ended = useIntroStore((state) => state.ended);
   const { titleStyle, actionsStyle } = useEntrance(ended);
@@ -65,7 +72,7 @@ export default function WelcomeScreen() {
         style={[
           styles.container,
           { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] },
-          grouped && styles.grouped,
+          grouped ? styles.grouped : styles.stacked,
         ]}
       >
         {/* Beside the scenery the content is centred: the toggle stays in the corner */}
@@ -76,17 +83,27 @@ export default function WelcomeScreen() {
           style={[grouped ? styles.heroGrouped : styles.hero, titleStyle]}
           pointerEvents={ended ? 'auto' : 'none'}
         >
-          <Image
-            source={logo}
-            style={grouped ? styles.logoSmall : styles.logo}
-            accessibilityIgnoresInvertColors
-          />
-          <Text style={[styles.title, !grouped && styles.titleOverArt]}>
-            {t('auth.welcomeTitle')}
-          </Text>
-          {/* The desktop scenery already carries the subtitle */}
-          {grouped ? null : (
-            <Text style={[styles.subtitle, styles.onArt]}>{t('auth.welcomeSubtitle')}</Text>
+          {grouped ? (
+            <>
+              <Image source={logo} style={styles.logoSmall} accessibilityIgnoresInvertColors />
+              <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
+            </>
+          ) : (
+            <>
+              {/* The name is painted on the pixel banner; readers get it from the label */}
+              <Image
+                source={ribbon}
+                style={{ width: ribbonWidth, height: ribbonWidth / RIBBON_RATIO }}
+                resizeMode="contain"
+                accessibilityRole="header"
+                accessibilityLabel={t('auth.welcomeTitle')}
+                accessibilityIgnoresInvertColors
+                testID="welcome-ribbon"
+              />
+              <View style={styles.plaque}>
+                <Text style={styles.plaqueText}>{t('auth.welcomeSubtitle')}</Text>
+              </View>
+            </>
           )}
         </Animated.View>
         <Animated.View
@@ -131,12 +148,8 @@ export default function WelcomeScreen() {
   );
 }
 
-/** Keeps light text readable over the bright parts of the art. */
-const textShadow = {
-  textShadowColor: 'rgba(0, 0, 0, 0.75)',
-  textShadowOffset: { width: 0, height: 2 },
-  textShadowRadius: 4,
-};
+/** The banner's own palette: its gold trim and the dark red of its folds. */
+const banner = { gold: '#A8741A', light: '#FFE7A0', shade: 'rgba(60, 8, 16, 0.92)' };
 
 const styles = StyleSheet.create({
   // On the desktop the video plays on the art side of the split instead
@@ -147,17 +160,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.screenMargin,
   },
   grouped: { justifyContent: 'center', gap: space[16] },
+  // Banner and buttons together in the upper half: the hero stays visible below them
+  stacked: { justifyContent: 'flex-start', gap: space[16] },
   corner: { position: 'absolute', top: space[16], right: 0 },
   toggle: { position: 'absolute', top: space[16], right: space.screenMargin, zIndex: 1 },
   heroGrouped: { alignItems: 'center', gap: space[8] },
   logoSmall: { width: 64, height: 56 },
-  // Over the sky of the art, at the top
-  hero: { alignItems: 'center', gap: space[4], marginTop: space[32] },
-  logo: { width: 80, height: 70 },
+  // Over the sky of the art, at the top; the buttons follow right below, leaving the hero in view
+  hero: { alignItems: 'center', marginTop: space[24] },
+  // A dark red label hanging under the banner, with the gold of its trim
+  plaque: {
+    marginTop: -space[4],
+    paddingVertical: space[4],
+    paddingHorizontal: space[12],
+    backgroundColor: banner.shade,
+    borderWidth: 2,
+    borderColor: banner.gold,
+  },
+  plaqueText: {
+    color: banner.light,
+    fontSize: fontSize[14],
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   title: { color: colors.brand.primaryLight, fontSize: fontSize[28], fontWeight: '700' },
-  titleOverArt: { color: colors.text.primary, ...textShadow },
-  subtitle: { color: colors.text.secondary, fontSize: fontSize[14], textAlign: 'center' },
-  onArt: { color: colors.text.primary, ...textShadow },
   actions: { gap: space[12] },
   // A dark panel under the buttons, so they read over the beach and the rocks
   actionsOverArt: {

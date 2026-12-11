@@ -2,9 +2,10 @@ import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useReduceMotion } from '@/components/pixel-confetti';
+import { useAudioStore } from '@/features/audio/audio-store';
 import { log } from '@/logging';
 
 import { useIntroStore } from './intro-store';
@@ -18,11 +19,17 @@ const SAFETY_MS = 11000;
 
 function IntroVideo({ fit }: { fit: 'cover' | 'contain' }) {
   const finish = useIntroStore((state) => state.finish);
+  const musicOn = useAudioStore((state) => state.musicOn);
+  // A browser only autoplays a muted video: there the jungle loop starts after the first touch
+  const silent = !musicOn || Platform.OS === 'web';
   const player = useVideoPlayer(intro, (created) => {
-    // The scenery music keeps playing: the video has no sound of its own
-    created.muted = true;
+    // The video carries its own jungle sound; the music waits until it ends
+    created.muted = silent;
     created.loop = false;
   });
+  useEffect(() => {
+    Object.assign(player, { muted: silent });
+  }, [player, silent]);
   useEventListener(player, 'playToEnd', finish);
   useEventListener(player, 'statusChange', ({ status, error }) => {
     // On the web the element only exists after the first render: play once it can

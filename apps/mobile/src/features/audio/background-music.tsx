@@ -4,10 +4,13 @@ import { AppState, Platform } from 'react-native';
 
 import { useMe } from '@/api/queries';
 import { useSessionStore } from '@/auth/session-store';
+import { useIntroStore } from '@/features/entry/intro-store';
 import { log } from '@/logging';
 
 import { useAudioStore } from './audio-store';
+import { pickSource } from './pick-source';
 import { preloadSfx } from './sfx';
+import { ENTRY } from './tracks';
 import { useTrackSource } from './use-track-source';
 
 const VOLUME = 0.25;
@@ -32,7 +35,8 @@ const mayPlay = (): boolean =>
   AppState.currentState !== 'background';
 
 /**
- * The track of the scenery in use, low and in loop, crossfading when the scenery changes. The theme
+ * The track of the scenery in use, low and in loop, crossfading when the scenery changes. Signed out,
+ * the entry ambience plays instead, once the entry video (which has its own sound) ends. The theme
  * plays only when there is no scenery saved; while the session, the profile or the track is loading, the music
  * waits (or keeps the previous track) instead of starting with the theme.
  */
@@ -44,7 +48,15 @@ export function BackgroundMusic() {
   const { data: me, isLoading: profileLoading } = useMe();
   const restoring = useSessionStore((state) => state.status === 'loading');
   const scene = preview ?? (restoring || profileLoading ? undefined : (me?.story?.slug ?? null));
-  const source = useTrackSource(scene, musicOn);
+  const signedOut = useSessionStore((state) => state.status === 'signedOut');
+  const introEnded = useIntroStore((state) => state.ended);
+  const sceneSource = useTrackSource(signedOut ? undefined : scene, musicOn);
+  const source = pickSource({
+    signedOut,
+    introEnded,
+    sceneSource,
+    entry: ENTRY,
+  });
   const current = useRef<AudioPlayer | null>(null);
   /** Players on their way out; each one is released when its fade ends. */
   const leaving = useRef(new Set<AudioPlayer>());
