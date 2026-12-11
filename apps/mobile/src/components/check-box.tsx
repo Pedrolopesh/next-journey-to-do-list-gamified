@@ -2,7 +2,7 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useConfettiStore } from '@/features/feedback/confetti-store';
-import { colors, mix, size, softGlow } from '@/theme';
+import { colors, mix, rgba, size, softGlow } from '@/theme';
 
 import { PixelConfetti, useReduceMotion } from './pixel-confetti';
 
@@ -96,7 +96,8 @@ export function CheckBox({ checked, disabled = false, loading = false, label, on
           styles.box,
           checked && styles.boxDone,
           lifted && (checked ? styles.boxDoneHover : styles.boxHover),
-          lifted && softGlow(colors.status.success, { strength: checked ? 0.6 : 0.35 }),
+          // Empty box: halo only; softGlow also paints a green background that hides the faint mark
+          lifted && (checked ? softGlow(colors.status.success, { strength: 0.6 }) : styles.halo),
           { transform: [{ translateY: pressed ? 2 : lifted ? -2 : 0 }] },
         ]}
       >
@@ -141,6 +142,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxHover: { borderColor: mix(colors.status.success, colors.border.strong, 0.5) },
+  halo: {
+    boxShadow: [
+      { offsetX: 0, offsetY: 0, blurRadius: 10, color: rgba(colors.status.success, 0.35) },
+    ],
+  },
   boxDone: {
     backgroundColor: colors.status.success,
     borderColor: mix(colors.status.success, '#ffffff', 0.35),

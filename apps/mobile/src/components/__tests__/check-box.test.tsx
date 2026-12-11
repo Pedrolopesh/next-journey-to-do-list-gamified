@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { useConfettiStore } from '@/features/feedback/confetti-store';
 
@@ -85,5 +86,22 @@ describe('pixel confetti', () => {
     }
     expect(pieces.some((piece) => piece.dx < 0)).toBe(true);
     expect(pieces.some((piece) => piece.dx > 0)).toBe(true);
+  });
+});
+
+describe('hover', () => {
+  it('keeps the empty box dark while the faint mark is drawn', async () => {
+    jest.useFakeTimers();
+    await render(<CheckBox checked={false} label="Beber água" onPress={() => undefined} />);
+    const box = screen.getByRole('checkbox', { name: 'Beber água' });
+    await fireEvent(box, 'hoverIn');
+    await act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    const style = StyleSheet.flatten(
+      screen.getByRole('checkbox', { name: 'Beber água' }).props.style,
+    );
+    expect(style.experimental_backgroundImage).toBeUndefined();
+    jest.useRealTimers();
   });
 });
