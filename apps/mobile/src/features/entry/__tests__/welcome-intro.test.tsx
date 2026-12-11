@@ -1,0 +1,66 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+
+import WelcomeScreen from '../../../app/(auth)/welcome';
+import { useIntroStore } from '../intro-store';
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+// The sign-in buttons and the music toggle have their own tests; here only their place matters
+jest.mock('@/components/social-buttons', () => ({ SocialButtons: () => null }));
+jest.mock('@/features/audio/music-toggle', () => ({ MusicToggle: () => null }));
+
+beforeEach(() => {
+  useIntroStore.setState({ ended: false });
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('welcome intro', () => {
+  it('plays the video over the still and holds the buttons back until it ends', async () => {
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    expect(screen.getByTestId('entry-intro-still')).toBeTruthy();
+    expect(screen.getByTestId('entry-intro-skip')).toBeTruthy();
+    expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('none');
+  });
+
+  it('a tap skips the video, keeps the still and releases the buttons', async () => {
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByLabelText('Pular a introdução'));
+    expect(useIntroStore.getState().ended).toBe(true);
+    expect(screen.queryByTestId('entry-intro-skip')).toBeNull();
+    expect(screen.getByTestId('entry-intro-still')).toBeTruthy();
+    expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('auto');
+  });
+
+  it('with reduce motion on there is no video: the still and the buttons come at once', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    expect(useIntroStore.getState().ended).toBe(true);
+    expect(screen.queryByTestId('entry-intro-skip')).toBeNull();
+    expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('auto');
+  });
+
+  it('the buttons come anyway when the video never ends', async () => {
+    jest.useFakeTimers();
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    await act(async () => {
+      jest.advanceTimersByTime(11000);
+    });
+    expect(useIntroStore.getState().ended).toBe(true);
+    jest.useRealTimers();
+  });
+});

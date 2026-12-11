@@ -603,6 +603,7 @@
   "entry": {
     "tagline": "Entre para guardar o seu progresso.",
     "continueEmail": "Entrar com e-mail",
+    "skipIntro": "Pular a introdução",
     "legal": {
       "before": "Ao continuar, você concorda com os ",
       "terms": "Termos de Uso",
