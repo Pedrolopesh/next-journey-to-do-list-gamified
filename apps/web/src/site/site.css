@@ -354,9 +354,16 @@ h3 {
 }
 .get {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 14px;
+  width: min(100%, 340px);
   margin: 24px 0 20px;
+}
+/* Web, App Store and Google Play: one under the other, all the same size */
+.get .button {
+  width: 100%;
+  padding: 12px 22px;
+  font-size: 18px;
 }
 
 /* ---- Scenes ---- */

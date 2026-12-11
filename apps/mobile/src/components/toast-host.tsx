@@ -13,9 +13,9 @@ const DURATION_MS: Record<ToastKind, number> = {
   error: 5000,
 };
 const BACKGROUND: Record<ToastKind, string> = {
-  success: colors.status.success,
+  success: colors.status.successFill,
   info: colors.brand.primary,
-  error: colors.status.danger,
+  error: colors.status.dangerFill,
   warning: colors.status.warning,
 };
 // Yellow needs dark text for contrast
