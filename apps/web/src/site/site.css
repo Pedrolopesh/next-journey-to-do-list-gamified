@@ -244,6 +244,10 @@ nav .button.outline.danger:nth-child(n) {
   --face: #01875f;
   --ledge: #00573d;
 }
+/* No brightening on hover: white on the lighter store green would drop under 4.5:1 */
+.button.store:hover {
+  filter: none;
+}
 /* A glint that crosses the main buttons now and then */
 .shine::after {
   position: absolute;
