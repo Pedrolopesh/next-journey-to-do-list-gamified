@@ -97,7 +97,8 @@ export function CheckBox({ checked, disabled = false, loading = false, label, on
           checked && styles.boxDone,
           lifted && (checked ? styles.boxDoneHover : styles.boxHover),
           // Empty box: halo only; softGlow also paints a green background that hides the faint mark
-          lifted && (checked ? softGlow(colors.status.success, { strength: 0.6 }) : styles.halo),
+          lifted &&
+            (checked ? softGlow(colors.status.successFill, { strength: 0.6 }) : styles.halo),
           { transform: [{ translateY: pressed ? 2 : lifted ? -2 : 0 }] },
         ]}
       >
@@ -148,10 +149,10 @@ const styles = StyleSheet.create({
     ],
   },
   boxDone: {
-    backgroundColor: colors.status.success,
-    borderColor: mix(colors.status.success, '#ffffff', 0.35),
+    backgroundColor: colors.status.successFill,
+    borderColor: mix(colors.status.successFill, '#ffffff', 0.35),
   },
-  boxDoneHover: { borderColor: mix(colors.status.success, '#ffffff', 0.6) },
+  boxDoneHover: { borderColor: mix(colors.status.successFill, '#ffffff', 0.6) },
   mark: { width: 8 * UNIT, height: 6 * UNIT },
   markGhost: { opacity: 0.55 },
   block: {

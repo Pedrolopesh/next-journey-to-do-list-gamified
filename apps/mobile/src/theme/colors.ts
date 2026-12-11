@@ -33,9 +33,11 @@ export const colors = {
   },
   status: {
     success: '#10b981',
+    // face behind white content (check, success toast): white needs the darker green (5.5:1)
+    successFill: '#047857',
     warning: '#f59e0b',
     danger: '#ef4444',
-    // face of a destructive button: white text needs the darker red
+    // face of a destructive button or error toast: white text needs the darker red
     dangerFill: '#dc2626',
     info: '#3b82f6',
   },

@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.bg.sunken,
   },
-  badgeDone: { backgroundColor: colors.status.success },
+  badgeDone: { backgroundColor: colors.status.successFill },
   badgeNumber: { color: colors.brand.primaryLight, fontSize: fontSize[14], fontWeight: '700' },
   titleBox: { flex: 1 },
   chapterNumber: { color: colors.text.muted, fontSize: fontSize[11], fontWeight: '600' },
