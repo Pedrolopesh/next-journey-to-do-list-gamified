@@ -17,7 +17,7 @@ jest.mock('@/components/social-buttons', () => ({ SocialButtons: () => null }));
 jest.mock('@/features/audio/music-toggle', () => ({ MusicToggle: () => null }));
 
 beforeEach(() => {
-  useIntroStore.setState({ ended: false });
+  useIntroStore.setState({ phase: 'waiting', ended: false });
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
@@ -47,7 +47,7 @@ describe('welcome intro', () => {
   });
 
   it('Começar opens the sign-in buttons at the bottom', async () => {
-    useIntroStore.setState({ ended: true });
+    useIntroStore.setState({ phase: 'ended', ended: true });
     await render(<WelcomeScreen />);
     await act(async () => {});
     await fireEvent.press(screen.getByText('Começar'));
@@ -62,6 +62,24 @@ describe('welcome intro', () => {
     expect(useIntroStore.getState().ended).toBe(true);
     expect(screen.queryByTestId('entry-intro-skip')).toBeNull();
     expect(screen.getByTestId('welcome-start').props.pointerEvents).toBe('auto');
+  });
+
+  it('the app music takes over 1.5 s before the 8 s video ends', async () => {
+    jest.useFakeTimers();
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    await act(async () => {
+      useIntroStore.getState().start();
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(6400);
+    });
+    expect(useIntroStore.getState().phase).toBe('playing');
+    await act(async () => {
+      jest.advanceTimersByTime(200);
+    });
+    expect(useIntroStore.getState().phase).toBe('outro');
+    jest.useRealTimers();
   });
 
   it('the buttons come anyway when the video never ends', async () => {

@@ -2,10 +2,9 @@ import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { useReduceMotion } from '@/components/pixel-confetti';
-import { useAudioStore } from '@/features/audio/audio-store';
 import { log } from '@/logging';
 
 import { useIntroStore } from './intro-store';
@@ -16,20 +15,34 @@ const still = require('../../../assets/intro/entry-still.jpg') as number;
 
 /** The video lasts 8 s; past this the buttons come anyway, in case it never starts. */
 const SAFETY_MS = 11000;
+/** The app music starts fading in 1.5 s before the video ends, over its footsteps. */
+const OUTRO_AT_MS = 6500;
 
 function IntroVideo({ fit }: { fit: 'cover' | 'contain' }) {
   const finish = useIntroStore((state) => state.finish);
-  const musicOn = useAudioStore((state) => state.musicOn);
-  // A browser only autoplays a muted video: there the jungle loop starts after the first touch
-  const silent = !musicOn || Platform.OS === 'web';
+  const start = useIntroStore((state) => state.start);
+  const beginOutro = useIntroStore((state) => state.beginOutro);
   const player = useVideoPlayer(intro, (created) => {
-    // The video carries its own jungle sound; the music waits until it ends
-    created.muted = silent;
+    // Silent video: its footsteps play with the music player, which already owns the sound of the app
+    created.muted = true;
     created.loop = false;
   });
+  // The footsteps start with the first frame, and the music takes over near the end
+  useEventListener(player, 'playingChange', ({ isPlaying }) => {
+    if (isPlaying) start();
+  });
   useEffect(() => {
-    Object.assign(player, { muted: silent });
-  }, [player, silent]);
+    let outro: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = useIntroStore.subscribe((state, before) => {
+      if (state.phase === 'playing' && before.phase === 'waiting') {
+        outro = setTimeout(beginOutro, OUTRO_AT_MS);
+      }
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(outro);
+    };
+  }, [beginOutro]);
   useEventListener(player, 'playToEnd', finish);
   useEventListener(player, 'statusChange', ({ status, error }) => {
     // On the web the element only exists after the first render: play once it can

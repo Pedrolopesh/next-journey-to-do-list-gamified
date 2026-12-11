@@ -10,6 +10,7 @@ import { log } from '@/logging';
 import { useAudioStore } from './audio-store';
 import { pickSource } from './pick-source';
 import { preloadSfx } from './sfx';
+import { STEPS } from './tracks';
 import { useTrackSource } from './use-track-source';
 
 const VOLUME = 0.25;
@@ -18,6 +19,10 @@ const FADE_STEPS = 10;
 const FADE_STEP_MS = 60;
 /** From silence (after the entry video) the music arrives slowly: about 2 s. */
 const ARRIVE_STEP_MS = 200;
+/** The footsteps start with the first frame of the video: almost no fade. */
+const STEPS_STEP_MS = 15;
+/** Footsteps → app music, over the last 1.5 s of the video. */
+const OUTRO_STEP_MS = 150;
 
 const targetVolume = (): number => (useAudioStore.getState().ducked ? DUCKED_VOLUME : VOLUME);
 
@@ -37,7 +42,7 @@ const mayPlay = (): boolean =>
 
 /**
  * The track of the scenery in use, low and in loop, crossfading when the scenery changes. Signed out,
- * nothing plays while the entry video has its own sound; the theme fades in slowly once it ends. The theme
+ * the entry video's footsteps play with it, and the theme crossfades in over its last moments. The theme
  * plays only when there is no scenery saved; while the session, the profile or the track is loading, the music
  * waits (or keeps the previous track) instead of starting with the theme.
  */
@@ -50,14 +55,17 @@ export function BackgroundMusic() {
   const restoring = useSessionStore((state) => state.status === 'loading');
   const scene = preview ?? (restoring || profileLoading ? undefined : (me?.story?.slug ?? null));
   const signedOut = useSessionStore((state) => state.status === 'signedOut');
-  const introEnded = useIntroStore((state) => state.ended);
+  const intro = useIntroStore((state) => state.phase);
   const sceneSource = useTrackSource(scene, musicOn);
   const source = pickSource({
     signedOut,
-    introEnded,
+    intro,
     sceneSource,
+    steps: STEPS,
   });
   const current = useRef<AudioPlayer | null>(null);
+  /** What `current` plays, to pick the length of the next crossfade. */
+  const playing = useRef<number | string | null>(null);
   /** Players on their way out; each one is released when its fade ends. */
   const leaving = useRef(new Set<AudioPlayer>());
 
@@ -83,10 +91,20 @@ export function BackgroundMusic() {
   useEffect(() => {
     if (source === null) return;
     const previous = current.current;
-    const stepMs = previous ? FADE_STEP_MS : ARRIVE_STEP_MS;
+    const fromSteps = playing.current === STEPS;
+    playing.current = source;
+    const stepMs =
+      source === STEPS
+        ? STEPS_STEP_MS
+        : fromSteps
+          ? OUTRO_STEP_MS
+          : previous
+            ? FADE_STEP_MS
+            : ARRIVE_STEP_MS;
     if (previous) leaving.current.add(previous);
     const next = createAudioPlayer(source);
-    Object.assign(next, { loop: true, volume: 0 });
+    // The footsteps play once; the music loops
+    Object.assign(next, { loop: source !== STEPS, volume: 0 });
     current.current = next;
     // A play asked before the file is loaded is dropped: ask again once it is ready
     let started = false;

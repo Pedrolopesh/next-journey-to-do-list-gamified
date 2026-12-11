@@ -4,6 +4,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useSessionStore } from '@/auth/session-store';
 import { useAudioStore } from '@/features/audio/audio-store';
 import { BackgroundMusic } from '@/features/audio/background-music';
+import { STEPS } from '@/features/audio/tracks';
 import { useIntroStore } from '@/features/entry/intro-store';
 
 const mockPlayer = {
@@ -29,7 +30,7 @@ describe('BackgroundMusic', () => {
     jest.clearAllMocks();
     mockSource.mockReturnValue(1);
     useSessionStore.setState({ status: 'signedIn' });
-    useIntroStore.setState({ ended: false });
+    useIntroStore.setState({ phase: 'waiting', ended: false });
     mockMe.mockReturnValue({ data: undefined, isLoading: false });
   });
 
@@ -73,17 +74,26 @@ describe('BackgroundMusic', () => {
     expect(mockSource).toHaveBeenLastCalledWith(undefined);
   });
 
-  it('signed out, stays silent while the entry video plays its own sound', async () => {
+  it('signed out, stays silent until the entry video starts', async () => {
     useAudioStore.setState({ musicOn: true, preview: null });
     useSessionStore.setState({ status: 'signedOut' });
     await render(<BackgroundMusic />);
     expect(createAudioPlayer).not.toHaveBeenCalled();
   });
 
-  it('signed out, moves to the app music once the video ends', async () => {
+  it('signed out, plays the footsteps once with the video', async () => {
     useAudioStore.setState({ musicOn: true, preview: null });
     useSessionStore.setState({ status: 'signedOut' });
-    useIntroStore.setState({ ended: true });
+    useIntroStore.setState({ phase: 'playing' });
+    await render(<BackgroundMusic />);
+    expect(createAudioPlayer).toHaveBeenCalledWith(STEPS);
+    expect(mockPlayer.play).toHaveBeenCalled();
+  });
+
+  it('signed out, moves to the app music in the last moments of the video', async () => {
+    useAudioStore.setState({ musicOn: true, preview: null });
+    useSessionStore.setState({ status: 'signedOut' });
+    useIntroStore.setState({ phase: 'outro' });
     await render(<BackgroundMusic />);
     expect(mockSource).toHaveBeenLastCalledWith(null);
     expect(createAudioPlayer).toHaveBeenCalledWith(1);
