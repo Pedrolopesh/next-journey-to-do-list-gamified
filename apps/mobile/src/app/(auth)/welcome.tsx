@@ -58,73 +58,75 @@ export default function WelcomeScreen() {
   const { titleStyle, actionsStyle } = useEntrance(ended);
 
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] },
-        grouped && styles.grouped,
-      ]}
-    >
-      {/* On the desktop the video plays on the art side of the split */}
+    <View style={styles.screen}>
+      {/* Outside the padded column, so the video fills the whole screen edge to edge */}
       {grouped ? null : <IntroArt fit="cover" />}
-      {/* Beside the scenery the content is centred: the toggle stays in the corner */}
-      <View style={grouped ? styles.corner : styles.toggle}>
-        <MusicToggle />
+      <View
+        style={[
+          styles.container,
+          { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] },
+          grouped && styles.grouped,
+        ]}
+      >
+        {/* Beside the scenery the content is centred: the toggle stays in the corner */}
+        <View style={grouped ? styles.corner : styles.toggle}>
+          <MusicToggle />
+        </View>
+        <Animated.View
+          style={[grouped ? styles.heroGrouped : styles.hero, titleStyle]}
+          pointerEvents={ended ? 'auto' : 'none'}
+        >
+          <Image
+            source={logo}
+            style={grouped ? styles.logoSmall : styles.logo}
+            accessibilityIgnoresInvertColors
+          />
+          <Text style={[styles.title, !grouped && styles.titleOverArt]}>
+            {t('auth.welcomeTitle')}
+          </Text>
+          {/* The desktop scenery already carries the subtitle */}
+          {grouped ? null : (
+            <Text style={[styles.subtitle, styles.onArt]}>{t('auth.welcomeSubtitle')}</Text>
+          )}
+        </Animated.View>
+        <Animated.View
+          style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
+          pointerEvents={ended ? 'auto' : 'none'}
+          testID="welcome-actions"
+        >
+          <Text style={styles.tagline}>{t('entry.tagline')}</Text>
+          <SocialButtons showDivider={false} />
+          <Button
+            label={t('entry.continueEmail')}
+            onPress={() => {
+              router.push('/email');
+            }}
+          />
+          <Text style={styles.legal}>
+            {t('entry.legal.before')}
+            <Text
+              style={styles.underline}
+              accessibilityRole="link"
+              onPress={() => {
+                router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+              }}
+            >
+              {t('entry.legal.terms')}
+            </Text>
+            {t('entry.legal.middle')}
+            <Text
+              style={styles.underline}
+              accessibilityRole="link"
+              onPress={() => {
+                router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+              }}
+            >
+              {t('entry.legal.privacy')}
+            </Text>
+            {t('entry.legal.after')}
+          </Text>
+        </Animated.View>
       </View>
-      <Animated.View
-        style={[grouped ? styles.heroGrouped : styles.hero, titleStyle]}
-        pointerEvents={ended ? 'auto' : 'none'}
-      >
-        <Image
-          source={logo}
-          style={grouped ? styles.logoSmall : styles.logo}
-          accessibilityIgnoresInvertColors
-        />
-        <Text style={[styles.title, !grouped && styles.titleOverArt]}>
-          {t('auth.welcomeTitle')}
-        </Text>
-        {/* The desktop scenery already carries the subtitle */}
-        {grouped ? null : (
-          <Text style={[styles.subtitle, styles.onArt]}>{t('auth.welcomeSubtitle')}</Text>
-        )}
-      </Animated.View>
-      <Animated.View
-        style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
-        pointerEvents={ended ? 'auto' : 'none'}
-        testID="welcome-actions"
-      >
-        <Text style={styles.tagline}>{t('entry.tagline')}</Text>
-        <SocialButtons showDivider={false} />
-        <Button
-          label={t('entry.continueEmail')}
-          onPress={() => {
-            router.push('/email');
-          }}
-        />
-        <Text style={styles.legal}>
-          {t('entry.legal.before')}
-          <Text
-            style={styles.underline}
-            accessibilityRole="link"
-            onPress={() => {
-              router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
-            }}
-          >
-            {t('entry.legal.terms')}
-          </Text>
-          {t('entry.legal.middle')}
-          <Text
-            style={styles.underline}
-            accessibilityRole="link"
-            onPress={() => {
-              router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-            }}
-          >
-            {t('entry.legal.privacy')}
-          </Text>
-          {t('entry.legal.after')}
-        </Text>
-      </Animated.View>
     </View>
   );
 }
@@ -137,11 +139,12 @@ const textShadow = {
 };
 
 const styles = StyleSheet.create({
+  // On the desktop the video plays on the art side of the split instead
+  screen: { flex: 1, backgroundColor: colors.bg.base },
   container: {
     flex: 1,
     justifyContent: 'space-between',
     paddingHorizontal: space.screenMargin,
-    backgroundColor: colors.bg.base,
   },
   grouped: { justifyContent: 'center', gap: space[16] },
   corner: { position: 'absolute', top: space[16], right: 0 },
