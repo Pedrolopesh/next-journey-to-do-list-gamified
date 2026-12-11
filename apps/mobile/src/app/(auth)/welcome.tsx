@@ -1,16 +1,31 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  BackHandler,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useEmailFlow } from '@/auth/email-flow-store';
 import { Button } from '@/components/button';
 import { useReduceMotion } from '@/components/pixel-confetti';
 import { SocialButtons } from '@/components/social-buttons';
+import { useKeyboardVisible } from '@/components/use-keyboard-visible';
 import { MusicToggle } from '@/features/audio/music-toggle';
 import { useInEntryColumn } from '@/features/desktop/entry-column';
+import { SCENERY_PANEL } from '@/features/entry/entry-scenery';
 import { IntroArt } from '@/features/entry/intro-art';
 import { useIntroStore } from '@/features/entry/intro-store';
+import { CodePanel, EmailPanel, type SignInStep, StepIn } from '@/features/entry/sign-in-steps';
 import { colors, fontSize, NATIVE_DRIVER, space } from '@/theme';
 
 const logo = require('../../../assets/images/logo-livro.png') as number;
@@ -58,9 +73,14 @@ export default function WelcomeScreen() {
   const ribbonWidth = Math.min(RIBBON_WIDTH, screenWidth - space.screenMargin * 2);
   const grouped = useInEntryColumn();
   const ended = useIntroStore((state) => state.ended);
-  // Phone: once the video ends only "Começar" shows, over the whole scenery; it opens the sign-in
-  const [started, setStarted] = useState(false);
+  // Phone: one screen for the whole sign-in. Once the video ends only "Começar" shows; then the
+  // bottom panel swaps its content (options, email, code) while the banner stays in place
+  const [step, setStep] = useState<SignInStep>('start');
+  const started = step !== 'start';
+  const email = useEmailFlow((state) => state.email);
+  const keyboard = useKeyboardVisible();
   const signInOpen = ended && (grouped || started);
+  useStepBack(step, setStep);
   const titleStyle = slide(useAppear(ended), -48);
   const startStyle = slide(useAppear(ended, BUTTONS_DELAY_MS), 32);
   const actionsStyle = slide(useAppear(signInOpen, grouped ? BUTTONS_DELAY_MS : 0), 64);
@@ -69,10 +89,15 @@ export default function WelcomeScreen() {
     <View style={styles.screen}>
       {/* Outside the padded column, so the video fills the whole screen edge to edge */}
       {grouped ? null : <IntroArt fit="cover" />}
-      <View
+      {/* The panel rises with the keyboard; Android draws edge to edge, so it pads too */}
+      <KeyboardAvoidingView
+        behavior="padding"
         style={[
           styles.container,
-          { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] },
+          {
+            paddingTop: insets.top + space[16],
+            paddingBottom: keyboard ? space[8] : insets.bottom + space[16],
+          },
           grouped ? styles.grouped : styles.stacked,
         ]}
       >
@@ -80,7 +105,11 @@ export default function WelcomeScreen() {
         {ended ? (
           <>
             {/* Beside the scenery the content is centred: the toggle stays in the corner */}
-            <View style={grouped ? styles.corner : styles.toggle}>
+            {/* Absolute children ignore the column padding, so the status bar inset is added here */}
+            <View
+              style={grouped ? styles.corner : [styles.toggle, { top: insets.top + space[16] }]}
+              testID="welcome-sound"
+            >
               <MusicToggle />
             </View>
             <Animated.View
@@ -95,18 +124,24 @@ export default function WelcomeScreen() {
               ) : (
                 <>
                   {/* The name is painted on the pixel banner; readers get it from the label */}
+                  {/* Smaller while typing, so the panel and the keyboard fit on short phones */}
                   <Image
                     source={ribbon}
-                    style={{ width: ribbonWidth, height: ribbonWidth / RIBBON_RATIO }}
+                    style={{
+                      width: keyboard ? ribbonWidth * 0.6 : ribbonWidth,
+                      height: (keyboard ? ribbonWidth * 0.6 : ribbonWidth) / RIBBON_RATIO,
+                    }}
                     resizeMode="contain"
                     accessibilityRole="header"
                     accessibilityLabel={t('auth.welcomeTitle')}
                     accessibilityIgnoresInvertColors
                     testID="welcome-ribbon"
                   />
-                  <View style={styles.plaque}>
-                    <Text style={styles.plaqueText}>{t('auth.welcomeSubtitle')}</Text>
-                  </View>
+                  {keyboard ? null : (
+                    <View style={styles.plaque}>
+                      <Text style={styles.plaqueText}>{t('auth.welcomeSubtitle')}</Text>
+                    </View>
+                  )}
                 </>
               )}
             </Animated.View>
@@ -123,7 +158,7 @@ export default function WelcomeScreen() {
                   <Button
                     label={t('entry.start')}
                     onPress={() => {
-                      setStarted(true);
+                      setStep('options');
                     }}
                   />
                 </View>
@@ -135,44 +170,99 @@ export default function WelcomeScreen() {
                 pointerEvents={signInOpen ? 'auto' : 'none'}
                 testID="welcome-actions"
               >
-                <Text style={styles.tagline}>{t('entry.tagline')}</Text>
-                <SocialButtons showDivider={false} />
-                <Button
-                  label={t('entry.continueEmail')}
-                  onPress={() => {
-                    router.push('/email');
-                  }}
-                />
-                <Text style={styles.legal}>
-                  {t('entry.legal.before')}
-                  <Text
-                    style={styles.underline}
-                    accessibilityRole="link"
-                    onPress={() => {
-                      router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
-                    }}
+                {step === 'email' ? (
+                  <ScrollView
+                    style={styles.panelScroll}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                   >
-                    {t('entry.legal.terms')}
-                  </Text>
-                  {t('entry.legal.middle')}
-                  <Text
-                    style={styles.underline}
-                    accessibilityRole="link"
-                    onPress={() => {
-                      router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-                    }}
+                    <EmailPanel
+                      onBack={() => {
+                        setStep('options');
+                      }}
+                      onSent={() => {
+                        setStep('code');
+                      }}
+                    />
+                  </ScrollView>
+                ) : step === 'code' && email ? (
+                  <ScrollView
+                    style={styles.panelScroll}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                   >
-                    {t('entry.legal.privacy')}
-                  </Text>
-                  {t('entry.legal.after')}
-                </Text>
+                    <CodePanel
+                      email={email}
+                      onBack={() => {
+                        setStep('email');
+                      }}
+                    />
+                  </ScrollView>
+                ) : (
+                  <StepIn>
+                    <Text style={styles.tagline}>{t('entry.tagline')}</Text>
+                    <SocialButtons showDivider={false} />
+                    <Button
+                      label={t('entry.continueEmail')}
+                      onPress={() => {
+                        // Beside the desktop scenery the email has its own page; on the phone it opens in place
+                        if (grouped) router.push('/email');
+                        else setStep('email');
+                      }}
+                    />
+                    <Text style={styles.legal}>
+                      {t('entry.legal.before')}
+                      <Text
+                        style={styles.underline}
+                        accessibilityRole="link"
+                        onPress={() => {
+                          router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+                        }}
+                      >
+                        {t('entry.legal.terms')}
+                      </Text>
+                      {t('entry.legal.middle')}
+                      <Text
+                        style={styles.underline}
+                        accessibilityRole="link"
+                        onPress={() => {
+                          router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+                        }}
+                      >
+                        {t('entry.legal.privacy')}
+                      </Text>
+                      {t('entry.legal.after')}
+                    </Text>
+                  </StepIn>
+                )}
               </Animated.View>
             ) : null}
           </>
         ) : null}
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
+}
+
+/** Android back button walks the sign-in steps back instead of leaving the app. */
+function useStepBack(step: SignInStep, setStep: (step: SignInStep) => void): void {
+  const previous = useCallback((current: SignInStep): SignInStep | null => {
+    if (current === 'code') return 'email';
+    if (current === 'email') return 'options';
+    return null;
+  }, []);
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      const target = previous(step);
+      if (!target) return false;
+      setStep(target);
+      return true;
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [previous, setStep, step]);
 }
 
 /** The banner's own palette: its gold trim and the dark red of its folds. */
@@ -215,11 +305,13 @@ const styles = StyleSheet.create({
   start: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: space[40] },
   startButton: { width: 240 },
   actions: { gap: space[12] },
+  // A long step (the code and its three buttons) scrolls inside the panel instead of pushing the banner off
+  panelScroll: { flexGrow: 0 },
   // A dark panel under the buttons, so they read over the beach and the rocks
   actionsOverArt: {
     padding: space[16],
     borderRadius: 12,
-    backgroundColor: 'rgba(18, 18, 42, 0.86)',
+    backgroundColor: SCENERY_PANEL,
   },
   tagline: { color: colors.text.secondary, fontSize: fontSize[14], textAlign: 'center' },
   legal: { color: colors.text.muted, fontSize: fontSize[12], textAlign: 'center' },

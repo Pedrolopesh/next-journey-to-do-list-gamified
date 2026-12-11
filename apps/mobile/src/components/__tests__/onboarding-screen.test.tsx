@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, Text } from 'react-native';
 
 import { OnboardingScreen } from '../onboarding-screen';
 
@@ -60,5 +60,26 @@ describe('OnboardingScreen back handling', () => {
   it('the title is a heading for screen readers', async () => {
     await render(<OnboardingScreen title="Passo" />);
     expect(screen.getByRole('header', { name: 'Passo' })).toBeTruthy();
+  });
+});
+
+describe('OnboardingScreen over the entry scenery', () => {
+  it('draws the wallpaper and keeps title, content and actions in the panel', async () => {
+    await render(
+      <OnboardingScreen title="Seu e-mail" scenery footer={<Text>Enviar</Text>}>
+        <Text>campo</Text>
+      </OnboardingScreen>,
+    );
+    expect(screen.getByTestId('entry-scenery')).toBeTruthy();
+    const panel = screen.getByTestId('onboarding-panel');
+    expect(panel).toContainElement(screen.getByRole('header', { name: 'Seu e-mail' }));
+    expect(panel).toContainElement(screen.getByText('campo'));
+    expect(panel).toContainElement(screen.getByText('Enviar'));
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy();
+  });
+
+  it('without the flag there is no wallpaper', async () => {
+    await render(<OnboardingScreen title="Passo" />);
+    expect(screen.queryByTestId('entry-scenery')).toBeNull();
   });
 });
