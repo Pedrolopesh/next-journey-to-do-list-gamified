@@ -7,9 +7,8 @@ import { CheckBox } from '@/components/check-box';
 import { colors, fontSize, ledge, mix, pixelText, radius, size, softGlow } from '@/theme';
 
 /**
- * Candidate shapes for the item check. The round check of the app (first column) is the only
- * control that does not look like the quest buttons; the three options below borrow the ledge,
- * the corner radius and the pixel font of the rest of the layout. Stories only: the app is untouched.
+ * Candidate shapes for the item check. Option 2 (pixel block) was chosen and is now the app's
+ * CheckBox (first row); the other options stay here for comparison.
  */
 
 type ShapeProps = { checked: boolean; loading?: boolean; onPress: () => void };
@@ -129,8 +128,8 @@ type Variant = (props: ShapeProps) => ReactNode;
 
 const VARIANTS: { name: string; note: string; Shape: Variant }[] = [
   {
-    name: 'Atual (círculo)',
-    note: 'Check redondo de hoje',
+    name: 'Atual (bloco pixel)',
+    note: 'Check do app desde a escolha da Opção 2',
     Shape: ({ checked, loading, onPress }) => (
       <CheckBox checked={checked} loading={loading ?? false} label="Beber água" onPress={onPress} />
     ),
