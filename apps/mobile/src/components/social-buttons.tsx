@@ -15,6 +15,7 @@ import {
   getGoogleIdToken,
   googleEnabled,
   isAppleAvailable,
+  isExpoGo,
 } from '@/features/auth/social-id-token';
 import { TERMS_VERSION } from '@/features/auth/terms';
 import { toast } from '@/features/feedback/toast-store';
@@ -58,6 +59,10 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
   };
 
   const google = async (): Promise<void> => {
+    if (isExpoGo) {
+      toast.info(t('auth.previewOnly'));
+      return;
+    }
     setError(null);
     setBusy('google');
     try {
@@ -72,6 +77,10 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
   };
 
   const apple = async (): Promise<void> => {
+    if (isExpoGo) {
+      toast.info(t('auth.previewOnly'));
+      return;
+    }
     setError(null);
     setBusy('apple');
     try {
@@ -84,11 +93,14 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
     }
   };
 
-  if (!googleEnabled && !appleAvailable) return null;
+  // Expo Go: both buttons show for the look only (see isExpoGo)
+  const showGoogle = googleEnabled || isExpoGo;
+  const showApple = appleAvailable || isExpoGo;
+  if (!showGoogle && !showApple) return null;
   return (
     <View style={styles.container}>
       {showDivider ? <Text style={styles.or}>{t('auth.or')}</Text> : null}
-      {googleEnabled ? (
+      {showGoogle ? (
         <GoogleButton
           loading={busy === 'google'}
           onPress={() => void google()}
@@ -98,7 +110,7 @@ export function SocialButtons({ showDivider = true }: { showDivider?: boolean })
           }}
         />
       ) : null}
-      {appleAvailable ? (
+      {showApple ? (
         <Button
           label={t('auth.continueApple')}
           variant="apple"

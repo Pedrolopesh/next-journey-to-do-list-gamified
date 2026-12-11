@@ -1,4 +1,5 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
 // Client ids are public (not secrets). Without them the Google button does not show.
@@ -6,6 +7,13 @@ const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 
 export const googleEnabled = GOOGLE_WEB_CLIENT_ID !== '';
+
+/**
+ * Expo Go has neither the Google module nor our Apple/Google setup, so the sign-in cannot work there.
+ * The buttons still show, with the store look, so the screen can be checked as it ships; pressing one
+ * explains that it only works in the installed app.
+ */
+export const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 // The Google module is native: loading it only when used keeps Expo Go (which does not have it) from
 // crashing the whole app at startup. In a real build it is always there.

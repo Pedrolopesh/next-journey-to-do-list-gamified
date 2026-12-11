@@ -24,7 +24,8 @@
     "logout": "Sair",
     "or": "ou",
     "continueGoogle": "Começar com o Google",
-    "continueApple": "Continuar com Apple"
+    "continueApple": "Continuar com Apple",
+    "previewOnly": "Este botão só funciona no app instalado da loja. No Expo Go ele serve só para ver o visual."
   },
   "placeholder": {
     "comingSoon": "Em construção"
