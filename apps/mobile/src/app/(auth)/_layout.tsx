@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { SplitFrame } from '@/components/desktop/split-frame';
 import { EntryColumn } from '@/features/desktop/entry-column';
-import { useDesktop } from '@/features/desktop/use-desktop';
+import { useEntrySplit } from '@/features/desktop/use-desktop';
 import { IntroArt } from '@/features/entry/intro-art';
 import { colors } from '@/theme';
 
@@ -10,7 +10,7 @@ import { colors } from '@/theme';
 export const unstable_settings = { anchor: 'welcome' };
 
 export default function AuthLayout() {
-  const desktop = useDesktop();
+  const desktop = useEntrySplit();
   const stack = (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.base } }}
