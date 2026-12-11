@@ -62,11 +62,14 @@ overrides:
   # Expo CLI validates its own config with Zod 3; the fixed release is on the 4.x line
   '@expo/cli>zod': '>=4.6.6'
   # Fixes for high-severity advisories in transitive dependencies (Expo tooling and HTTP client)
-  node-forge: '>=1.4.1'
+  node-forge: '>=1.4.4'
   follow-redirects: '>=1.16.2'
   # Command injection on Windows (critical), fixed in the same major line
   'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.2 <8'
   # DoS fixes with a published fixed version, each in the same major line
-  'minimatch@>=11.0.0 <11.0.7': '>=11.0.9 <12'
+  'minimatch@>=11.0.0 <11.0.8': '>=11.0.9 <12'
+  'glob@>=14.0.0 <14.0.6': '>=14.0.6 <15'
+  # Source map content leak in the minifier (Vitest coverage and Metro), same major line
+  terser: '>=5.51.3 <6'
   'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
   'ws@>=8.0.0 <8.23.0': '>=8.23.1 <9'
