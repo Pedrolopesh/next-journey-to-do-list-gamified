@@ -1,25 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
 import type { Plugin } from 'vite';
 
 import { buildLegalDocuments } from '../api/src/modules/legal/legal-documents.js';
 import {
-  renderAccountDeletionPage,
-  renderLegalPage,
-  renderSupportPage,
+  accountDeletionPage,
+  legalPage,
+  type PublicPage,
+  supportPage,
 } from '../api/src/modules/legal/legal-page.js';
+import { FRAME_ASSETS, renderSitePage } from './public-page-frame';
 
 /** Public contact of the product; the environment of the build may replace it. */
 const CONTACT_EMAIL = 'contact@wetechhub.com.br';
 /** Same as the default `ACCOUNT_PURGE_DAYS` of the API, which the privacy policy states too. */
 const PURGE_DAYS = 30;
 
-/** The public pages of the site, by path, built by the same code that serves them in the API. */
+/**
+ * The public pages of the site, by path: the same content the API serves (same code), in the
+ * themed frame of the site.
+ */
 export function publicPages(contactEmail: string = CONTACT_EMAIL): Record<string, string> {
   const documents = buildLegalDocuments({ contactEmail });
+  const pages: Record<string, PublicPage> = {
+    'delete-account': accountDeletionPage({ contactEmail, purgeDays: PURGE_DAYS }),
+    support: supportPage(contactEmail),
+    'legal/privacy': legalPage(documents.privacy),
+    'legal/terms': legalPage(documents.terms),
+  };
+  return Object.fromEntries(
+    Object.entries(pages).map(([path, page]) => [path, renderSitePage(page, path, contactEmail)]),
+  );
+}
+
+const require = createRequire(import.meta.url);
+
+/** Files of the themed frame, written at fixed paths so the pages can name them. */
+function frameAssets(): Record<string, Buffer> {
   return {
-    'delete-account': renderAccountDeletionPage({ contactEmail, purgeDays: PURGE_DAYS }),
-    support: renderSupportPage(contactEmail),
-    'legal/privacy': renderLegalPage(documents.privacy),
-    'legal/terms': renderLegalPage(documents.terms),
+    [FRAME_ASSETS.pixelMedium]: readFileSync(
+      require.resolve('@expo-google-fonts/pixelify-sans/500Medium/PixelifySans_500Medium.ttf'),
+    ),
+    [FRAME_ASSETS.pixelBold]: readFileSync(
+      require.resolve('@expo-google-fonts/pixelify-sans/700Bold/PixelifySans_700Bold.ttf'),
+    ),
+    [FRAME_ASSETS.logo]: readFileSync(
+      new URL('../mobile/assets/images/logo-livro.png', import.meta.url),
+    ),
   };
 }
 
@@ -30,6 +58,9 @@ export function legalPagesPlugin(contactEmail?: string): Plugin {
     generateBundle() {
       for (const [path, source] of Object.entries(publicPages(contactEmail || undefined))) {
         this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source });
+      }
+      for (const [fileName, source] of Object.entries(frameAssets())) {
+        this.emitFile({ type: 'asset', fileName, source });
       }
     },
   };
