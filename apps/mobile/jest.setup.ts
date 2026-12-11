@@ -14,6 +14,15 @@ jest.mock('expo-audio', () => ({
   }),
   useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn(), replace: jest.fn() }),
 }));
+// Video is native too: a player that never ends on its own, so the tests decide when it does
+jest.mock('expo-video', () => ({
+  useVideoPlayer: () => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    addListener: () => ({ remove: jest.fn() }),
+  }),
+  VideoView: () => null,
+}));
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

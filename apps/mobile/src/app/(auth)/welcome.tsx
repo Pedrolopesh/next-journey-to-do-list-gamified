@@ -1,97 +1,226 @@
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { useReduceMotion } from '@/components/pixel-confetti';
 import { SocialButtons } from '@/components/social-buttons';
 import { MusicToggle } from '@/features/audio/music-toggle';
 import { useInEntryColumn } from '@/features/desktop/entry-column';
-import { colors, fontSize, space } from '@/theme';
+import { IntroArt } from '@/features/entry/intro-art';
+import { useIntroStore } from '@/features/entry/intro-store';
+import { colors, fontSize, NATIVE_DRIVER, space } from '@/theme';
 
 const logo = require('../../../assets/images/logo-livro.png') as number;
+/** "Next Journey" on a red pixel-art banner (176x60 art pixels, drawn at 6x). */
+const ribbon = require('../../../assets/intro/title-ribbon.png') as number;
+const RIBBON_WIDTH = 352;
+const RIBBON_RATIO = 176 / 60;
+
+const ENTER_MS = 520;
+/** The buttons start a little after the title comes down. */
+const BUTTONS_DELAY_MS = 160;
+
+/** 0 → 1 once `active` turns on (at once with reduce motion). */
+function useAppear(active: boolean, delay = 0) {
+  const reduceMotion = useReduceMotion();
+  const [value] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!active) return;
+    if (reduceMotion) {
+      value.setValue(1);
+      return;
+    }
+    Animated.timing(value, {
+      toValue: 1,
+      duration: ENTER_MS,
+      delay,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [active, delay, reduceMotion, value]);
+  return value;
+}
+
+const slide = (value: Animated.Value, from: number) => ({
+  opacity: value,
+  transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }],
+});
 
 /** First screen without a session: Apple, Google or email (no password anywhere). */
 export default function WelcomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  // Two points per banner pixel when the screen allows it; the image keeps its own proportion
+  const ribbonWidth = Math.min(RIBBON_WIDTH, screenWidth - space.screenMargin * 2);
   const grouped = useInEntryColumn();
+  const ended = useIntroStore((state) => state.ended);
+  // Phone: once the video ends only "Começar" shows, over the whole scenery; it opens the sign-in
+  const [started, setStarted] = useState(false);
+  const signInOpen = ended && (grouped || started);
+  const titleStyle = slide(useAppear(ended), -48);
+  const startStyle = slide(useAppear(ended, BUTTONS_DELAY_MS), 32);
+  const actionsStyle = slide(useAppear(signInOpen, grouped ? BUTTONS_DELAY_MS : 0), 64);
+
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingTop: insets.top, paddingBottom: insets.bottom + space[16] },
-        grouped && styles.grouped,
-      ]}
-    >
-      {/* Beside the scenery the content is centred: the toggle stays in the corner */}
-      <View style={grouped ? styles.corner : undefined}>
-        <MusicToggle />
-      </View>
-      <View style={grouped ? styles.heroGrouped : styles.hero}>
-        <Image
-          source={logo}
-          style={grouped ? styles.logoSmall : styles.logo}
-          accessibilityIgnoresInvertColors
-        />
-        <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
-        {/* The desktop scenery already carries the subtitle */}
-        {grouped ? null : <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>}
-      </View>
-      <View style={styles.actions}>
-        <Text style={styles.tagline}>{t('entry.tagline')}</Text>
-        <SocialButtons showDivider={false} />
-        <Button
-          label={t('entry.continueEmail')}
-          onPress={() => {
-            router.push('/email');
-          }}
-        />
-        <Text style={styles.legal}>
-          {t('entry.legal.before')}
-          <Text
-            style={styles.underline}
-            accessibilityRole="link"
-            onPress={() => {
-              router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
-            }}
-          >
-            {t('entry.legal.terms')}
-          </Text>
-          {t('entry.legal.middle')}
-          <Text
-            style={styles.underline}
-            accessibilityRole="link"
-            onPress={() => {
-              router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
-            }}
-          >
-            {t('entry.legal.privacy')}
-          </Text>
-          {t('entry.legal.after')}
-        </Text>
+    <View style={styles.screen}>
+      {/* Outside the padded column, so the video fills the whole screen edge to edge */}
+      {grouped ? null : <IntroArt fit="cover" />}
+      <View
+        style={[
+          styles.container,
+          { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] },
+          grouped ? styles.grouped : styles.stacked,
+        ]}
+      >
+        {/* Nothing over the video: banner, button and sound icon only exist once it has ended */}
+        {ended ? (
+          <>
+            {/* Beside the scenery the content is centred: the toggle stays in the corner */}
+            <View style={grouped ? styles.corner : styles.toggle}>
+              <MusicToggle />
+            </View>
+            <Animated.View
+              style={[grouped ? styles.heroGrouped : styles.hero, titleStyle]}
+              pointerEvents={ended ? 'auto' : 'none'}
+            >
+              {grouped ? (
+                <>
+                  <Image source={logo} style={styles.logoSmall} accessibilityIgnoresInvertColors />
+                  <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
+                </>
+              ) : (
+                <>
+                  {/* The name is painted on the pixel banner; readers get it from the label */}
+                  <Image
+                    source={ribbon}
+                    style={{ width: ribbonWidth, height: ribbonWidth / RIBBON_RATIO }}
+                    resizeMode="contain"
+                    accessibilityRole="header"
+                    accessibilityLabel={t('auth.welcomeTitle')}
+                    accessibilityIgnoresInvertColors
+                    testID="welcome-ribbon"
+                  />
+                  <View style={styles.plaque}>
+                    <Text style={styles.plaqueText}>{t('auth.welcomeSubtitle')}</Text>
+                  </View>
+                </>
+              )}
+            </Animated.View>
+            {/* Phone: the middle holds "Começar"; once pressed it stays empty and the buttons sit at the bottom */}
+            {grouped ? null : started ? (
+              <View style={styles.start} />
+            ) : (
+              <Animated.View
+                style={[styles.start, startStyle]}
+                pointerEvents={ended ? 'auto' : 'none'}
+                testID="welcome-start"
+              >
+                <View style={styles.startButton}>
+                  <Button
+                    label={t('entry.start')}
+                    onPress={() => {
+                      setStarted(true);
+                    }}
+                  />
+                </View>
+              </Animated.View>
+            )}
+            {grouped || started ? (
+              <Animated.View
+                style={[styles.actions, !grouped && styles.actionsOverArt, actionsStyle]}
+                pointerEvents={signInOpen ? 'auto' : 'none'}
+                testID="welcome-actions"
+              >
+                <Text style={styles.tagline}>{t('entry.tagline')}</Text>
+                <SocialButtons showDivider={false} />
+                <Button
+                  label={t('entry.continueEmail')}
+                  onPress={() => {
+                    router.push('/email');
+                  }}
+                />
+                <Text style={styles.legal}>
+                  {t('entry.legal.before')}
+                  <Text
+                    style={styles.underline}
+                    accessibilityRole="link"
+                    onPress={() => {
+                      router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } });
+                    }}
+                  >
+                    {t('entry.legal.terms')}
+                  </Text>
+                  {t('entry.legal.middle')}
+                  <Text
+                    style={styles.underline}
+                    accessibilityRole="link"
+                    onPress={() => {
+                      router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } });
+                    }}
+                  >
+                    {t('entry.legal.privacy')}
+                  </Text>
+                  {t('entry.legal.after')}
+                </Text>
+              </Animated.View>
+            ) : null}
+          </>
+        ) : null}
       </View>
     </View>
   );
 }
 
+/** The banner's own palette: its gold trim and the dark red of its folds. */
+const banner = { gold: '#A8741A', light: '#FFE7A0', shade: 'rgba(60, 8, 16, 0.92)' };
+
 const styles = StyleSheet.create({
+  // On the desktop the video plays on the art side of the split instead
+  screen: { flex: 1, backgroundColor: colors.bg.base },
   container: {
     flex: 1,
     justifyContent: 'space-between',
     paddingHorizontal: space.screenMargin,
-    backgroundColor: colors.bg.base,
   },
   grouped: { justifyContent: 'center', gap: space[16] },
+  // Banner at the top; the middle grows, so the sign-in buttons end up at the bottom
+  stacked: { justifyContent: 'flex-start', gap: space[16] },
   corner: { position: 'absolute', top: space[16], right: 0 },
+  toggle: { position: 'absolute', top: space[16], right: space.screenMargin, zIndex: 1 },
   heroGrouped: { alignItems: 'center', gap: space[8] },
   logoSmall: { width: 64, height: 56 },
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[8] },
-  logo: { width: 160, height: 140, marginBottom: space[16] },
+  // Over the sky of the art, at the top
+  hero: { alignItems: 'center', marginTop: space[24] },
+  // A dark red label hanging under the banner, with the gold of its trim
+  plaque: {
+    marginTop: -space[4],
+    paddingVertical: space[4],
+    paddingHorizontal: space[12],
+    backgroundColor: banner.shade,
+    borderWidth: 2,
+    borderColor: banner.gold,
+  },
+  plaqueText: {
+    color: banner.light,
+    fontSize: fontSize[14],
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   title: { color: colors.brand.primaryLight, fontSize: fontSize[28], fontWeight: '700' },
-  subtitle: { color: colors.text.secondary, fontSize: fontSize[14], textAlign: 'center' },
+  // "Começar" alone in the middle of the scenery
+  start: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: space[40] },
+  startButton: { width: 240 },
   actions: { gap: space[12] },
+  // A dark panel under the buttons, so they read over the beach and the rocks
+  actionsOverArt: {
+    padding: space[16],
+    borderRadius: 12,
+    backgroundColor: 'rgba(18, 18, 42, 0.86)',
+  },
   tagline: { color: colors.text.secondary, fontSize: fontSize[14], textAlign: 'center' },
   legal: { color: colors.text.muted, fontSize: fontSize[12], textAlign: 'center' },
   underline: { textDecorationLine: 'underline' },
