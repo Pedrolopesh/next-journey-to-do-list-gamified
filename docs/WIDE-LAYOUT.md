@@ -11,6 +11,7 @@ The app is drawn for a phone. From 700 px wide it switches to a layout of pages 
 | `useDesktop()` | web and width ≥ 1100 |
 | `useTablet()` | not desktop and width ≥ 700, on any platform |
 | `useWide()` | desktop or tablet: top bar and pages instead of the bottom tabs |
+| `useEntrySplit()` | desktop, or a native window at least 800 wide whose shorter side is at least 700: the sign-in and first steps use the split (art on the left, the step on the right) |
 
 A phone held upright never reaches 700 px, so it keeps the phone layout. The app stays portrait-only on devices.
 
@@ -21,7 +22,19 @@ A phone held upright never reaches 700 px, so it keeps the phone layout. The app
 - `components/desktop/top-bar.tsx` is the bar. "Novo" asks the board to open its panel through `board-store` (`requestNew`), whatever page is open. The `/` shortcut focuses the field through `features/desktop/search-field.ts`.
 - `components/desktop/desktop-shell.tsx` is the page under the bar: the account menu (beside the content on desktop, wrapping tabs on a tablet) and the content, which fades in each time the page comes into view (`components/fade-in.tsx`).
 - `components/screen-frame.tsx` is how a stacked screen gets the shell: on a wide layout it hands its title and content to `ShellContext` instead of drawing a back button.
-- `components/app-frame.tsx` lists the paths that use the whole window (`FIRST_PATHS` for the first steps, desktop only; `PAGE_PATHS` for the app pages, desktop and tablet). A new page goes in one of them.
+- `components/app-frame.tsx` lists the paths that use the whole window (`FIRST_PATHS` for the sign-in and first steps, wherever the entry split applies; `PAGE_PATHS` for the app pages, desktop and tablet). A new page goes in one of them.
+
+## Rules for any screen that runs on a tablet
+
+These come from the first App Store review round, where the iPad showed a phone-sized column between dark bands.
+
+1. A tablet never shows a phone column with empty bands. A screen is either part of the wide layout (a page under the top bar, or a step of the entry split) or it fills the width on its own.
+2. Every route of `(auth)` and `(onboarding)` is listed in `FIRST_PATHS`. A step that is missing renders the split inside the narrow column and its form is cut off. `app-frame-paths.test.tsx` fails when a route is added without being listed.
+3. Lists and panels use the height they are given. Fixed heights leave an empty band on a taller screen (a 13 inch iPad is 1376 points tall); use the window height with a minimum, as the board does.
+4. Content that has a narrow reading width (forms, text) sits in a column of at most 440 points inside the free area; pictures and scenery take the rest.
+5. Phones held sideways are not tablets: the tablet rules look at the shorter side too.
+6. Walk every screen at 744 (small tablet, phone column), 820 and 834 (11 inch, split), 1032 and 1376 (13 inch, split) before a release, and compare with the store pictures.
+7. **Store pictures and the build must match.** The pictures of a store listing are taken from the same build that goes to review. A layout change after the pictures were made means retaking them; a picture of a screen the build does not have is a rejection risk.
 
 ## Navigation rules
 

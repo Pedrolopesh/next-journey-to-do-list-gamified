@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSessionStore } from '@/auth/session-store';
-import { useDesktop, useWide } from '@/features/desktop/use-desktop';
+import { useEntrySplit, useWide } from '@/features/desktop/use-desktop';
 import { colors, columnWidth } from '@/theme';
 
-/** Drawn for the whole window on desktop only: a tablet keeps them in the centered column. */
-const FIRST_PATHS = [
+/** Drawn for the whole window where the entry split fits (desktop and large tablets). */
+export const FIRST_PATHS = [
   // entry
   '/welcome',
   '/email',
@@ -19,6 +19,7 @@ const FIRST_PATHS = [
   '/name',
   '/story',
   '/goal',
+  '/reminders',
   '/age',
   '/gender',
 ];
@@ -43,13 +44,13 @@ const PAGE_PATHS = [
  * phone and would stretch otherwise. On a phone it takes the whole width.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
-  const desktop = useDesktop();
+  const entrySplit = useEntrySplit();
   const pages = useWide();
   const path = usePathname();
   const signedIn = useSessionStore((state) => state.status === 'signedIn');
   // The legal texts take the window only inside the app; from the sign-in they keep the column
   const wide =
-    (desktop && FIRST_PATHS.includes(path)) ||
+    (entrySplit && FIRST_PATHS.includes(path)) ||
     (pages && (PAGE_PATHS.includes(path) || (signedIn && path.startsWith('/legal/'))));
   return (
     <View style={styles.outer}>

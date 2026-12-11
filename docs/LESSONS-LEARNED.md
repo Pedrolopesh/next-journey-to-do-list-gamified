@@ -63,3 +63,10 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **What happened:** the welcome banner and the start button sat over the intro video with opacity 0 and showed on the phone during the whole video, while the web hid them.
 - **Rule:** content that must not appear until a step ends is not rendered until then (`{ended ? ... : null}`); opacity alone is not a reliable hide over native views.
 - **Check:** `apps/mobile/src/features/entry/__tests__/welcome-intro.test.tsx` asserts the banner, start button and actions are absent while the video plays.
+
+## 12. A tablet is not a stretched phone
+
+- **What happened:** on an iPad the entry showed a phone-sized column with dark bands on both sides, the reminders step lost its form in that column, and the board left an empty band under its lists. The store pictures taken from it looked unfinished.
+- **Rule:** follow `docs/WIDE-LAYOUT.md`, "Rules for any screen that runs on a tablet": every entry route is in `FIRST_PATHS`, lists use the window height, and the store pictures come from the build under review.
+- **Check:** `apps/mobile/src/components/__tests__/app-frame-paths.test.tsx` (every sign-in and onboarding route is listed), `apps/mobile/src/features/desktop/__tests__/use-desktop.test.tsx` (the width rule), and a walk on the iPad simulators at 744, 834 and 1032 points.
+
