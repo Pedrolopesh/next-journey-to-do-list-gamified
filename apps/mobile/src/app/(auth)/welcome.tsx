@@ -9,6 +9,7 @@ import { useReduceMotion } from '@/components/pixel-confetti';
 import { SocialButtons } from '@/components/social-buttons';
 import { MusicToggle } from '@/features/audio/music-toggle';
 import { useInEntryColumn } from '@/features/desktop/entry-column';
+import { SCENERY_PANEL } from '@/features/entry/entry-scenery';
 import { IntroArt } from '@/features/entry/intro-art';
 import { useIntroStore } from '@/features/entry/intro-store';
 import { colors, fontSize, NATIVE_DRIVER, space } from '@/theme';
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   actionsOverArt: {
     padding: space[16],
     borderRadius: 12,
-    backgroundColor: 'rgba(18, 18, 42, 0.86)',
+    backgroundColor: SCENERY_PANEL,
   },
   tagline: { color: colors.text.secondary, fontSize: fontSize[14], textAlign: 'center' },
   legal: { color: colors.text.muted, fontSize: fontSize[12], textAlign: 'center' },

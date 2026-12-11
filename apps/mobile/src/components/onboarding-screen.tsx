@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '@/components/back-button';
 import { StepDashes } from '@/components/desktop/step-dashes';
 import { useInEntryColumn, useSplit } from '@/features/desktop/entry-column';
+import { EntryScenery, SCENERY_PANEL } from '@/features/entry/entry-scenery';
 import { colors, fontSize, space } from '@/theme';
 
 import { useKeyboardVisible } from './use-keyboard-visible';
@@ -37,6 +38,11 @@ type Props = {
   step?: { current: number; total: number };
   /** Desktop only: takes the whole width, without the art side. */
   wide?: boolean;
+  /**
+   * Phone only: the entry wallpaper (hero and map) fills the screen and the content sits in a dark
+   * panel at the top, over the sky.
+   */
+  scenery?: boolean;
 };
 
 function useNoReturn(enabled: boolean): void {
@@ -71,6 +77,7 @@ export function OnboardingScreen({
   noReturn = false,
   step,
   wide = false,
+  scenery = false,
 }: Props) {
   const hideBack = hideBackProp || noReturn;
   useNoReturn(noReturn);
@@ -120,6 +127,48 @@ export function OnboardingScreen({
       back: hideBack ? null : <BackButton overlay />,
       children: body,
     });
+  }
+  if (scenery && !grouped) {
+    return (
+      <View style={styles.flex}>
+        {/* Outside the keyboard avoiding view, so the picture does not shrink when it opens */}
+        <EntryScenery />
+        <KeyboardAvoidingView
+          style={[styles.flex, { paddingTop: insets.top + space[8] }]}
+          behavior="padding"
+        >
+          {hideBack ? null : (
+            <View style={styles.backRow}>
+              <BackButton overlay />
+            </View>
+          )}
+          {/* Over the sky, so the hero and the map below stay in view */}
+          <View
+            style={[
+              styles.panel,
+              { marginBottom: keyboard ? space[8] : insets.bottom + space[16] },
+            ]}
+            testID="onboarding-panel"
+          >
+            <ScrollView
+              style={styles.hug}
+              contentContainerStyle={styles.panelContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {title ? (
+                <Text style={styles.title} accessibilityRole="header">
+                  {title}
+                </Text>
+              ) : null}
+              {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+              {children}
+            </ScrollView>
+            {footer ? <View style={styles.panelFooter}>{footer}</View> : null}
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    );
   }
   return (
     // The footer (primary action) rises with the keyboard instead of hiding behind it
@@ -204,4 +253,15 @@ const styles = StyleSheet.create({
   title: { color: colors.text.primary, fontSize: fontSize[24], fontWeight: '700' },
   subtitle: { color: colors.text.secondary, fontSize: fontSize[14] },
   footer: { paddingHorizontal: space.screenMargin, paddingTop: space[12], gap: space[8] },
+  // Over the scenery: the same dark panel as the welcome buttons
+  panel: {
+    flexShrink: 1,
+    marginHorizontal: space.screenMargin,
+    padding: space[16],
+    gap: space[12],
+    borderRadius: 12,
+    backgroundColor: SCENERY_PANEL,
+  },
+  panelContent: { gap: space[12] },
+  panelFooter: { gap: space[8] },
 });

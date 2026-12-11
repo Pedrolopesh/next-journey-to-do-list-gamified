@@ -79,6 +79,7 @@ export default function CodeScreen() {
 
   return (
     <OnboardingScreen
+      scenery
       title={t('entry.code.title')}
       subtitle={t('entry.code.intro', { email })}
       footer={

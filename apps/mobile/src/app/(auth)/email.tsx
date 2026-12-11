@@ -50,6 +50,7 @@ export default function EmailScreen() {
 
   return (
     <OnboardingScreen
+      scenery
       title={t('entry.email.title')}
       subtitle={t('entry.email.intro')}
       footer={
