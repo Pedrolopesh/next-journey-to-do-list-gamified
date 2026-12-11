@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   name: IS_PROD ? 'Next Journey' : 'Next Journey (dev)',
   slug: 'next-journey',
   scheme: 'nextjourney',
-  version: '0.0.2',
+  version: '0.0.3',
   orientation: 'portrait',
   userInterfaceStyle: 'dark',
   icon: './assets/images/icon.png',
