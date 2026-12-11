@@ -1,9 +1,10 @@
 import type { HistoryItem } from '@nextjourney/contracts';
-import { IconCheck, IconHistory } from '@tabler/icons-react-native';
+import { IconHistory } from '@tabler/icons-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CheckBox } from '@/components/check-box';
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
 import { useTablet } from '@/features/desktop/use-desktop';
@@ -103,10 +104,13 @@ export function HistoryTable(props: Props) {
                     ]}
                   >
                     <View style={[styles.name, styles.nameRow]}>
-                      <IconCheck
-                        size={16}
-                        color={done.has(row.id) ? colors.status.success : colors.text.muted}
-                        strokeWidth={2.5}
+                      <CheckBox
+                        checked={done.has(row.id)}
+                        loading={sending.has(row.id)}
+                        label={`${done.has(row.id) ? t('history.undo') : t('history.redo')}: ${row.title}`}
+                        onPress={() => {
+                          onToggle(row);
+                        }}
                       />
                       <Text
                         style={[styles.text, !done.has(row.id) && styles.undone]}
@@ -190,7 +194,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 48,
+    minHeight: 56,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.subtle,
