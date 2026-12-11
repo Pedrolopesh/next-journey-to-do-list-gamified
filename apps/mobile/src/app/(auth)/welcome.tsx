@@ -80,7 +80,11 @@ export default function WelcomeScreen() {
         {ended ? (
           <>
             {/* Beside the scenery the content is centred: the toggle stays in the corner */}
-            <View style={grouped ? styles.corner : styles.toggle}>
+            {/* Absolute children ignore the column padding, so the status bar inset is added here */}
+            <View
+              style={grouped ? styles.corner : [styles.toggle, { top: insets.top + space[16] }]}
+              testID="welcome-sound"
+            >
               <MusicToggle />
             </View>
             <Animated.View

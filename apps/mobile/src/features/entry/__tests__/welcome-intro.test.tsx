@@ -8,8 +8,9 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 
+const mockInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => mockInsets,
 }));
 
 // The sign-in buttons and the music toggle have their own tests; here only their place matters
@@ -17,6 +18,7 @@ jest.mock('@/components/social-buttons', () => ({ SocialButtons: () => null }));
 jest.mock('@/features/audio/music-toggle', () => ({ MusicToggle: () => null }));
 
 beforeEach(() => {
+  mockInsets.top = 0;
   useIntroStore.setState({ phase: 'waiting', ended: false });
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
@@ -54,6 +56,14 @@ describe('welcome intro', () => {
     await fireEvent.press(screen.getByText('Começar'));
     expect(screen.queryByTestId('welcome-start')).toBeNull();
     expect(screen.getByTestId('welcome-actions').props.pointerEvents).toBe('auto');
+  });
+
+  it('the sound icon sits below the status bar', async () => {
+    mockInsets.top = 59;
+    useIntroStore.setState({ phase: 'ended', ended: true });
+    await render(<WelcomeScreen />);
+    await act(async () => {});
+    expect(screen.getByTestId('welcome-sound')).toHaveStyle({ top: 59 + 16 });
   });
 
   it('with reduce motion on there is no video: the still and Começar come at once', async () => {
