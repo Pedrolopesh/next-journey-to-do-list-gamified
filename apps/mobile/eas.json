@@ -25,6 +25,13 @@
     "production": {
       "environment": "production",
       "autoIncrement": true,
+      "uploadSourceMaps": true,
+      "ios": {
+        "uploadDebugSymbols": true
+      },
+      "android": {
+        "uploadDebugSymbols": true
+      },
       "env": {
         "APP_VARIANT": "production"
       }
