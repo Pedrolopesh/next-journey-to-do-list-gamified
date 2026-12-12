@@ -1,23 +1,14 @@
 name: App build
 
 # Builds the store app (production profile) in the cloud and sends it to TestFlight and to the Google
-# Play internal test track (as a draft). Runs on every merge that touches the app, and by hand from the
-# Actions tab. Publishing to production in either store stays a manual step in the store consoles.
+# Play internal test track (as a draft). Runs only by hand from the Actions tab ("Run workflow"): the
+# free Expo plan has 15 builds per platform per month, so a merge must not spend them. Publishing to
+# production in either store stays a manual step in the store consoles.
 # Needs the repository secret EXPO_TOKEN (an Expo access token of the project owner).
 # A green run means the builds were queued, not that the stores accepted them: the build and the
 # submission finish on Expo (see the dashboard or the Expo emails). The stores refuse a new build for a
 # version that is already published, so raise `version` in app.config.ts after each store release.
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/mobile/**
-      - '!apps/mobile/**/*.md'
-      # Only the workspace packages the app bundles
-      - packages/contracts/**
-      - packages/insignias/**
-      - '!packages/**/*.md'
-      - pnpm-lock.yaml
   workflow_dispatch:
     inputs:
       platform:
@@ -34,8 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Separate groups: a button run must not be replaced by a later merge run, or the other way around
-  group: app-build-${{ github.event_name }}
+  group: app-build
   cancel-in-progress: false
 
 env:
@@ -71,7 +61,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           PLATFORM: ${{ inputs.platform || 'all' }}
-          SUBMIT: ${{ github.event_name == 'push' && 'true' || inputs.submit }}
+          SUBMIT: ${{ inputs.submit }}
         run: |
           args=(--profile production --non-interactive --no-wait)
           if [ "$SUBMIT" = "true" ]; then args+=(--auto-submit); fi
