@@ -57,8 +57,9 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Store builds and versions
 
-- Every merge to `main` that touches the app (`apps/mobile`, `packages`, the lockfile) queues a production build for iOS (TestFlight) and Android (Play internal track, as a draft) through `.github/workflows/app-build.yml`. The same workflow runs by hand from the Actions tab ("Run workflow"), with the platform and the submit option.
-- It only runs from `main`, and a green run means the builds were queued: the build and the store submission finish on Expo (dashboard or emails). A change in `apps/web` that alters the banner does not trigger it; run it by hand.
+- A store build is started by hand: Actions tab, "App build", "Run workflow", with the platform and the submit option. It queues a production build for iOS (TestFlight) and Android (Play internal track, as a draft) through `.github/workflows/app-build.yml`. Merging does not build, because the free Expo plan has 15 builds per platform per month (see the usage in the Expo billing page).
+- For a test build that does not need the stores, build on your own machine: `eas build --platform ios --profile production --local` (needs Xcode; it does not use the cloud quota).
+- It only runs from `main`, and a green run means the builds were queued: the build and the store submission finish on Expo (dashboard or emails).
 - It needs the repository secret `EXPO_TOKEN` (an Expo access token). The build number goes up on its own (EAS, remote).
 - `version` in `app.config.ts` is the next store release. After a version is published in the stores, raise its last number in the next pull request (0.0.2 → 0.0.3): the stores do not accept new builds for a published version.
 - Publishing to production, and sending for review, stay manual in the store consoles.
