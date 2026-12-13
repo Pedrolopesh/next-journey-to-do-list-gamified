@@ -42,3 +42,18 @@ test('one blocked change blocks the whole pull request', () => {
 test('a pull request with only allowed changes is allowed', () => {
   assert.equal(classifyPullRequest([{ name: 'zod', from: '4.1.0', to: '4.1.5' }]).allowed, true);
 });
+
+test('a minor step of a 0.y package is breaking and is blocked', () => {
+  const result = classifyChange({ name: 'foo', from: '0.3.0', to: '0.4.0' });
+  assert.equal(result.allowed, false);
+  assert.match(result.reason, /0\.y/);
+  assert.equal(classifyChange({ name: 'foo', from: '0.3.0', to: '0.3.4' }).allowed, true);
+});
+
+test('a version that is not plain semver is blocked, never allowed by accident', () => {
+  for (const to of ['latest', 'workspace:*', 'git+https://example.com/x.git']) {
+    const result = classifyChange({ name: 'foo', from: '1.0.0', to });
+    assert.equal(result.allowed, false, to);
+    assert.match(result.reason, /semver/);
+  }
+});

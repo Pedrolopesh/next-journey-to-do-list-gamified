@@ -6,7 +6,20 @@ const defaultBlockList = JSON.parse(
   readFileSync(new URL('./block-list.json', import.meta.url), 'utf8'),
 );
 
-const major = (version) => Number.parseInt(String(version).replace(/^[^\d]*/, ''), 10);
+const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)/;
+
+function parse(version) {
+  const match = SEMVER.exec(String(version ?? ''));
+  return match ? match.slice(1).map(Number) : null;
+}
+
+/** True when moving between the two versions may break callers (major, or a minor step while 0.y). */
+function isBreaking(from, to) {
+  const [fromMajor, fromMinor] = from;
+  const [toMajor, toMinor] = to;
+  if (fromMajor !== toMajor) return true;
+  return fromMajor === 0 && fromMinor !== toMinor;
+}
 
 /**
  * @param {{ name: string, from?: string | null, to: string }} change `from` is empty for a new dependency
@@ -18,9 +31,10 @@ export function classifyChange(change, blockList = defaultBlockList) {
   if (blockedNamePatterns.some((pattern) => new RegExp(pattern).test(change.name))) {
     return { allowed: false, reason: blockedReasons.name };
   }
-  if (major(change.from) !== major(change.to)) {
-    return { allowed: false, reason: blockedReasons.major };
-  }
+  const from = parse(change.from);
+  const to = parse(change.to);
+  if (!from || !to) return { allowed: false, reason: blockedReasons.version };
+  if (isBreaking(from, to)) return { allowed: false, reason: blockedReasons.major };
   return { allowed: true };
 }
 

@@ -38,6 +38,19 @@ test('reads package names and versions from the packages section only', () => {
   ]);
 });
 
+test('entries that are not registry versions are skipped', () => {
+  const text = 'lockfileVersion: 9\n\npackages:\n\n  foo@https://example.com/foo.tgz:\n    resolution: {}\n\n  bar@1.0.0:\n    resolution: {}\n\nsnapshots:\n';
+  assert.deepEqual(packagesFromLockfile(text), [{ name: 'bar', version: '1.0.0' }]);
+});
+
+test('medium and moderate are the same severity', () => {
+  const [finding] = dedupeFindings([
+    { source: 'osv', package: 'a', ids: ['GHSA-x'], severity: 'medium', summary: '' },
+    { source: 'pnpm-audit', package: 'a', ids: ['GHSA-x'], severity: 'moderate', summary: '' },
+  ]);
+  assert.equal(finding.severity, 'moderate');
+});
+
 test('a lockfile without packages gives an empty list', () => {
   assert.deepEqual(packagesFromLockfile('lockfileVersion: 9\n'), []);
 });

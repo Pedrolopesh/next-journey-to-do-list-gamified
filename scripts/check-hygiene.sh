@@ -32,6 +32,16 @@ if [ -n "$base" ]; then
   fi
 fi
 
+echo "==> Hygiene: new lines that speak about a person or about the conversation that produced them"
+# Texts describe the project, a rule and its technical reason: no maintainer name, no "we decided", no session talk.
+voice_re='\bPedro\b|\b(you|the user|the owner) (asked|wants|said|decided|requested)\b|\bas (we )?(agreed|discussed)\b|\bwe (decided|agreed)\b|\b(in|during) (this|our) (session|conversation|chat)\b|\bper your request\b|\bnesta sess[aã]o\b|\bna nossa conversa\b|\bcomo (foi )?combinado\b|\bconforme combinado\b|\bdecidimos\b|\ba pedido d[oa]\b'
+if [ -n "$base" ]; then
+  if git diff "$base" -U0 -- . ':(exclude)scripts/' ':(exclude)CONTRIBUTING.md' ':(exclude)pnpm-lock.yaml' ':(exclude).claude' ':(exclude)LICENSE' ':(exclude)CREDITS.md' \
+    | grep -E '^\+[^+]' | grep -n -i -E "$voice_re"; then
+    echo "Write for the project: no maintainer name and no reference to a chat, a session or a decision taken in one (CONTRIBUTING.md, section Public repository hygiene)."; fail=1
+  fi
+fi
+
 echo "==> Language: new comment in Portuguese (code is in English)"
 if [ -n "$base" ]; then
   if git diff "$base" -U0 -- 'apps/*.ts' 'apps/*.tsx' 'apps/*.js' 'apps/*.mjs' 'apps/*.sh' 'apps/*.sql' 'apps/*.prisma' \

@@ -13,6 +13,7 @@ cd "$(git rev-parse --show-toplevel)"
 mode="${NJ_ROUTINE_MODE:-dry-run}"
 case "$mode" in dry-run | live) ;; *) echo "NJ_ROUTINE_MODE must be dry-run or live" >&2; exit 2 ;; esac
 launcher="${NJ_AGENT_LAUNCHER:?NJ_AGENT_LAUNCHER must point to the launcher of the automation server}"
+case "$launcher" in /*) ;; *) echo "NJ_AGENT_LAUNCHER must be an absolute path" >&2; exit 2 ;; esac
 [ -x "$launcher" ] || { echo "The launcher is not executable: $launcher" >&2; exit 2; }
 
 work="$(mktemp -d)"

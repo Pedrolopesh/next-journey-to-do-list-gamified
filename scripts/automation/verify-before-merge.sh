@@ -9,24 +9,35 @@ step() { printf '\n== %s\n' "$1"; }
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
-step "1/5 Install with the lockfile as is"
+step "1/6 The PR changes only dependency files (the gate and the policy cannot be edited by the PR they judge)"
+base="${BASE_REF:-origin/main}"
+others="$(git diff --name-only "$base"...HEAD | grep -v -E '(^|/)package\.json$|^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$' || true)"
+if [ -n "$others" ]; then
+  echo "These files are not dependency files, so a person must review the change:"
+  echo "$others"
+  exit 1
+fi
+
+step "2/6 Known vulnerabilities (fail fast)"
+pnpm audit --audit-level=high
+
+step "3/6 Install with the lockfile as is"
 pnpm install --frozen-lockfile
 
-step "2/5 Automation tests"
-node --test "scripts/automation/*.test.mjs"
+step "4/6 Automation tests"
+pnpm run test:automation
 
-step "3/5 Lint, types, unit tests and build"
+step "5/6 Lint, types, unit tests and build"
 pnpm exec turbo run lint typecheck test build
 
-step "4/5 The app bundles for both platforms (Metro resolves every dependency)"
+step "6/6 The app bundles for both platforms (Metro resolves every dependency)"
 for platform in ios android; do
   (cd apps/mobile && pnpm exec expo export --platform "$platform" --output-dir "$out/$platform" >/dev/null)
   echo "$platform bundle ok"
 done
 
-step "5/5 Hygiene and dependency audit"
+step "Hygiene"
 bash scripts/check-hygiene.sh
-pnpm audit --audit-level=high
 
 echo
 echo "OK: the update did not break the build, the tests or the bundles."

@@ -1,6 +1,6 @@
 # Security and dependency routine
 
-A scheduled routine keeps the dependencies current and the known vulnerabilities closed. It runs an automated agent session that the person responsible for the infrastructure can follow remotely. The plan and the requirements live in `openspec/changes/security-and-dependency-automation/`.
+A scheduled routine keeps the dependencies current and the known vulnerabilities closed. It runs an automated agent session that can be followed remotely. The plan and the requirements live in `openspec/changes/security-and-dependency-automation/`.
 
 ## What it does each round
 

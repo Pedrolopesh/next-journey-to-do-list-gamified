@@ -1,5 +1,6 @@
 // Scans the dependencies in three sources (pnpm audit, OSV and the GitHub Dependabot alerts)
-// and prints one deduplicated JSON report. Exit code 1 when anything is found.
+// and prints one deduplicated JSON report.
+// Exit code: 0 clean, 1 something found, 2 a source could not be checked (not a clean result).
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -67,6 +68,8 @@ try {
   notes.push('GitHub Dependabot alerts not checked');
 }
 
-const report = { findings: dedupeFindings(findings), notes };
+// A source that could not be read means the result is unknown, never "clean"
+const report = { complete: notes.length === 0, findings: dedupeFindings(findings), notes };
 console.log(JSON.stringify(report, null, 2));
-process.exit(report.findings.length > 0 ? 1 : 0);
+if (report.findings.length > 0) process.exit(1);
+process.exit(report.complete ? 0 : 2);

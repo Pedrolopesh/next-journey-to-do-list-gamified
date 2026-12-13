@@ -130,7 +130,7 @@ Applies to people and to any tool that writes in this repository.
 
 ## Public repository hygiene (MANDATORY)
 
-This repository is open: whoever clones it sees everything, and what enters Git never leaves. These rules apply to people and to any AI tool that writes code here. `scripts/check-hygiene.sh` (part of `pnpm run security`, `verify` and CI) checks the first five; the rest are for review.
+This repository is open: whoever clones it sees everything, and what enters Git never leaves. These rules apply to people and to any AI tool that writes code here. `scripts/check-hygiene.sh` (part of `pnpm run security`, `verify` and CI) checks the first five and number 14; the rest are for review.
 
 1. **Notes, diary, personal plan and local rules stay in `internal/`** (ignored by Git), together with the local `AGENTS.md`, `CLAUDE.md` and `.claude/`. Never version `internal/`, `HANDOFF*`, `DIARIO*`, `RESUMO-DA-SESSAO*` or `docs/gestao/`.
 2. **No mention of a tool, a personal note or a document outside Git** in code, docs, comments or PRs (note editors, AI assistants, someone's environment shortcuts). If the information matters to contributors, write it in the repository documentation, in neutral language.
@@ -145,6 +145,7 @@ This repository is open: whoever clones it sees everything, and what enters Git 
 11. **License and credits:** third-party art, fonts or sounds come with the license noted in `CREDITS.md` in the same PR.
 12. **New or changed screen:** the Android back button (and gesture) behaves like iOS, every title has a heading role for screen readers, and route names are not repeated by hand in two places.
 13. **OpenSpec:** a behavior change has a proposal with `.openspec.yaml`, `proposal.md`, `tasks.md` and specs (or `skip_specs: true` when there is no spec); `scripts/check-openspec.sh` checks it.
+14. **Write for the project, not for the conversation.** Docs, comments, OpenSpec files, tests, PR and issue text describe what the project does, the rule and its technical reason, in a neutral voice, as if they had always been part of the project. Never name the maintainer or any person, never address the reader as "you" or speak as "we", and never mention a chat, a session, a request, "as agreed" or a decision taken in a conversation (decision history goes to the issue tracker). When a role is needed, use the project's own terms ("maintainers", "infrastructure owners"). `scripts/check-hygiene.sh` checks new lines for the common cases; the rest is for review.
 
 ## PR process (MANDATORY; details in `docs/PR-PROCESS.md`)
 

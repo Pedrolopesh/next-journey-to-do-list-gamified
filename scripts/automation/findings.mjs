@@ -8,7 +8,8 @@ export function packagesFromLockfile(text) {
   const section = text.slice(start, end === -1 ? undefined : end);
   const seen = new Set();
   for (const match of section.matchAll(/^ {2}'?((?:@[^/\s']+\/)?[^@\s']+)@([^\s':(]+)[^\n]*:$/gm)) {
-    seen.add(`${match[1]}@${match[2]}`);
+    // Git, tarball, file and alias specs are not registry versions: OSV cannot answer for them
+    if (/^\d+\.\d+\.\d+/.test(match[2])) seen.add(`${match[1]}@${match[2]}`);
   }
   return [...seen].map((entry) => {
     const at = entry.lastIndexOf('@');
@@ -54,7 +55,8 @@ export function findingsFromDependabot(alerts) {
     }));
 }
 
-const rank = { critical: 4, high: 3, moderate: 2, medium: 2, low: 1, unknown: 0 };
+const rank = { critical: 4, high: 3, moderate: 2, low: 1, unknown: 0 };
+const normalizeSeverity = (value) => (value === 'medium' ? 'moderate' : (value ?? 'unknown'));
 
 /** One entry per package and advisory, even when sources use different identifiers (GHSA, CVE). */
 export function dedupeFindings(findings) {
@@ -66,12 +68,18 @@ export function dedupeFindings(findings) {
         existing.ids.some((id) => finding.ids.includes(id)),
     );
     if (!group) {
-      groups.push({ ...finding, ids: [...new Set(finding.ids)], sources: [finding.source] });
+      groups.push({
+        ...finding,
+        severity: normalizeSeverity(finding.severity),
+        ids: [...new Set(finding.ids)],
+        sources: [finding.source],
+      });
       continue;
     }
     group.ids = [...new Set([...group.ids, ...finding.ids])];
     group.sources = [...new Set([...group.sources, finding.source])];
-    if ((rank[finding.severity] ?? 0) > (rank[group.severity] ?? 0)) group.severity = finding.severity;
+    const severity = normalizeSeverity(finding.severity);
+    if ((rank[severity] ?? 0) > (rank[group.severity] ?? 0)) group.severity = severity;
     group.summary ||= finding.summary;
   }
   return groups

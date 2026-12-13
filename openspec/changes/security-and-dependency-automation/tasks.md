@@ -1,6 +1,6 @@
 ## 1. Base e decisões
 
-- [ ] 1.1 Confirmar com a pessoa responsável pela infraestrutura o usuário da rotina e a frequência (o servidor atual serve)
+- [ ] 1.1 Definir o usuário da rotina e a frequência (o servidor de automação atual serve)
 - [ ] 1.2 Verificar se a proteção da `main` exige revisão humana e definir a exceção para a conta de serviço
 - [ ] 1.3 Criar a conta de serviço e o token de escopo mínimo, guardados fora do repositório
 

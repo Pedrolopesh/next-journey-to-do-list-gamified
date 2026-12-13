@@ -17,8 +17,7 @@
     "Bash(gh pr list:*)",
     "Bash(gh pr view:*)",
     "Bash(gh pr diff:*)",
-    "Bash(gh pr checks:*)",
-    "Bash(gh api:*)"
+    "Bash(gh pr checks:*)"
   ],
   "allowedLiveOnly": [
     "Bash(git add:*)",
