@@ -30,20 +30,27 @@ function isLower(from, to) {
 }
 
 /**
- * @param {{ name: string, from?: string | null, to: string }} change `from` is empty for a new dependency
+ * @param {{ name: string, from?: string | null, to: string, indirect?: boolean }} change `from` is empty for a new
+ * package. `indirect` marks a package that appears only in the lockfile, not in a package.json of the repository:
+ * a new package or a major step there is left to the gate (install, tests, build, bundles), while the name
+ * block list, unreadable versions and downgrades still stop it.
  * @returns {{ allowed: boolean, reason?: string }}
  */
 export function classifyChange(change, blockList = defaultBlockList) {
   const { blockedNamePatterns, blockedReasons } = blockList;
-  if (!change.from) return { allowed: false, reason: blockedReasons.new };
   if (blockedNamePatterns.some((pattern) => new RegExp(pattern).test(change.name))) {
     return { allowed: false, reason: blockedReasons.name };
   }
-  const from = parse(change.from);
   const to = parse(change.to);
+  if (!change.from) {
+    if (!change.indirect) return { allowed: false, reason: blockedReasons.new };
+    return to ? { allowed: true } : { allowed: false, reason: blockedReasons.version };
+  }
+  const from = parse(change.from);
   if (!from || !to) return { allowed: false, reason: blockedReasons.version };
-  if (isBreaking(from, to)) return { allowed: false, reason: blockedReasons.major };
   if (isLower(from, to)) return { allowed: false, reason: blockedReasons.downgrade };
+  if (!change.indirect && isBreaking(from, to))
+    return { allowed: false, reason: blockedReasons.major };
   return { allowed: true };
 }
 

@@ -85,3 +85,46 @@ test('an empty change list is never a pass', () => {
   assert.equal(result.allowed, false);
   assert.match(result.blocked[0].reason, /no change was read/);
 });
+
+test('an indirect package may be new or take a major step, the gate decides', () => {
+  assert.equal(
+    classifyChange({ name: 'left-pad', from: null, to: '1.3.0', indirect: true }).allowed,
+    true,
+  );
+  assert.equal(
+    classifyChange({ name: 'rimraf', from: '4.0.0', to: '5.0.0', indirect: true }).allowed,
+    true,
+  );
+  assert.equal(
+    classifyChange({ name: 'rimraf', from: '0.3.0', to: '0.4.0', indirect: true }).allowed,
+    true,
+  );
+});
+
+test('an indirect package is still stopped by name, downgrade and unreadable version', () => {
+  assert.equal(
+    classifyChange({ name: 'expo-modules-core', from: '1.0.0', to: '1.0.1', indirect: true })
+      .allowed,
+    false,
+  );
+  assert.equal(
+    classifyChange({ name: 'react-native-svg', from: null, to: '1.0.0', indirect: true }).allowed,
+    false,
+  );
+  assert.equal(
+    classifyChange({ name: 'rimraf', from: '5.0.0', to: '4.0.0', indirect: true }).allowed,
+    false,
+  );
+  assert.equal(
+    classifyChange({ name: 'rimraf', from: '4.0.0', to: 'latest', indirect: true }).allowed,
+    false,
+  );
+});
+
+test('a direct dependency keeps the strict rules', () => {
+  assert.equal(
+    classifyChange({ name: 'rimraf', from: '4.0.0', to: '5.0.0', indirect: false }).allowed,
+    false,
+  );
+  assert.equal(classifyChange({ name: 'left-pad', from: null, to: '1.3.0' }).allowed, false);
+});

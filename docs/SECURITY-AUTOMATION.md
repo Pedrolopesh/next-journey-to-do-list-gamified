@@ -14,7 +14,7 @@ A scheduled routine keeps the dependencies current and the known vulnerabilities
 
 ## What it never merges by itself
 
-New dependencies, major versions, `expo`, `expo-*`, `@expo/*`, `jest-expo`, `react-native`, `react-native-*`, `@react-native/*` and `@react-native-*`. The list is `scripts/automation/block-list.json`. These changes may need a store build, so a person decides.
+New direct dependencies, major versions of direct dependencies, `expo`, `expo-*`, `@expo/*`, `jest-expo`, `react-native`, `react-native-*`, `@react-native/*` and `@react-native-*`. The list is `scripts/automation/block-list.json`. Packages that appear only in the lockfile (indirect dependencies) may be new or take a major step: the gate (install, tests, build and bundles) decides for them, while the name list, downgrades and unreadable versions still stop them. These changes may need a store build, so a person decides.
 
 ## Limits
 
