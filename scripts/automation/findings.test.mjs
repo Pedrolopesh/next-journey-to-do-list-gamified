@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   dedupeFindings,
   findingsFromAudit,
+  findingsFromCodeScanning,
   findingsFromDependabot,
   findingsFromOsv,
   packagesFromLockfile,
@@ -39,7 +40,8 @@ test('reads package names and versions from the packages section only', () => {
 });
 
 test('entries that are not registry versions are skipped', () => {
-  const text = 'lockfileVersion: 9\n\npackages:\n\n  foo@https://example.com/foo.tgz:\n    resolution: {}\n\n  bar@1.0.0:\n    resolution: {}\n\nsnapshots:\n';
+  const text =
+    'lockfileVersion: 9\n\npackages:\n\n  foo@https://example.com/foo.tgz:\n    resolution: {}\n\n  bar@1.0.0:\n    resolution: {}\n\nsnapshots:\n';
   assert.deepEqual(packagesFromLockfile(text), [{ name: 'bar', version: '1.0.0' }]);
 });
 
@@ -58,15 +60,24 @@ test('a lockfile without packages gives an empty list', () => {
 test('reads the audit report', () => {
   const report = {
     advisories: {
-      1: { module_name: 'glob', github_advisory_id: 'GHSA-aaaa', cves: ['CVE-1'], severity: 'moderate', title: 'x' },
+      1: {
+        module_name: 'glob',
+        github_advisory_id: 'GHSA-aaaa',
+        cves: ['CVE-1'],
+        severity: 'moderate',
+        title: 'x',
+      },
     },
   };
   assert.deepEqual(findingsFromAudit(report)[0].ids, ['GHSA-aaaa', 'CVE-1']);
-  assert.deepEqual(findingsFromAudit({}), []);
+  assert.deepEqual(findingsFromAudit({ advisories: {}, metadata: {} }), []);
 });
 
 test('reads OSV results by position and ignores packages without findings', () => {
-  const packages = [{ name: 'a', version: '1.0.0' }, { name: 'b', version: '2.0.0' }];
+  const packages = [
+    { name: 'a', version: '1.0.0' },
+    { name: 'b', version: '2.0.0' },
+  ];
   const results = [{}, { vulns: [{ id: 'GHSA-bbbb', aliases: ['CVE-2'], summary: 's' }] }];
   const [finding] = findingsFromOsv(packages, results);
   assert.equal(finding.package, 'b');
@@ -84,8 +95,20 @@ test('reads only open Dependabot alerts', () => {
 
 test('the same advisory from two sources, with different identifiers, is one finding', () => {
   const merged = dedupeFindings([
-    { source: 'pnpm-audit', package: 'glob', ids: ['GHSA-aaaa'], severity: 'moderate', summary: '' },
-    { source: 'osv', package: 'glob', ids: ['GHSA-aaaa', 'CVE-1'], severity: 'high', summary: 'Bypass' },
+    {
+      source: 'pnpm-audit',
+      package: 'glob',
+      ids: ['GHSA-aaaa'],
+      severity: 'moderate',
+      summary: '',
+    },
+    {
+      source: 'osv',
+      package: 'glob',
+      ids: ['GHSA-aaaa', 'CVE-1'],
+      severity: 'high',
+      summary: 'Bypass',
+    },
     { source: 'dependabot', package: 'glob', ids: ['CVE-1'], severity: 'medium', summary: '' },
   ]);
   assert.equal(merged.length, 1);
@@ -99,5 +122,33 @@ test('the same identifier in two different packages stays as two findings, worst
     { source: 'osv', package: 'a', ids: ['GHSA-x'], severity: 'low', summary: '' },
     { source: 'osv', package: 'b', ids: ['GHSA-x'], severity: 'critical', summary: '' },
   ]);
-  assert.deepEqual(merged.map((finding) => finding.package), ['b', 'a']);
+  assert.deepEqual(
+    merged.map((finding) => finding.package),
+    ['b', 'a'],
+  );
+});
+
+test('an audit error is not read as a clean report', () => {
+  assert.throws(() => findingsFromAudit({ error: { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' } }));
+  assert.throws(() => findingsFromAudit({}));
+  assert.throws(() => findingsFromAudit(null));
+});
+
+test('reads open code scanning alerts and refuses an error answer', () => {
+  const alerts = [
+    {
+      state: 'open',
+      number: 3,
+      tool: { name: 'CodeQL' },
+      rule: { id: 'js/xss', security_severity_level: 'high', description: 'd' },
+      most_recent_instance: { location: { path: 'a.ts' } },
+    },
+    { state: 'fixed', number: 4, rule: { id: 'js/x' } },
+  ];
+  const found = findingsFromCodeScanning(alerts);
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0].ids, ['CodeQL:js/xss']);
+  assert.throws(() =>
+    findingsFromCodeScanning({ message: 'Resource not accessible by integration' }),
+  );
 });

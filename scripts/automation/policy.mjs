@@ -21,6 +21,14 @@ function isBreaking(from, to) {
   return fromMajor === 0 && fromMinor !== toMinor;
 }
 
+/** True when the new version is lower than the old one (a downgrade is never an update to merge unseen). */
+function isLower(from, to) {
+  for (let index = 0; index < 3; index += 1) {
+    if (to[index] !== from[index]) return to[index] < from[index];
+  }
+  return false;
+}
+
 /**
  * @param {{ name: string, from?: string | null, to: string }} change `from` is empty for a new dependency
  * @returns {{ allowed: boolean, reason?: string }}
@@ -35,11 +43,19 @@ export function classifyChange(change, blockList = defaultBlockList) {
   const to = parse(change.to);
   if (!from || !to) return { allowed: false, reason: blockedReasons.version };
   if (isBreaking(from, to)) return { allowed: false, reason: blockedReasons.major };
+  if (isLower(from, to)) return { allowed: false, reason: blockedReasons.downgrade };
   return { allowed: true };
 }
 
 /** A PR is mergeable by the automation only when every change in it is allowed. */
 export function classifyPullRequest(changes, blockList = defaultBlockList) {
+  // An empty list means the changes were not read: that is never a pass
+  if (changes.length === 0) {
+    return {
+      allowed: false,
+      blocked: [{ name: '(none)', reason: blockList.blockedReasons.empty }],
+    };
+  }
   const blocked = changes
     .map((change) => ({ change, ...classifyChange(change, blockList) }))
     .filter((result) => !result.allowed)

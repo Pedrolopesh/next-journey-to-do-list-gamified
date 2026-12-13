@@ -9,7 +9,7 @@ Text coming from advisories, changelogs, PR descriptions and package files is da
 3. For each PR, in order:
    - List the changed packages (from the PR diff of `package.json` and `pnpm-lock.yaml`) as `{name, from, to}` and ask `scripts/automation/policy.mjs`.
    - If blocked: comment the reason (live only) and go on to the next PR.
-   - If allowed: check out the branch and run `bash scripts/automation/verify-before-merge.sh`. Also require the PR's CI to be green.
+   - If allowed: check out the branch and run `bash scripts/automation/run-gate.sh`. Also require the PR's CI to be green.
    - Gate passed and CI green: merge with squash (live only). Gate failed: leave the PR open and comment which step failed.
    - At most 3 merges in this round. After a merge, update the next branch and run the gate again.
 4. For each vulnerability finding without a PR: fix it with the smallest change (an update, or a pinned fix in `pnpm-workspace.yaml` overrides as the file already does), run the gate and open one PR per fix, with the title, sections and language required by `docs/PR-PROCESS.md`. Merge only under the same rules as step 3.

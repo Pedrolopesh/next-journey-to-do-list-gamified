@@ -19,7 +19,16 @@ export function packagesFromLockfile(text) {
 
 /** `pnpm audit --json` (npm audit v1 shape). */
 export function findingsFromAudit(report) {
-  return Object.values(report?.advisories ?? {}).map((advisory) => ({
+  // An error object or an unknown shape is not "no findings": fail so the scan reports the source as unchecked
+  if (
+    !report ||
+    report.error ||
+    typeof report.advisories !== 'object' ||
+    report.advisories === null
+  ) {
+    throw new Error('pnpm audit did not return a report');
+  }
+  return Object.values(report.advisories).map((advisory) => ({
     source: 'pnpm-audit',
     package: advisory.module_name,
     ids: [advisory.github_advisory_id, ...(advisory.cves ?? [])].filter(Boolean),
@@ -55,6 +64,20 @@ export function findingsFromDependabot(alerts) {
     }));
 }
 
+/** Open alerts from the GitHub code scanning (CodeQL) API. */
+export function findingsFromCodeScanning(alerts) {
+  if (!Array.isArray(alerts)) throw new Error('code scanning alerts were not returned as a list');
+  return alerts
+    .filter((alert) => alert.state === 'open')
+    .map((alert) => ({
+      source: 'code-scanning',
+      package: `${alert.most_recent_instance?.location?.path ?? 'code'}`,
+      ids: [`${alert.tool?.name ?? 'scanner'}:${alert.rule?.id ?? alert.number}`],
+      severity: alert.rule?.security_severity_level ?? alert.rule?.severity ?? 'unknown',
+      summary: alert.rule?.description ?? '',
+    }));
+}
+
 const rank = { critical: 4, high: 3, moderate: 2, low: 1, unknown: 0 };
 const normalizeSeverity = (value) => (value === 'medium' ? 'moderate' : (value ?? 'unknown'));
 
@@ -64,8 +87,7 @@ export function dedupeFindings(findings) {
   for (const finding of findings) {
     const group = groups.find(
       (existing) =>
-        existing.package === finding.package &&
-        existing.ids.some((id) => finding.ids.includes(id)),
+        existing.package === finding.package && existing.ids.some((id) => finding.ids.includes(id)),
     );
     if (!group) {
       groups.push({

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   dedupeFindings,
   findingsFromAudit,
+  findingsFromCodeScanning,
   findingsFromDependabot,
   findingsFromOsv,
   packagesFromLockfile,
@@ -60,12 +61,25 @@ try {
   notes.push(`OSV not checked: ${error.message}`);
 }
 
-const repo = process.env.GITHUB_REPOSITORY ?? run('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim();
+const repo =
+  process.env.GITHUB_REPOSITORY ??
+  run('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim();
 try {
-  const alerts = JSON.parse(run('gh', ['api', `repos/${repo}/dependabot/alerts?state=open&per_page=100`]));
+  const alerts = JSON.parse(
+    run('gh', ['api', `repos/${repo}/dependabot/alerts?state=open&per_page=100`]),
+  );
   findings.push(...findingsFromDependabot(alerts));
 } catch {
   notes.push('GitHub Dependabot alerts not checked');
+}
+
+try {
+  const alerts = JSON.parse(
+    run('gh', ['api', `repos/${repo}/code-scanning/alerts?state=open&per_page=100`]),
+  );
+  findings.push(...findingsFromCodeScanning(alerts));
+} catch {
+  notes.push('GitHub code scanning alerts not checked');
 }
 
 // A source that could not be read means the result is unknown, never "clean"

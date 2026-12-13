@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Gate for the dependency routine: run it on the checked-out branch of a dependency PR.
+# Gate for the dependency routine: run it through run-gate.sh on the checked-out branch of a dependency PR,
+# so this file always comes from main and not from the PR it judges.
 # Exit 0 only when the app and the API still work with the new versions.
 # The API e2e tests run in the PR's own CI, which the routine also requires to be green.
 set -euo pipefail
@@ -17,11 +18,14 @@ if [ -n "$others" ]; then
   echo "$others"
   exit 1
 fi
+# Inside the dependency files only dependency data may change (no scripts, hooks or build settings)
+git show "$base:scripts/automation/check-dependency-files.mjs" \
+  | NJ_CHECK_DEPENDENCY_FILES=1 BASE_REF="$base" node --input-type=module -
 
 step "2/6 Known vulnerabilities (fail fast)"
 pnpm audit --audit-level=high
 
-step "3/6 Install with the lockfile as is"
+step "3/6 Install with the lockfile as is (install scripts run only for the packages listed in allowBuilds)"
 pnpm install --frozen-lockfile
 
 step "4/6 Automation tests"
