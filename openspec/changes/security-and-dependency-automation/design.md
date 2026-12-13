@@ -20,7 +20,7 @@ O repositório é público, usa pnpm + Turborepo, tem CI (`ci.yml`, CodeQL, `sca
 
 1. **Cron + script + sessão de um agente automatizado, não GitHub Actions.** Roda no servidor de automação, onde o agente e o acompanhamento remoto já existem. Alternativa descartada: Action no CI, porque não dá sessão acompanhável e consome minutos de CI.
 2. **Fontes de vulnerabilidade:** `pnpm audit` (GitHub Advisory), consulta ao OSV pelo arquivo de lock e alertas do CodeQL. Mais de uma fonte reduz falso negativo. Alternativa: só `pnpm audit`, que é simples mas cobre menos.
-3. **Portão de merge (todos obrigatórios):** `pnpm run verify` verde, CI do PR verde, `scripts/check-hygiene.sh` ok, e verificação de funcionamento: build da API e do banner, testes do app e inicialização do app em simulador (uma abertura sem erro de console). Qualquer falha impede o merge e abre ou atualiza o PR com a explicação.
+3. **Portão de merge (todos obrigatórios):** `pnpm run verify` verde, CI do PR verde, `scripts/check-hygiene.sh` ok, e verificação de funcionamento: build da API e do banner, testes do app e exportação do bundle do app para iOS e Android (o servidor não tem simulador; o bundle prova que o Metro resolve todas as dependências). O e2e da API roda na CI do PR, que também precisa estar verde. Qualquer falha impede o merge e abre ou atualiza o PR com a explicação.
 4. **Lista de bloqueio (nunca automático):** dependência nova, atualização major, Expo SDK e `expo-*`, `react-native*`, módulos nativos, mudança em `package.json` de `apps/mobile` que altere código nativo. Nesses casos a rotina só abre o PR e avisa.
 5. **Correção de segurança que quebra o funcionamento:** a rotina não força. Abre o PR de rascunho com o resultado dos testes e a lista do que falhou, e espera a pessoa responsável pela infraestrutura.
 6. **Rastro histórico:** um PR por atualização ou grupo (título `chore(deps): ...` ou `fix(security): ...`), descrição no padrão do repositório, sem atribuição a ferramenta. O relatório da execução vai como comentário no PR e em um arquivo fora do repositório.
@@ -29,7 +29,7 @@ O repositório é público, usa pnpm + Turborepo, tem CI (`ci.yml`, CodeQL, `sca
 
 ## Risks / Trade-offs
 
-- [Merge automático quebra algo que os testes não cobrem] → portão com abertura do app no simulador, lista de bloqueio e limite por rodada; reverter é um `git revert` de um PR pequeno.
+- [Merge automático quebra algo que os testes não cobrem] → portão com o bundle do app para iOS e Android, lista de bloqueio e limite por rodada; reverter é um `git revert` de um PR pequeno.
 - [Token vaza] → escopo mínimo, fora do repositório, rotação periódica, nunca impresso em log.
 - [Sessão do agente automatizado executa algo vindo de um pacote ou texto de advisory] → texto de advisory e de changelog é dado, não instrução; scripts de instalação de pacotes novos ficam bloqueados.
 - [Falso sentimento de segurança] → o relatório sempre diz o que não foi verificado.
@@ -37,7 +37,7 @@ O repositório é público, usa pnpm + Turborepo, tem CI (`ci.yml`, CodeQL, `sca
 
 ## Migration Plan
 
-1. Criar o script e rodar manualmente em modo simulado (sem merge) no computador da pessoa responsável.
+1. Rodar o script manualmente em modo simulado (sem merge) em uma máquina de desenvolvimento ou no próprio servidor atual.
 2. Rodar no servidor em modo simulado por duas semanas e revisar os relatórios.
 3. Habilitar o merge automático só para atualizações de patch e minor fora da lista de bloqueio; depois, se estiver estável, ampliar.
 4. Reversão: desligar o cron e remover o token.

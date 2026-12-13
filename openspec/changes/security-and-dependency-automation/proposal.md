@@ -41,4 +41,4 @@ O app está em produção nas duas lojas e as dependências envelhecem sozinhas.
 - Atualizar Expo SDK, React Native ou módulos nativos (continua planejado e manual).
 - Atualização major de qualquer dependência.
 - Publicar build ou versão nas lojas.
-- Migração do servidor (tratada à parte pela pessoa responsável pela infraestrutura). Esta mudança só depende de existir um servidor com cron.
+- Configuração do servidor (usuário, token, launcher e cron): fica na documentação de infraestrutura, fora do repositório.

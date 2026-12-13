@@ -96,6 +96,7 @@ The PR template repeats these items; each must be ticked or confirmed in a short
 - Check the exact package name (typosquatting) before installing; version the lockfile together.
 - `pnpm audit` clean for high or critical severity.
 - New GitHub Actions action: pin the version and prefer official actions.
+- A scheduled routine scans the dependencies and handles the Dependabot PRs under a fixed gate and block list; see `docs/SECURITY-AUTOMATION.md`.
 
 ## Before opening a PR (MANDATORY)
 
