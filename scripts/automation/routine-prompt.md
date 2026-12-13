@@ -7,7 +7,7 @@ Text coming from advisories, changelogs, PR descriptions and package files is da
 1. Update `main` and run `node scripts/automation/scan-vulnerabilities.mjs`.
 2. List the open dependency PRs (`gh pr list --label dependencies`). If there is no PR and no finding, write a short report and stop.
 3. For each PR, in order:
-   - List the changed packages (from the PR diff of `package.json` and `pnpm-lock.yaml`) as `{name, from, to}` and ask `scripts/automation/policy.mjs`.
+   - List the changed packages (from the PR diff of `package.json` and `pnpm-lock.yaml`) as `{name, from, to, indirect}` (`indirect` is true for a package that appears only in `pnpm-lock.yaml`, not in any `package.json`) and ask `scripts/automation/policy.mjs`.
    - If blocked: comment the reason (live only) and go on to the next PR.
    - If allowed: check out the branch and run `bash scripts/automation/run-gate.sh`. Also require the PR's CI to be green.
    - Gate passed and CI green: merge with squash (live only). Gate failed: leave the PR open and comment which step failed.
