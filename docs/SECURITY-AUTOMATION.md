@@ -4,9 +4,9 @@ A scheduled routine keeps the dependencies current and the known vulnerabilities
 
 ## What it does each round
 
-1. Scans the dependencies in three sources: `pnpm audit`, OSV and the open Dependabot alerts (`node scripts/automation/scan-vulnerabilities.mjs`). The report has one entry per package and advisory.
+1. Scans the dependencies in four sources: `pnpm audit`, OSV, the open Dependabot alerts and the open code scanning (CodeQL) alerts (`node scripts/automation/scan-vulnerabilities.mjs`). The report has one entry per package and advisory. A source that cannot be read (an error answer, missing permission) is reported as not checked: the scan is then incomplete and exits with code 2, never clean.
 2. Reviews every open dependency PR. For each one it lists the changed packages and asks `scripts/automation/policy.mjs` whether they may be merged without a person.
-3. Runs `scripts/automation/verify-before-merge.sh` on the PR branch: install with the lockfile, tests, lint, types, build, the app bundled for iOS and Android, hygiene and audit.
+3. Runs `scripts/automation/run-gate.sh` on the PR branch. It executes the gate from the copy on `main`, so a PR cannot replace the checks that judge it. The gate first requires that only dependency data changed (in a `package.json` only the dependency sections and `pnpm.overrides`; in `pnpm-workspace.yaml` only plain version entries), then runs: install with the lockfile, tests, lint, types, build, the app bundled for iOS and Android, hygiene and audit.
 4. Merges the PR only when the policy allows it, the gate passes and the PR's own CI is green. Otherwise it leaves a comment with the reason and keeps the PR open.
 5. Opens a pull request for any vulnerability fix, one per fix, following `docs/PR-PROCESS.md`.
 6. Reviews the code for security (`/code-review` focused on security) and records each real finding as a pull request or an issue.
@@ -18,6 +18,9 @@ New dependencies, major versions, `expo`, `expo-*`, `@expo/*`, `jest-expo`, `rea
 
 ## Limits
 
+- The permission lists allow only the commands the routine needs (no general `node`, `pnpm` or `bash`) and deny every push to `main` and every forced push. They are a second line of defence: the branch protection of `main` is the barrier that holds even when a rule is bypassed, so it must be in place before live mode.
+- The policy treats a downgrade, an unreadable version and an empty change list as blocked.
+- Code scanning alerts need the read permission for code scanning on the routine's account.
 - At most 3 merges per round, and a new full gate between merges that touch the same workspace.
 - Never a direct push to `main`; the branch protection applies to the routine's account.
 - The account token is limited to this repository, stays outside the repository and is never written to a log, report or PR.

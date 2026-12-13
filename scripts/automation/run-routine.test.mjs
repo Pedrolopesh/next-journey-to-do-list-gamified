@@ -25,7 +25,12 @@ function runRoutine(env) {
       return null;
     }
   };
-  return { status: result.status, mode: read('mode'), prompt: read('prompt'), permissions: read('permissions') };
+  return {
+    status: result.status,
+    mode: read('mode'),
+    prompt: read('prompt'),
+    permissions: read('permissions'),
+  };
 }
 
 test('dry run is the default and denies merge, push and comments', () => {
@@ -58,4 +63,18 @@ test('without a launcher the routine does not start', () => {
     encoding: 'utf8',
   });
   assert.notEqual(result.status, 0);
+});
+
+test('the rules do not hand out general interpreters and block the main branch in live mode', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
+  assert.doesNotMatch(run.permissions, /^allow Bash\((node|pnpm|bash):\*\)$/m);
+  assert.doesNotMatch(run.permissions, /^allow Bash\(git push:\*\)$/m);
+  for (const rule of [
+    'git push * main:*',
+    'git push * HEAD:main:*',
+    'git push --force-with-lease:*',
+    'git push * +*:*',
+  ]) {
+    assert.ok(run.permissions.includes(`deny Bash(${rule})`), rule);
+  }
 });
