@@ -44,6 +44,24 @@ A vault restored from a snapshot already holds the secrets. For a brand-new vaul
 
 Copy the four files from the retired folder back to `creds/<env>/`, put the four `LoadCredentialEncrypted=` lines back in `nj-secrets@.service` and restore the `from_creds` branch of `nj-materialize` from Git history. Prefer opening the vault.
 
+## Credentials of the scheduled routine
+
+The weekly security and dependency routine (`docs/SECURITY-AUTOMATION.md`) acts on the code host through a GitHub App restricted to this repository. Its credentials live in the vault and nowhere else, under `kv/nextjourney/routine/`, and the routine reads them at run time through the `nj-routine` role, whose policy allows reading `kv/nextjourney/routine/*` and nothing more.
+
+| Path                                            | Field                       | Content                                                         |
+| ----------------------------------------------- | --------------------------- | --------------------------------------------------------------- |
+| `kv/nextjourney/routine/github_app_private_key` | `value`                     | Private key of the App (PEM)                                    |
+| `kv/nextjourney/routine/github_app_ids`         | `app_id`, `installation_id` | Identifiers of the App and of its installation (not secret)     |
+| `kv/nextjourney/routine/github_token`           | `value`                     | Legacy personal token; remove it once the App works (see below) |
+
+1. Apply the configuration: `BAO_TOKEN=... nj-openbao-configure` (policy and role) and `BAO_TOKEN=... nj-openbao-approle routine` (login of the host).
+2. Store the key with the full API path, because the shortcut `kv put` asks for a path the administrator policy does not allow. Read the PEM from standard input, never from a file on the server: `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/routine/github_app_private_key -`, paste the key and end with Ctrl-D.
+3. Store the identifiers: `printf '{"data":{"app_id":"<id>","installation_id":"<id>"}}' | nj-bao write kv/data/nextjourney/routine/github_app_ids -`.
+4. Check without printing the key: `nj-bao read -format=json kv/data/nextjourney/routine/github_app_private_key | jq -r .data.data.value | head -n 1` must show only the first line of the PEM header.
+5. The routine signs a short-lived JWT with the key (in memory), exchanges it for an installation token that expires in one hour, and uses that token for its reads and writes. Nothing is written to disk.
+6. Rotating the key: generate a new one in the App settings, write a new version of the vault entry, run the routine once in dry run, then delete the old key in the App settings.
+7. Removing the legacy token: after one successful dry-run round with the App, delete `kv/nextjourney/routine/github_token` (the `nj-routine` policy has no write access, so this is an administrator step) and revoke the personal token on the code host.
+
 ## Store review account (optional secrets)
 
 `review_account_email` and `review_account_code` are optional: if the vault has no value they become empty files and the API treats the review account as not configured. Set both together (the API refuses to start with only one). They go in the vault, never in Git. The 6-digit code is for the store reviewers. Keep both entries after the app is approved: the stores review updates too and need the account again. Change the code if it is exposed, and remove both entries (then restart the environment) only if the account is retired.
