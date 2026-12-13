@@ -20,7 +20,9 @@
     "duplicates": "jscpd",
     "verify": "bash scripts/verify.sh",
     "check:commits": "bash scripts/check-commits.sh",
-    "check:openspec": "bash scripts/check-openspec.sh"
+    "check:openspec": "bash scripts/check-openspec.sh",
+    "test:automation": "node --test \"scripts/automation/*.test.mjs\"",
+    "scan:vulnerabilities": "node scripts/automation/scan-vulnerabilities.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

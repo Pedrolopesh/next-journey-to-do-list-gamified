@@ -61,6 +61,7 @@ jobs:
         run: bash scripts/check-commits.sh
 
       - run: pnpm exec turbo run lint typecheck test build
+      - run: pnpm run test:automation
 
       - name: Testes e2e da API
         run: pnpm --filter @nextjourney/api test:e2e

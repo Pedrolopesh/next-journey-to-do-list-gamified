@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+// A launcher that copies what it receives, so the test can read the prompt and the permissions
+function runRoutine(env) {
+  const dir = mkdtempSync(join(tmpdir(), 'routine-'));
+  const launcher = join(dir, 'launcher.sh');
+  writeFileSync(
+    launcher,
+    `#!/usr/bin/env bash\necho "$1" > "${dir}/mode"\ncp "$2" "${dir}/prompt"\ncp "$3" "${dir}/permissions"\n`,
+  );
+  chmodSync(launcher, 0o755);
+  const result = spawnSync('bash', ['scripts/automation/run-routine.sh'], {
+    env: { ...process.env, NJ_AGENT_LAUNCHER: launcher, ...env },
+    encoding: 'utf8',
+  });
+  const read = (name) => {
+    try {
+      return readFileSync(join(dir, name), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  return { status: result.status, mode: read('mode'), prompt: read('prompt'), permissions: read('permissions') };
+}
+
+test('dry run is the default and denies merge, push and comments', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: '' });
+  assert.equal(run.status, 0);
+  assert.equal(run.mode.trim(), 'dry-run');
+  assert.match(run.prompt, /Mode: dry-run\./);
+  assert.match(run.permissions, /^deny Bash\(gh pr merge:\*\)$/m);
+  assert.match(run.permissions, /^deny Bash\(git push:\*\)$/m);
+  assert.doesNotMatch(run.permissions, /^allow Bash\(gh pr merge/m);
+});
+
+test('live mode allows merge and still denies force push', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
+  assert.equal(run.status, 0);
+  assert.match(run.permissions, /^allow Bash\(gh pr merge:\*\)$/m);
+  assert.match(run.permissions, /^deny Bash\(git push --force:\*\)$/m);
+  assert.doesNotMatch(run.permissions, /^deny Bash\(gh pr merge/m);
+});
+
+test('an unknown mode is refused before the launcher runs', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: 'yolo' });
+  assert.equal(run.status, 2);
+  assert.equal(run.mode, null);
+});
+
+test('without a launcher the routine does not start', () => {
+  const result = spawnSync('bash', ['scripts/automation/run-routine.sh'], {
+    env: { ...process.env, NJ_AGENT_LAUNCHER: '' },
+    encoding: 'utf8',
+  });
+  assert.notEqual(result.status, 0);
+});

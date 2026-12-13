@@ -2,7 +2,7 @@
 
 ### Requirement: Execução agendada e acompanhável
 
-O sistema SHALL executar a rotina de segurança e dependências em horário agendado, em uma sessão de um agente automatizado que a pessoa responsável pela infraestrutura consiga acompanhar remotamente, e SHALL encerrar sem ação quando não houver PR do Dependabot nem alerta novo.
+O sistema SHALL executar a rotina de segurança e dependências em horário agendado, em uma sessão de um agente automatizado que possa ser acompanhada remotamente, e SHALL encerrar sem ação quando não houver PR do Dependabot nem alerta novo.
 
 #### Scenario: Nada para fazer
 
@@ -49,7 +49,7 @@ O sistema SHALL fazer merge automático de uma atualização somente quando `pnp
 #### Scenario: Verificação falha
 
 - **WHEN** qualquer verificação falha
-- **THEN** o PR não é mergeado, fica aberto com a explicação da falha e a pessoa responsável pela infraestrutura é avisada
+- **THEN** o PR não é mergeado, fica aberto com a explicação da falha e a manutenção é avisada pelo próprio PR
 
 ### Requirement: Lista de bloqueio
 
@@ -86,3 +86,30 @@ O sistema SHALL limitar a quantidade de merges por rodada e SHALL repetir a veri
 
 - **WHEN** a rotina já fez o número máximo de merges da rodada
 - **THEN** os PRs restantes ficam para a próxima rodada
+
+### Requirement: Escopo do PR e integridade do portão
+
+O sistema SHALL recusar o merge automático de um PR que altere algo além de `package.json`, `pnpm-lock.yaml` e `pnpm-workspace.yaml`, para que o portão, a política e os testes não sejam alterados pelo PR que eles avaliam.
+
+#### Scenario: PR que mexe no portão
+
+- **WHEN** um PR de dependência também altera `scripts/automation/`
+- **THEN** o portão falha na primeira etapa e o PR fica para revisão humana
+
+### Requirement: Fonte indisponível não é resultado limpo
+
+O sistema SHALL tratar a falha de qualquer fonte de vulnerabilidades como resultado desconhecido e SHALL NOT relatar o repositório como limpo.
+
+#### Scenario: Rede fora do ar
+
+- **WHEN** nenhuma das fontes pode ser consultada
+- **THEN** a varredura termina com código de saída 2 e o relatório marca `complete` como falso
+
+### Requirement: Texto escrito para o projeto
+
+O sistema SHALL escrever PRs, comentários, issues, commits e relatórios em voz neutra sobre o projeto, sem citar pessoas, conversas, sessões nem decisões tomadas em conversa, e SHALL rodar `scripts/check-hygiene.sh` antes de cada commit.
+
+#### Scenario: Texto com referência pessoal
+
+- **WHEN** uma linha nova cita o nome de uma pessoa ou uma conversa
+- **THEN** a checagem de higiene falha e a rotina corrige o texto antes do commit

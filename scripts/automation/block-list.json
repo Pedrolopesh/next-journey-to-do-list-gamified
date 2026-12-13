@@ -1,0 +1,18 @@
+{
+  "blockedNamePatterns": [
+    "^expo$",
+    "^expo-",
+    "^@expo/",
+    "^jest-expo$",
+    "^react-native$",
+    "^react-native-",
+    "^@react-native/",
+    "^@react-native-"
+  ],
+  "blockedReasons": {
+    "name": "native or SDK-coupled package: needs a store build check by a person",
+    "major": "major version change, or a minor step of a 0.y package",
+    "version": "version that is not plain semver: a person must read it",
+    "new": "new dependency"
+  }
+}
