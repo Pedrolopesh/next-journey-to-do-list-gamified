@@ -67,8 +67,10 @@ overrides:
   # Command injection on Windows (critical), fixed in the same major line
   'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.2 <8'
   # DoS fixes with a published fixed version, each in the same major line
-  'minimatch@>=11.0.0 <11.0.8': '>=11.0.9 <12'
-  'glob@>=14.0.0 <14.0.6': '>=14.0.6 <15'
+  'minimatch@<11.0.8': '>=11.0.9 <12'
+  'glob@<14.0.6': '>=14.0.6 <15'
+  # Selector parser used by react-native-svg through css-select; the fixed release is on the 8.x line
+  css-what: '>=8.1.0 <9'
   # Source map content leak in the minifier (Vitest coverage and Metro), same major line
   terser: '>=5.51.3 <6'
   'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
