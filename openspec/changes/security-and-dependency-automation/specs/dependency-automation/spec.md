@@ -2,7 +2,7 @@
 
 ### Requirement: Execução agendada e acompanhável
 
-O sistema SHALL executar a rotina de segurança e dependências em horário agendado, em uma sessão de um agente automatizado que a pessoa responsável consiga acompanhar remotamente, e SHALL encerrar sem ação quando não houver PR do Dependabot nem alerta novo.
+O sistema SHALL executar a rotina de segurança e dependências em horário agendado, em uma sessão de um agente automatizado que a pessoa responsável pela infraestrutura consiga acompanhar remotamente, e SHALL encerrar sem ação quando não houver PR do Dependabot nem alerta novo.
 
 #### Scenario: Nada para fazer
 
@@ -49,7 +49,7 @@ O sistema SHALL fazer merge automático de uma atualização somente quando `pnp
 #### Scenario: Verificação falha
 
 - **WHEN** qualquer verificação falha
-- **THEN** o PR não é mergeado, fica aberto com a explicação da falha e a pessoa responsável é avisada
+- **THEN** o PR não é mergeado, fica aberto com a explicação da falha e a pessoa responsável pela infraestrutura é avisada
 
 ### Requirement: Lista de bloqueio
 
