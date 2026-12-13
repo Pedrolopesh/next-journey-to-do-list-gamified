@@ -38,16 +38,16 @@ test('dry run is the default and denies merge, push and comments', () => {
   assert.equal(run.status, 0);
   assert.equal(run.mode.trim(), 'dry-run');
   assert.match(run.prompt, /Mode: dry-run\./);
-  assert.match(run.permissions, /^deny Bash\(gh pr merge:\*\)$/m);
-  assert.match(run.permissions, /^deny Bash\(git push:\*\)$/m);
+  assert.match(run.permissions, /^deny Bash\(gh pr merge \*\)$/m);
+  assert.match(run.permissions, /^deny Bash\(git push \*\)$/m);
   assert.doesNotMatch(run.permissions, /^allow Bash\(gh pr merge/m);
 });
 
 test('live mode allows merge and still denies force push', () => {
   const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
   assert.equal(run.status, 0);
-  assert.match(run.permissions, /^allow Bash\(gh pr merge:\*\)$/m);
-  assert.match(run.permissions, /^deny Bash\(git push --force:\*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(gh pr merge \*\)$/m);
+  assert.match(run.permissions, /^deny Bash\(git push --force \*\)$/m);
   assert.doesNotMatch(run.permissions, /^deny Bash\(gh pr merge/m);
 });
 
@@ -65,16 +65,14 @@ test('without a launcher the routine does not start', () => {
   assert.notEqual(result.status, 0);
 });
 
-test('the rules do not hand out general interpreters and block the main branch in live mode', () => {
+test('the rules use the glob form the agent matches and block the main branch in live mode', () => {
   const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
-  assert.doesNotMatch(run.permissions, /^allow Bash\((node|pnpm|bash):\*\)$/m);
-  assert.doesNotMatch(run.permissions, /^allow Bash\(git push:\*\)$/m);
-  for (const rule of [
-    'git push * main:*',
-    'git push * HEAD:main:*',
-    'git push --force-with-lease:*',
-    'git push * +*:*',
-  ]) {
+  assert.doesNotMatch(run.permissions, /^allow Bash\((node|pnpm|bash) \*\)$/m);
+  assert.doesNotMatch(run.permissions, /^allow Bash\(git push \*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(node scripts\/automation\/\*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(bash scripts\/automation\/\*\)$/m);
+  assert.doesNotMatch(run.permissions, /\w:\*\)/);
+  for (const rule of ['git push * main', 'git push *:*', 'git push *--force*', 'git push * +*']) {
     assert.ok(run.permissions.includes(`deny Bash(${rule})`), rule);
   }
 });
