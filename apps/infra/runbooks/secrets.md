@@ -44,6 +44,15 @@ A vault restored from a snapshot already holds the secrets. For a brand-new vaul
 
 Copy the four files from the retired folder back to `creds/<env>/`, put the four `LoadCredentialEncrypted=` lines back in `nj-secrets@.service` and restore the `from_creds` branch of `nj-materialize` from Git history. Prefer opening the vault.
 
+## Token of the scheduled routine
+
+The weekly security and dependency routine (`docs/SECURITY-AUTOMATION.md`) needs one access token for the code host. It lives in the vault at `kv/nextjourney/routine/github_token` (field `value`) and nowhere else. The routine reads it at run time through the `nj-routine` role, whose policy allows reading `kv/nextjourney/routine/*` and nothing more.
+
+1. Apply the configuration: `BAO_TOKEN=... nj-openbao-configure` (policy and role) and `BAO_TOKEN=... nj-openbao-approle routine` (login of the host).
+2. Store the token with the full API path, because the shortcut `kv put` asks for a path the administrator policy does not allow: `printf '{"data":{"value":"%s"}}' "$TOKEN" | nj-bao write kv/data/nextjourney/routine/github_token -`.
+3. Check without printing it: `nj-bao read -format=json kv/data/nextjourney/routine/github_token | jq -r .data.data.value | head -c 11` must show the token prefix only.
+4. The token has an expiry date: write a new version before it, then run the routine once in dry run.
+
 ## Store review account (optional secrets)
 
 `review_account_email` and `review_account_code` are optional: if the vault has no value they become empty files and the API treats the review account as not configured. Set both together (the API refuses to start with only one). They go in the vault, never in Git. The 6-digit code is for the store reviewers. Keep both entries after the app is approved: the stores review updates too and need the account again. Change the code if it is exposed, and remove both entries (then restart the environment) only if the account is retired.
