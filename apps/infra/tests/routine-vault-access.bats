@@ -16,3 +16,8 @@ FILES="${BATS_TEST_DIRNAME}/../ansible/roles/openbao/files"
 @test "the host login script accepts the routine role" {
   grep -q 'routine' "$FILES/nj-openbao-approle"
 }
+
+@test "the runbook documents the App credentials stored for the routine" {
+  grep -q 'kv/nextjourney/routine/github_app_private_key' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
+  grep -q 'kv/nextjourney/routine/github_app_ids' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
+}

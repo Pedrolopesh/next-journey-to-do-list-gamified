@@ -1,4 +1,4 @@
-# The scheduled security routine reads only its own token for the code host. Nothing else.
+# The scheduled security routine reads only its own credentials (GitHub App key and ids, legacy token). Nothing else.
 path "kv/data/nextjourney/routine/*" {
   capabilities = ["read"]
 }
