@@ -6,6 +6,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# The API tooling reads the variable while generating and building but opens no connection in this gate;
+# a placeholder keeps the gate independent of any database (the API e2e tests run in the PR's own CI).
+export DATABASE_URL="${DATABASE_URL:-postgresql://gate:gate@127.0.0.1:5432/gate}"
+
 step() { printf '\n== %s\n' "$1"; }
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
