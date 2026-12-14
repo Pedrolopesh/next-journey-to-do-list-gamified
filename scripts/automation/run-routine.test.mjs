@@ -104,3 +104,11 @@ test('the routine may update main with fast-forward only commands', () => {
   }
   assert.match(run.prompt, /git merge --ff-only origin\/main/);
 });
+
+test('the prompt classifies each PR with the script instead of ad hoc code', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: 'dry-run' });
+  assert.match(
+    run.prompt,
+    /node scripts\/automation\/classify-pr\.mjs origin\/main origin\/<branch>/,
+  );
+});

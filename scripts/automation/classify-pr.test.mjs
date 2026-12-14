@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { changesBetweenLockfiles, declaredNames } from './classify-pr.mjs';
+
+const lock = (entries) =>
+  `lockfileVersion: '9.0'\n\npackages:\n\n${entries.map((entry) => `  ${entry}:\n    resolution: {integrity: x}\n`).join('\n')}\nsnapshots:\n\n`;
+
+test('lists upgraded, new and untouched packages by name', () => {
+  const base = lock(['zod@4.1.0', 'rimraf@4.0.0', 'same@1.0.0']);
+  const head = lock(['zod@4.1.5', 'rimraf@5.0.0', 'same@1.0.0', 'left-pad@1.3.0']);
+  const changes = changesBetweenLockfiles(base, head, new Set(['zod']));
+  assert.deepEqual(changes, [
+    { name: 'left-pad', from: null, to: '1.3.0', indirect: true },
+    { name: 'rimraf', from: '4.0.0', to: '5.0.0', indirect: true },
+    { name: 'zod', from: '4.1.0', to: '4.1.5', indirect: false },
+  ]);
+});
+
+test('a second version of a package already present is a change from the highest one', () => {
+  const changes = changesBetweenLockfiles(lock(['a@1.0.0']), lock(['a@1.0.0', 'a@2.0.0']));
+  assert.deepEqual(changes, [{ name: 'a', from: '1.0.0', to: '2.0.0', indirect: true }]);
+});
+
+test('removed packages are not changes and an identical lockfile has none', () => {
+  assert.deepEqual(changesBetweenLockfiles(lock(['a@1.0.0', 'b@1.0.0']), lock(['a@1.0.0'])), []);
+});
+
+test('reads the names declared in every dependency section', () => {
+  const text = JSON.stringify({
+    dependencies: { a: '1' },
+    devDependencies: { b: '1' },
+    scripts: { c: 'x' },
+  });
+  assert.deepEqual(declaredNames(text), ['a', 'b']);
+});

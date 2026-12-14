@@ -5,7 +5,7 @@ A scheduled routine keeps the dependencies current and the known vulnerabilities
 ## What it does each round
 
 1. Scans the dependencies in four sources: `pnpm audit`, OSV, the open Dependabot alerts and the open code scanning (CodeQL) alerts (`node scripts/automation/scan-vulnerabilities.mjs`). The report has one entry per package and advisory. A source that cannot be read (an error answer, missing permission) is reported as not checked: the scan is then incomplete and exits with code 2, never clean.
-2. Reviews every open dependency PR. For each one it lists the changed packages and asks `scripts/automation/policy.mjs` whether they may be merged without a person.
+2. Reviews every open dependency PR. For each one it lists the changed packages and asks the policy (`node scripts/automation/classify-pr.mjs <base> <head>`, which reads the lockfile and the `package.json` files and applies `scripts/automation/policy.mjs`) whether they may be merged without a person.
 3. Runs `scripts/automation/run-gate.sh` on the PR branch. It executes the gate from the copy on `main`, so a PR cannot replace the checks that judge it. The gate first requires that only dependency data changed (in a `package.json` only the dependency sections and `pnpm.overrides`; in `pnpm-workspace.yaml` only plain version entries), then runs: install with the lockfile, tests, lint, types, build, the app bundled for iOS and Android, hygiene and audit.
 4. Merges the PR only when the policy allows it, the gate passes and the PR's own CI is green. Otherwise it leaves a comment with the reason and keeps the PR open.
 5. Opens a pull request for any vulnerability fix, one per fix, following `docs/PR-PROCESS.md`.
