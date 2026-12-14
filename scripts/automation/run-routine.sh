@@ -7,18 +7,21 @@
 #   NJ_ROUTINE_MODE=live bash scripts/automation/run-routine.sh
 #
 # Environment: NJ_AGENT_LAUNCHER (path of the launcher, required)
+#              NJ_ROUTINE_SCOPE (deps by default; review runs only the security code review)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 mode="${NJ_ROUTINE_MODE:-dry-run}"
 case "$mode" in dry-run | live) ;; *) echo "NJ_ROUTINE_MODE must be dry-run or live" >&2; exit 2 ;; esac
+scope="${NJ_ROUTINE_SCOPE:-deps}"
+case "$scope" in deps | review) ;; *) echo "NJ_ROUTINE_SCOPE must be deps or review" >&2; exit 2 ;; esac
 launcher="${NJ_AGENT_LAUNCHER:?NJ_AGENT_LAUNCHER must point to the launcher of the automation server}"
 case "$launcher" in /*) ;; *) echo "NJ_AGENT_LAUNCHER must be an absolute path" >&2; exit 2 ;; esac
 [ -x "$launcher" ] || { echo "The launcher is not executable: $launcher" >&2; exit 2; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-sed "s/{{MODE}}/$mode/" scripts/automation/routine-prompt.md > "$work/prompt.md"
+sed -e "s/{{MODE}}/$mode/" -e "s/{{SCOPE}}/$scope/" scripts/automation/routine-prompt.md > "$work/prompt.md"
 
 # Permissions for this mode, one entry per line: "allow <rule>" or "deny <rule>"
 node --input-type=module -e '

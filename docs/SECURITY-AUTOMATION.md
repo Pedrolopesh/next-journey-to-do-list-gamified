@@ -25,10 +25,19 @@ New direct dependencies, major versions of direct dependencies, `expo`, `expo-*`
 - Never a direct push to `main`; the branch protection applies to the routine's account.
 - The account token is limited to this repository, stays outside the repository and is never written to a log, report or PR.
 
+## Spending the model budget
+
+The agent is the expensive part, so the entry script decides first, with no model:
+
+- `node scripts/automation/precheck.mjs` runs the scan and counts the open dependency PRs. A clean, complete scan and no PR means there is nothing to do and no agent session starts (exit code 10). Findings, an open PR or anything unreadable start the agent.
+- Two scopes keep the work apart: `deps` (weekly: steps 1 to 4 and the report) and `review` (the security code review of step 5, run less often). Select one with `NJ_ROUTINE_SCOPE`.
+- The model and the account are chosen by the launcher on the automation server, outside this repository, one value per scope: a small model for `deps`, a stronger one for `review`.
+
 ## Running it
 
 ```
 bash scripts/automation/run-routine.sh            # dry run: checks everything, merges and pushes nothing
+NJ_ROUTINE_SCOPE=review bash scripts/automation/run-routine.sh   # only the security code review
 NJ_ROUTINE_MODE=live bash scripts/automation/run-routine.sh
 ```
 
