@@ -91,3 +91,16 @@ test('the prompt tells the agent to use simple commands and to go on when one is
   assert.match(run.prompt, /Run one simple command per tool call/);
   assert.match(run.prompt, /go on to the next step/);
 });
+
+test('the routine may update main with fast-forward only commands', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: 'dry-run' });
+  for (const rule of [
+    'git fetch *',
+    'git checkout *',
+    'git merge --ff-only *',
+    'git pull --ff-only *',
+  ]) {
+    assert.ok(run.permissions.includes(`allow Bash(${rule})`), rule);
+  }
+  assert.match(run.prompt, /git merge --ff-only origin\/main/);
+});
