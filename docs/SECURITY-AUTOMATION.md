@@ -9,7 +9,7 @@ A scheduled routine keeps the dependencies current and the known vulnerabilities
 3. Runs `scripts/automation/run-gate.sh` on the PR branch. It executes the gate from the copy on `main`, so a PR cannot replace the checks that judge it. The gate first requires that only dependency data changed (in a `package.json` only the dependency sections and `pnpm.overrides`; in `pnpm-workspace.yaml` only plain version entries), then runs: install with the lockfile, tests, lint, types, build, the app bundled for iOS and Android, hygiene and audit.
 4. Merges the PR only when the policy allows it, the gate passes and the PR's own CI is green. Otherwise it leaves a comment with the reason and keeps the PR open.
 5. Opens a pull request for any vulnerability fix, one per fix, following `docs/PR-PROCESS.md`.
-6. Reviews the code for security (`/code-review` focused on security) and records each real finding as a pull request or an issue.
+6. Reviews the code for security (`/code-review` focused on security) and lists each real finding in the report. Findings that are not fixed yet are never published (no issue, pull request or comment): the repository is public, so the owner records them in a private channel. A fix for a publicly known dependency advisory is a normal pull request.
 7. Writes a report of what was checked, merged and left pending, and what was not verified.
 
 ## What it never merges by itself
