@@ -1,1 +1,2 @@
 base_packages: [ca-certificates, curl, jq, unattended-upgrades, ufw, nginx, certbot]
+base_swap_size_mb: 2048 # 0 turns the swap file off
