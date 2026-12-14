@@ -85,3 +85,9 @@ test('the routine never opens issues, so unfixed findings stay private', () => {
     assert.match(run.prompt, /Never publish a finding that is not fixed yet/);
   }
 });
+
+test('the prompt tells the agent to use simple commands and to go on when one is refused', () => {
+  const run = runRoutine({ NJ_ROUTINE_MODE: 'dry-run' });
+  assert.match(run.prompt, /Run one simple command per tool call/);
+  assert.match(run.prompt, /go on to the next step/);
+});
