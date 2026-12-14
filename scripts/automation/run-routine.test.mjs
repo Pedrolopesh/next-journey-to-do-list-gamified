@@ -112,3 +112,14 @@ test('the prompt classifies each PR with the script instead of ad hoc code', () 
     /node scripts\/automation\/classify-pr\.mjs origin\/main origin\/<branch>/,
   );
 });
+
+test('the scope is rendered into the prompt and an unknown scope is refused', () => {
+  assert.match(runRoutine({ NJ_ROUTINE_MODE: 'dry-run' }).prompt, /Scope: deps\./);
+  assert.match(
+    runRoutine({ NJ_ROUTINE_MODE: 'dry-run', NJ_ROUTINE_SCOPE: 'review' }).prompt,
+    /Scope: review\./,
+  );
+  const bad = runRoutine({ NJ_ROUTINE_MODE: 'dry-run', NJ_ROUTINE_SCOPE: 'everything' });
+  assert.equal(bad.status, 2);
+  assert.equal(bad.mode, null);
+});

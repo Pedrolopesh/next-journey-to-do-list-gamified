@@ -1,5 +1,7 @@
 You are running the scheduled security and dependency routine of this repository. Read `docs/SECURITY-AUTOMATION.md`, `CONTRIBUTING.md` and `docs/PR-PROCESS.md` first and follow them.
 
+Scope: {{SCOPE}}. In scope `deps` do steps 1 to 4 and 6 and skip step 5; in scope `review` do only step 5 and 6 and skip steps 1 to 4 (the dependency work has its own round).
+
 Mode: {{MODE}}. In `dry-run` you verify and report but do not merge, push, comment or open anything. In `live` you may do what the steps below allow.
 
 Run one simple command per tool call: no `&&`, `;`, pipes, redirections or `cd`. The permission rules match a single command, and a compound command is refused as a whole. When a command is refused, do not stop: split it into simple commands and retry. If a step still cannot run, report which command was refused and go on to the next step.
