@@ -15,6 +15,7 @@ import { BackButton } from '@/components/back-button';
 import { StepDashes } from '@/components/desktop/step-dashes';
 import { useInEntryColumn, useSplit } from '@/features/desktop/entry-column';
 import { EntryScenery, SCENERY_PANEL } from '@/features/entry/entry-scenery';
+import { useMarkInteractive } from '@/features/observability/use-mark-interactive';
 import { colors, fontSize, space } from '@/theme';
 
 import { useKeyboardVisible } from './use-keyboard-visible';
@@ -80,6 +81,7 @@ export function OnboardingScreen({
   scenery = false,
 }: Props) {
   const hideBack = hideBackProp || noReturn;
+  useMarkInteractive();
   useNoReturn(noReturn);
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardVisible();

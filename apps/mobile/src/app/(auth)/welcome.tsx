@@ -26,6 +26,7 @@ import { SCENERY_PANEL } from '@/features/entry/entry-scenery';
 import { IntroArt } from '@/features/entry/intro-art';
 import { useIntroStore } from '@/features/entry/intro-store';
 import { CodePanel, EmailPanel, type SignInStep, StepIn } from '@/features/entry/sign-in-steps';
+import { useMarkInteractive } from '@/features/observability/use-mark-interactive';
 import { colors, fontSize, NATIVE_DRIVER, space } from '@/theme';
 
 const logo = require('../../../assets/images/logo-livro.png') as number;
@@ -65,6 +66,7 @@ const slide = (value: Animated.Value, from: number) => ({
 
 /** First screen without a session: Apple, Google or email (no password anywhere). */
 export default function WelcomeScreen() {
+  useMarkInteractive();
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();

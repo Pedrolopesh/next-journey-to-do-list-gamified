@@ -31,3 +31,9 @@ jest.mock('react-native-webview', () => ({ WebView: () => null }));
 // The screens under test are the phone ones; the default test window is as wide as a tablet
 const phone = { width: 390, height: 844, scale: 3, fontScale: 1 };
 Dimensions.set({ window: phone, screen: phone });
+// Expo Observe is native too: tests only need the wrapper and the hook to exist
+jest.mock('expo-observe', () => ({
+  Observe: { configure: jest.fn() },
+  ObserveRoot: ({ children }: { children: unknown }) => children,
+  useObserve: () => ({ markInteractive: jest.fn() }),
+}));

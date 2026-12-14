@@ -6,6 +6,11 @@
     "habits": "Hábitos",
     "profile": "Perfil"
   },
+  "crash": {
+    "title": "Algo deu errado",
+    "message": "O app encontrou um erro inesperado. Tente de novo; se continuar, feche e abra o Next Journey.",
+    "retry": "Tentar de novo"
+  },
   "config": {
     "title": "App mal configurado",
     "message": "Esta versão do app foi gerada sem o endereço do servidor. Instale a versão mais recente ou fale com o suporte."
