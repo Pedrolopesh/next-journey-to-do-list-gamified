@@ -96,9 +96,11 @@ Only after this has passed once is it safe to remove the `.cred` files of the ap
 ### Restoring the vault for real
 
 1. Download the newest `vault/<year>/<month>/...snap.age` object and decrypt it with an age key that opens it (the automation key, or the offline one if the vault is gone).
-2. On a clean host, start an empty vault with the same configuration and initialise it. Then, with a root token of that new vault: `nj-bao operator raft snapshot restore -force <file>`.
-3. Unseal with 3 of the 5 shares of the **original** vault (`sudo nj-unseal`): a restored vault opens with the original shares, not with the new ones.
-4. Check that the application secrets read back and that the AppRoles log in.
+2. On a clean host, start an empty vault with the same configuration and initialise it with a single throwaway share (`nj-bao operator init -key-shares=1 -key-threshold=1 -format=json`), open it with that share (`sudo nj-unseal`) and keep the root token in the shell only (`read -rs BAO_TOKEN; export BAO_TOKEN`). Then restore the decrypted snapshot, passed on standard input so no copy is needed inside the container: `nj-bao operator raft snapshot restore -force /dev/stdin < <file>`. The vault seals itself right after the restore, which is expected: the data can only be opened with the original keys.
+3. Restart the vault service (`sudo systemctl restart openbao`). The running process still holds the one-share seal settings of the throwaway initialisation and answers HTTP 400 ("share rejected") to every original share; after the restart it reads the 3-of-5 settings from the restored data (`sudo nj-bao status` shows threshold 3, shares 5).
+4. Unseal with 3 of the 5 shares of the **original** vault (`sudo nj-unseal`): a restored vault opens with the original shares, not with the new ones. The throwaway share and root token stop working after the restore. Delete the decrypted snapshot from the workstation and from the host.
+5. Log in as the named administrator to get a token that works (see "Administrator token" in `secrets.md`).
+6. Check that the application secrets read back and that the AppRoles log in (`nj-openbao-approle <env>` prepares the login of each environment on the new host).
 
 ## Manual restore test (workstation, last resort)
 
@@ -113,5 +115,4 @@ It downloads the newest backup, decrypts it, restores it into a throwaway Postgr
 
 ## Restoring for real by hand (last resort)
 
-Prefer `nj-restore apply`. By hand: 1. Download and decrypt as above (the script shows the steps), stop the API of the environment, restore with `pg_restore --clean --if-exists --no-owner` into the environment database, start the API.
-2. After a restore, run the purge of deleted accounts described in `docs/BACKUP.md`, so accounts deleted after the backup do not come back.
+Prefer `nj-restore apply`. By hand: 1. Download and decrypt as above (the script shows the steps), stop the API of the environment, restore with `pg_restore --clean --if-exists --no-owner` into the environment database, start the API. 2. After a restore, run the purge of deleted accounts described in `docs/BACKUP.md`, so accounts deleted after the backup do not come back.
