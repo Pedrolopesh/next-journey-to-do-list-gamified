@@ -12,6 +12,10 @@ ssh -t <admin-user>@<host> sudo nj-unseal
 
 Paste a key share when asked (nothing is echoed). It stops by itself once the threshold (3 of 5) is reached. Check with `sudo nj-bao status`.
 
+## Administrator token
+
+Steps that change the vault need a token of the named administrator: `nj-bao login -method=userpass username=<admin>` asks for the password (hidden) and prints a token. The vault container has a read-only file system, so the login also reports `Error storing token ... read-only file system`; that is harmless, the token is only shown, not stored. Load it with `read -rs BAO_TOKEN; export BAO_TOKEN`, then clear the screen. When done, revoke it (`nj-bao token revoke -self`) and unset the variable. A token from before a snapshot restore (such as the root token of the throwaway initialisation) answers `permission denied`.
+
 ## First setup (once)
 
 1. `nj-bao operator init -key-shares=5 -key-threshold=3`: store each share in a different place. No place may hold three of them.
