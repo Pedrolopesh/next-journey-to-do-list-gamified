@@ -76,3 +76,12 @@ test('the rules use the glob form the agent matches and block the main branch in
     assert.ok(run.permissions.includes(`deny Bash(${rule})`), rule);
   }
 });
+
+test('the routine never opens issues, so unfixed findings stay private', () => {
+  for (const mode of ['dry-run', 'live']) {
+    const run = runRoutine({ NJ_ROUTINE_MODE: mode });
+    assert.match(run.permissions, /^deny Bash\(gh issue create \*\)$/m);
+    assert.doesNotMatch(run.permissions, /^allow Bash\(gh issue create/m);
+    assert.match(run.prompt, /Never publish a finding that is not fixed yet/);
+  }
+});

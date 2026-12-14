@@ -32,8 +32,7 @@
     "Bash(git push origin *)",
     "Bash(gh pr merge *)",
     "Bash(gh pr comment *)",
-    "Bash(gh pr create *)",
-    "Bash(gh issue create *)"
+    "Bash(gh pr create *)"
   ],
   "deniedAlways": [
     "Bash(git push --force *)",
@@ -48,13 +47,13 @@
     "Bash(git push * +*)",
     "Bash(git reset --hard *)",
     "Bash(rm -rf *)",
-    "Bash(gh api *)"
+    "Bash(gh api *)",
+    "Bash(gh issue create *)"
   ],
   "deniedDryRunOnly": [
     "Bash(git push *)",
     "Bash(gh pr merge *)",
     "Bash(gh pr comment *)",
-    "Bash(gh pr create *)",
-    "Bash(gh issue create *)"
+    "Bash(gh pr create *)"
   ]
 }
