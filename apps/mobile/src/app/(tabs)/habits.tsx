@@ -8,6 +8,7 @@ export default function HabitsScreen() {
   return (
     <ItemListScreen
       type="habit"
+      groupByCategory
       counters
       title={t('habits.title')}
       emptyTitle={t('habits.empty')}

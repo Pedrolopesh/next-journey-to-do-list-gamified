@@ -71,20 +71,20 @@ export function BoardColumn({
     flow.handleCheck(item, () => undefined);
   };
 
-  const filters =
+  const categoryFilters = (categories.data ?? []).map((category) => ({
+    value: category.id,
+    label: category.name,
+    color: category.color,
+  }));
+  const filters: { value: string; label: string; color?: string }[] =
     type === 'daily'
       ? [
           { value: 'all', label: t('desktop.everyDaily') },
           { value: 'pending', label: t('desktop.pending') },
           { value: 'done', label: t('desktop.done') },
+          ...categoryFilters,
         ]
-      : [
-          { value: 'all', label: t('todos.all') },
-          ...(categories.data ?? []).map((category) => ({
-            value: category.id,
-            label: category.name,
-          })),
-        ];
+      : [{ value: 'all', label: t('todos.all') }, ...categoryFilters];
 
   // The chosen filter stays in sight even when it belongs to the hidden ones
   const inSight = expanded
@@ -156,6 +156,7 @@ export function BoardColumn({
             small
             label={option.label}
             selected={filter === option.value}
+            {...(option.color ? { tint: option.color } : {})}
             onPress={() => {
               setFilter(option.value);
             }}
