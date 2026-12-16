@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native';
 
-import { useCategories, useItems } from '@/api/queries';
+import { useCategories, useDeleteItem, useItems } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
 import { ExpToast } from '@/components/exp-toast';
 import { Fab } from '@/components/fab';
@@ -25,10 +25,12 @@ import { Pills } from '@/components/pills';
 import { ProgressMiniBar } from '@/components/progress-mini-bar';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
 import { StoryProgressCard } from '@/components/story-progress-card';
+import { SwipeRow } from '@/components/swipe-row';
 import { TabScreen } from '@/components/tab-screen';
 import { useCheckFlow } from '@/features/check/use-check-flow';
 import { useLeavingList } from '@/features/check/use-leaving-list';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
+import { toast } from '@/features/feedback/toast-store';
 import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
 import { useOfflineStore } from '@/features/offline/offline-store';
 import { useTourTarget } from '@/features/tour/tour-targets';
@@ -72,6 +74,7 @@ export function ItemListScreen({
   const flow = useCheckFlow({ type, bannerRef: banner });
   const items = useItems(type);
   const categories = useCategories();
+  const remove = useDeleteItem();
   const checks = useFeedbackStore((state) => state.checks);
   const [filter, setFilter] = useState<string | null>(null);
   // The chapter card scrolls with the items; when it goes away, the pinned summary shows up
@@ -142,6 +145,28 @@ export function ItemListScreen({
 
   const openItem = (item: Item): void => {
     router.push({ pathname: '/item/[id]', params: { id: item.id } });
+  };
+
+  /** What swiping a row to the right does: undo, complete, or nothing when it is locked for the day. */
+  const swipeComplete = (item: Item, undoId: string | null | undefined) => {
+    if (item.doneToday && undoId)
+      return {
+        complete: {
+          label: t('items.swipeUndo'),
+          onTrigger: () => {
+            flow.handleUndo(item, undoId);
+          },
+        },
+      };
+    if (item.doneToday && item.type !== 'habit') return {};
+    return {
+      complete: {
+        label: t('items.swipeComplete'),
+        onTrigger: () => {
+          check(item);
+        },
+      },
+    };
   };
 
   const header = (
@@ -235,19 +260,36 @@ export function ItemListScreen({
                   list.gone(item.id);
                 }}
               >
-                <ItemRow
-                  item={item}
-                  counters={counters}
-                  onCheck={check}
-                  onOpen={openItem}
-                  {...(undoId
-                    ? {
-                        onUndo: (target: Item) => {
-                          flow.handleUndo(target, undoId);
-                        },
-                      }
-                    : {})}
-                />
+                <SwipeRow
+                  {...swipeComplete(item, undoId)}
+                  onEdit={() => {
+                    openItem(item);
+                  }}
+                  onDelete={() => {
+                    remove.mutate(item.id, {
+                      onSuccess: () => {
+                        toast.success(t('itemForm.deleted'));
+                      },
+                      onError: () => {
+                        toast.error(t('itemForm.saveFailed'));
+                      },
+                    });
+                  }}
+                >
+                  <ItemRow
+                    item={item}
+                    counters={counters}
+                    onCheck={check}
+                    onOpen={openItem}
+                    {...(undoId
+                      ? {
+                          onUndo: (target: Item) => {
+                            flow.handleUndo(target, undoId);
+                          },
+                        }
+                      : {})}
+                  />
+                </SwipeRow>
               </LeavingRow>
             );
           }}

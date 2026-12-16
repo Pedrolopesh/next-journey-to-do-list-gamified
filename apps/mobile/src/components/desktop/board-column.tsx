@@ -9,6 +9,7 @@ import type { BannerViewHandle } from '@/banner/banner-view';
 import { CheckBox } from '@/components/check-box';
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
+import { SwipeRow } from '@/components/swipe-row';
 import { useCheckFlow } from '@/features/check/use-check-flow';
 import { useTablet } from '@/features/desktop/use-desktop';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
@@ -202,90 +203,126 @@ export function BoardColumn({
                   setRemoving(null);
                 }}
               >
-                <Pressable
-                  accessibilityLabel={t('items.openLabel', { title: item.title })}
-                  onPress={() => {
+                <SwipeRow
+                  corner={radius.sm}
+                  {...(locked
+                    ? {}
+                    : {
+                        complete:
+                          canUndo && undoId
+                            ? {
+                                label: t('items.swipeUndo'),
+                                onTrigger: () => {
+                                  flow.handleUndo(item, undoId);
+                                },
+                              }
+                            : {
+                                label: t('items.swipeComplete'),
+                                onTrigger: () => {
+                                  markDone(item);
+                                },
+                              },
+                      })}
+                  onEdit={() => {
                     onSelect(item);
                   }}
-                  style={[
-                    styles.row,
-                    pointed === item.id && styles.rowHover,
-                    selectedId === item.id && styles.rowSelected,
-                  ]}
+                  onDelete={() => {
+                    setRemoving(null);
+                    remove.mutate(item.id, {
+                      onSuccess: () => {
+                        toast.success(t('itemForm.deleted'));
+                      },
+                      onError: () => {
+                        toast.error(t('itemForm.saveFailed'));
+                      },
+                    });
+                  }}
                 >
-                  <CheckBox
-                    checked={item.doneToday}
-                    disabled={locked}
-                    label={
-                      canUndo
-                        ? t('items.uncheckLabel', { title: item.title })
-                        : t('items.checkLabel', { title: item.title })
-                    }
+                  <Pressable
+                    accessibilityLabel={t('items.openLabel', { title: item.title })}
                     onPress={() => {
-                      if (canUndo && undoId) flow.handleUndo(item, undoId);
-                      else markDone(item);
+                      onSelect(item);
                     }}
-                  />
-                  <View style={styles.body}>
-                    <Text style={[styles.name, locked && styles.nameDone]} numberOfLines={2}>
-                      {item.title}
-                    </Text>
-                    <Text style={[styles.meta, item.overdue && !item.doneToday && styles.late]}>
-                      {item.overdue && !item.doneToday
-                        ? t('items.overdue')
-                        : type === 'habit'
-                          ? t('items.counters', {
-                              today: item.checksToday,
-                              week: item.checksThisWeek,
-                            })
-                          : (categories.data?.find((c) => c.id === item.categoryId)?.name ?? '')}
-                    </Text>
-                  </View>
-                  {pointed === item.id ? (
-                    <View style={styles.actions}>
-                      {item.doneToday && type !== 'habit' ? null : (
+                    style={[
+                      styles.row,
+                      pointed === item.id && styles.rowHover,
+                      selectedId === item.id && styles.rowSelected,
+                    ]}
+                  >
+                    <CheckBox
+                      checked={item.doneToday}
+                      disabled={locked}
+                      label={
+                        canUndo
+                          ? t('items.uncheckLabel', { title: item.title })
+                          : t('items.checkLabel', { title: item.title })
+                      }
+                      onPress={() => {
+                        if (canUndo && undoId) flow.handleUndo(item, undoId);
+                        else markDone(item);
+                      }}
+                    />
+                    <View style={styles.body}>
+                      <Text style={[styles.name, locked && styles.nameDone]} numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                      <Text style={[styles.meta, item.overdue && !item.doneToday && styles.late]}>
+                        {item.overdue && !item.doneToday
+                          ? t('items.overdue')
+                          : type === 'habit'
+                            ? t('items.counters', {
+                                today: item.checksToday,
+                                week: item.checksThisWeek,
+                              })
+                            : (categories.data?.find((c) => c.id === item.categoryId)?.name ?? '')}
+                      </Text>
+                    </View>
+                    {pointed === item.id ? (
+                      <View style={styles.actions}>
+                        {item.doneToday && type !== 'habit' ? null : (
+                          <QuestButton
+                            small
+                            accessibilityLabel={t('items.checkLabel', { title: item.title })}
+                            icon={<IconCheck size={16} color={colors.text.primary} />}
+                            onPress={() => {
+                              markDone(item);
+                            }}
+                          />
+                        )}
                         <QuestButton
                           small
-                          accessibilityLabel={t('items.checkLabel', { title: item.title })}
-                          icon={<IconCheck size={16} color={colors.text.primary} />}
+                          accessibilityLabel={t('items.openLabel', { title: item.title })}
+                          icon={<IconPencil size={16} color={colors.text.primary} />}
                           onPress={() => {
-                            markDone(item);
+                            onSelect(item);
                           }}
                         />
-                      )}
-                      <QuestButton
-                        small
-                        accessibilityLabel={t('items.openLabel', { title: item.title })}
-                        icon={<IconPencil size={16} color={colors.text.primary} />}
-                        onPress={() => {
-                          onSelect(item);
-                        }}
-                      />
-                      <QuestButton
-                        small
-                        {...(removing === item.id ? { label: t('desktop.confirmDelete') } : {})}
-                        accessibilityLabel={t('desktop.deleteItem', { title: item.title })}
-                        icon={<IconTrash size={16} color={colors.status.danger} />}
-                        onPress={() => {
-                          if (removing !== item.id) {
-                            setRemoving(item.id);
-                            return;
-                          }
-                          remove.mutate(item.id, {
-                            onSuccess: () => {
-                              toast.success(t('itemForm.deleted'));
-                            },
-                            onError: () => {
-                              toast.error(t('itemForm.saveFailed'));
-                            },
-                          });
-                        }}
-                      />
-                    </View>
-                  ) : (
-                    <DifficultyIcon difficulty={item.difficulty} />
-                  )}
-                </Pressable>
+                        <QuestButton
+                          small
+                          {...(removing === item.id ? { label: t('desktop.confirmDelete') } : {})}
+                          accessibilityLabel={t('desktop.deleteItem', { title: item.title })}
+                          icon={<IconTrash size={16} color={colors.status.danger} />}
+                          onPress={() => {
+                            if (removing !== item.id) {
+                              setRemoving(item.id);
+                              return;
+                            }
+                            remove.mutate(item.id, {
+                              onSuccess: () => {
+                                toast.success(t('itemForm.deleted'));
+                              },
+                              onError: () => {
+                                toast.error(t('itemForm.saveFailed'));
+                              },
+                            });
+                          }}
+                        />
+                      </View>
+                    ) : (
+                      <DifficultyIcon difficulty={item.difficulty} />
+                    )}
+                  </Pressable>
+                </SwipeRow>
               </View>
             );
           })
@@ -344,6 +381,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderTopWidth: 1,
     borderTopColor: colors.border.subtle,
+    // Opaque, so the swipe buttons behind the row do not show through
+    backgroundColor: colors.bg.surface,
   },
   rowHover: { backgroundColor: colors.bg.base },
   rowSelected: { backgroundColor: colors.bg.raised },
