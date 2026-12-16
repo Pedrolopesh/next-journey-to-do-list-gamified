@@ -1,7 +1,8 @@
 name: Release
 
-# Reusable: joins the tailnet as an ephemeral node, asks the VPS to verify and release the signed
-# images, then runs the smoke tests against the environment's public URL.
+# Reusable: joins the tailnet as an ephemeral node and asks the VPS to verify and release the signed
+# images. The smoke tests run in a separate job that has neither the deployment key nor the private
+# network, because they install and run test dependencies.
 on:
   workflow_call:
     inputs:
@@ -35,17 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ inputs.environment }}
+    outputs:
+      api_url: ${{ vars.API_URL }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @nextjourney/smoke...
-      # The smoke tests import the shared contracts from their build output
-      - run: pnpm --filter @nextjourney/contracts build
-
       - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -72,7 +65,22 @@ jobs:
           ssh -i ~/.ssh/ci_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             "nj-ci@${VPS_HOST}" "release ${TARGET} ${TAG} ${API} ${MIGRATE}"
 
+  smoke:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No environment, no secrets and no network access to the host: only the public URL is needed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @nextjourney/smoke...
+      # The smoke tests import the shared contracts from their build output
+      - run: pnpm --filter @nextjourney/contracts build
       - name: Smoke tests
         env:
-          SMOKE_BASE_URL: ${{ vars.API_URL }}
+          SMOKE_BASE_URL: ${{ needs.release.outputs.api_url }}
         run: pnpm --filter @nextjourney/smoke smoke

@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 import {
@@ -44,4 +48,34 @@ test('added lockfile lines that point to an alias, git or tarball source are rep
   const head = `${base}  specifier: npm:other@1.0.0\n  resolution: {tarball: https://x.test/a.tgz}\n  resolution: {type: git, repo: x}\n  resolution: {integrity: sha512-abc}\n`;
   assert.equal(nonRegistryLockfileLines(base, head).length, 3);
   assert.deepEqual(nonRegistryLockfileLines(base, base), []);
+});
+
+test('the report names the exact commit that was judged', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'classify-'));
+  const run = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  try {
+    run('init', '-q', '-b', 'main');
+    run('config', 'user.email', 'test@example.com');
+    run('config', 'user.name', 'Test');
+    run('config', 'commit.gpgsign', 'false');
+    writeFileSync(join(dir, 'pnpm-lock.yaml'), lock(['zod@4.1.0']));
+    writeFileSync(join(dir, 'package.json'), '{"dependencies":{"zod":"4.1.0"}}');
+    run('add', '.');
+    run('commit', '-q', '-m', 'base');
+    run('checkout', '-q', '-b', 'bump');
+    writeFileSync(join(dir, 'pnpm-lock.yaml'), lock(['zod@4.1.5']));
+    run('commit', '-q', '-am', 'bump');
+    const head = run('rev-parse', 'HEAD');
+    const out = execFileSync(
+      'node',
+      [new URL('./classify-pr.mjs', import.meta.url).pathname, 'main', 'bump'],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(JSON.parse(out).headSha, head);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

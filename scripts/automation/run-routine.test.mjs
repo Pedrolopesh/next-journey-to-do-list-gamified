@@ -46,9 +46,9 @@ test('dry run is the default and denies merge, push and comments', () => {
 test('live mode allows merge and still denies force push', () => {
   const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
   assert.equal(run.status, 0);
-  assert.match(run.permissions, /^allow Bash\(gh pr merge \*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(gh pr merge \* --squash --match-head-commit \*\)$/m);
   assert.match(run.permissions, /^deny Bash\(git push --force \*\)$/m);
-  assert.doesNotMatch(run.permissions, /^deny Bash\(gh pr merge/m);
+  assert.doesNotMatch(run.permissions, /^deny Bash\(gh pr merge \*\)$/m);
 });
 
 test('an unknown mode is refused before the launcher runs', () => {

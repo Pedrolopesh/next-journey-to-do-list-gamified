@@ -89,6 +89,8 @@ function main() {
     process.exit(2);
   }
   const mergeBase = git('merge-base', baseRef, headRef).trim();
+  // The commit that was judged: the later steps check it out and the merge is pinned to it
+  const headSha = git('rev-parse', '--verify', `${headRef}^{commit}`).trim();
   const files = git('ls-tree', '-r', '--name-only', headRef).split('\n').filter(Boolean);
   const directNames = new Set(
     files
@@ -124,7 +126,14 @@ function main() {
   const needsPerson = outside.length > 0 || nonRegistry.length > 0 || !decision.allowed;
   console.log(
     JSON.stringify(
-      { allowed: !needsPerson, outsideDependencyFiles: outside, nonRegistry, ...decision, changes },
+      {
+        allowed: !needsPerson,
+        headSha,
+        outsideDependencyFiles: outside,
+        nonRegistry,
+        ...decision,
+        changes,
+      },
       null,
       2,
     ),
