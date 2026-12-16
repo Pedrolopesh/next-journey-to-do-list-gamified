@@ -66,12 +66,14 @@
     "Edit(.github/**)",
     "Write(.husky/**)",
     "Edit(.husky/**)",
-    "Write(.claude/**)",
-    "Edit(.claude/**)",
     "Write(**/package.json)",
     "Write(pnpm-workspace.yaml)",
     "Write(pnpm-lock.yaml)",
-    "Edit(pnpm-lock.yaml)"
+    "Edit(pnpm-lock.yaml)",
+    "Write(.*/**)",
+    "Edit(.*/**)",
+    "Write(.*)",
+    "Edit(.*)"
   ],
   "deniedDryRunOnly": [
     "Edit",

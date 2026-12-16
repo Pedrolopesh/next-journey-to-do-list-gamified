@@ -14,7 +14,7 @@ test('no mode may run an arbitrary script from the automation folder', () => {
 
 test('file writes are never allowed in every mode and never reach scripts or workflows', () => {
   assert.ok(!permissions.allowedAlways.some((rule) => /^(Edit|Write)/.test(rule)));
-  for (const target of ['scripts/**', '.github/**', '.husky/**', '.claude/**']) {
+  for (const target of ['scripts/**', '.github/**', '.husky/**', '.*/**', '.*']) {
     assert.ok(permissions.deniedAlways.includes(`Edit(${target})`), `Edit ${target}`);
     assert.ok(permissions.deniedAlways.includes(`Write(${target})`), `Write ${target}`);
   }
