@@ -39,7 +39,6 @@
     "Bash(git push origin fix/*)",
     "Bash(git push -u origin chore/*)",
     "Bash(git push origin chore/*)",
-    "Bash(gh pr merge * --squash --match-head-commit *)",
     "Bash(gh pr comment *)",
     "Bash(gh pr create *)"
   ],
@@ -58,8 +57,8 @@
     "Bash(git push * refs/*)",
     "Bash(git reset --hard *)",
     "Bash(rm -rf *)",
-    "Bash(gh pr merge *--admin*)",
-    "Bash(gh pr merge *--auto*)",
+    "Bash(gh pr merge *)",
+    "Bash(gh pr ready *)",
     "Bash(gh api *)",
     "Bash(gh issue create *)",
     "Write(scripts/**)",
@@ -81,7 +80,6 @@
     "Edit",
     "Write",
     "Bash(git push *)",
-    "Bash(gh pr merge *)",
     "Bash(gh pr comment *)",
     "Bash(gh pr create *)"
   ]
