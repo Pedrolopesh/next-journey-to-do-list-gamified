@@ -7,21 +7,23 @@ A scheduled routine keeps the dependencies current and the known vulnerabilities
 1. Scans the dependencies in four sources: `pnpm audit`, OSV, the open Dependabot alerts and the open code scanning (CodeQL) alerts (`node scripts/automation/scan-vulnerabilities.mjs`). The report has one entry per package and advisory. A source that cannot be read (an error answer, missing permission) is reported as not checked: the scan is then incomplete and exits with code 2, never clean.
 2. Reviews every open dependency PR. For each one it lists the changed packages and asks the policy (`node scripts/automation/classify-pr.mjs <base> <head>`, which reads the lockfile and the `package.json` files, applies `scripts/automation/policy.mjs` and reports the exact commit it judged as `headSha`) whether they may be merged without a person.
 3. Runs `scripts/automation/run-gate.sh` on the PR branch. It executes the gate from the copy on `main`, so a PR cannot replace the checks that judge it. The gate first requires that only dependency data changed (in a `package.json` only the dependency sections and `pnpm.overrides`; in `pnpm-workspace.yaml` only plain version entries), then runs: install with the lockfile, tests, lint, types, build, the app bundled for iOS and Android, hygiene and audit.
-4. Merges the PR only when the policy allows it, the gate passes and the PR's own CI is green, all for the same commit: it checks out `headSha` and merges with `--match-head-commit`, so GitHub refuses the merge if the branch moved after the checks. Otherwise it leaves a comment with the reason and keeps the PR open.
+4. Never merges. When the policy allows the PR, the gate passes and the PR's own CI is green, it comments that the PR is ready, naming the exact commit (`headSha`) that was checked, so a person or another agent can review it and merge with `--match-head-commit`. Otherwise it comments the reason and keeps the PR open.
 5. Opens a pull request for any vulnerability fix, one per fix, following `docs/PR-PROCESS.md`.
 6. Reviews the code for security (`/code-review` focused on security) and lists each real finding in the report. Findings that are not fixed yet are never published (no issue, pull request or comment): the repository is public, so the owner records them in a private channel. A fix for a publicly known dependency advisory is a normal pull request.
 7. Writes a report of what was checked, merged and left pending, and what was not verified.
 
-## What it never merges by itself
+## What it flags for a person
 
 New direct dependencies, major versions of direct dependencies, `expo`, `expo-*`, `@expo/*`, `jest-expo`, `react-native`, `react-native-*`, `@react-native/*` and `@react-native-*`. The list is `scripts/automation/block-list.json`. Packages that appear only in the lockfile (indirect dependencies) may be new or take a major step: the gate (install, tests, build and bundles) decides for them, while the name list, downgrades and unreadable versions still stop them. These changes may need a store build, so a person decides.
 
+In dry run the token the routine receives is read-only; in live it can write only contents and pull requests.
+
 ## Limits
 
-- The permission lists allow only the commands the routine needs (no general `node`, `pnpm` or `bash`) and deny every push to `main` and every forced push. They are a second line of defence: the branch protection of `main` is the barrier that holds even when a rule is bypassed, so it must be in place before live mode.
+- The permission lists allow only the commands the routine needs (no general `node`, `pnpm` or `bash`) and deny every push to `main` and every forced push. They are one line of defence; the token's own permissions are another, and every merge is made by a person or another agent after review.
 - The policy treats a downgrade, an unreadable version and an empty change list as blocked.
 - Code scanning alerts need the read permission for code scanning on the routine's account.
-- At most 3 merges per round, and a new full gate between merges that touch the same workspace.
+- It never merges: the permission lists deny `gh pr merge` in every mode, so every merge is a person's or another agent's decision.
 - Never a direct push to `main`; the branch protection applies to the routine's account.
 - The account token is limited to this repository, stays outside the repository and is never written to a log, report or PR.
 
@@ -36,12 +38,12 @@ The agent is the expensive part, so the entry script decides first, with no mode
 ## Running it
 
 ```
-bash scripts/automation/run-routine.sh            # dry run: checks everything, merges and pushes nothing
+bash scripts/automation/run-routine.sh            # dry run: checks everything and pushes nothing
 NJ_ROUTINE_SCOPE=review bash scripts/automation/run-routine.sh   # only the security code review
 NJ_ROUTINE_MODE=live bash scripts/automation/run-routine.sh
 ```
 
-`run-routine.sh` renders the prompt (`routine-prompt.md`) and the permission lists for the mode (`permissions.json`: dry run denies every push, merge, comment and PR creation) and hands them to a launcher that lives on the automation server, outside this repository. The launcher opens the agent session in a terminal multiplexer with remote follow-up turned on and applies the permission lists; it receives the mode, the prompt file and a file with one `allow <rule>` or `deny <rule>` per line. The server's user, token, launcher and `cron` entry (once a week) belong to the infrastructure documentation, not to this repository.
+`run-routine.sh` renders the prompt (`routine-prompt.md`) and the permission lists for the mode (`permissions.json`: dry run denies every push, comment and PR creation, and no mode allows a merge) and hands them to a launcher that lives on the automation server, outside this repository. The launcher opens the agent session in a terminal multiplexer with remote follow-up turned on and applies the permission lists; it receives the mode, the prompt file and a file with one `allow <rule>` or `deny <rule>` per line. The server's user, token, launcher and `cron` entry (once a week) belong to the infrastructure documentation, not to this repository.
 
 ## Provider switch
 

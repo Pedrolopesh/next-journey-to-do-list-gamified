@@ -33,7 +33,7 @@ function runRoutine(env) {
   };
 }
 
-test('dry run is the default and denies merge, push and comments', () => {
+test('dry run is the default and denies push and comments', () => {
   const run = runRoutine({ NJ_ROUTINE_MODE: '' });
   assert.equal(run.status, 0);
   assert.equal(run.mode.trim(), 'dry-run');
@@ -43,12 +43,13 @@ test('dry run is the default and denies merge, push and comments', () => {
   assert.doesNotMatch(run.permissions, /^allow Bash\(gh pr merge/m);
 });
 
-test('live mode allows merge and still denies force push', () => {
+test('live mode opens pull requests but never merges, and still denies force push', () => {
   const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
   assert.equal(run.status, 0);
-  assert.match(run.permissions, /^allow Bash\(gh pr merge \* --squash --match-head-commit \*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(gh pr create \*\)$/m);
   assert.match(run.permissions, /^deny Bash\(git push --force \*\)$/m);
-  assert.doesNotMatch(run.permissions, /^deny Bash\(gh pr merge \*\)$/m);
+  assert.match(run.permissions, /^deny Bash\(gh pr merge \*\)$/m);
+  assert.doesNotMatch(run.permissions, /^allow Bash\(gh pr merge/m);
 });
 
 test('an unknown mode is refused before the launcher runs', () => {

@@ -33,9 +33,8 @@ test('live pushes only reach fix and chore branches and never HEAD or a full ref
   assert.ok(permissions.deniedAlways.includes('Bash(git push * refs/*)'));
 });
 
-test('a merge is squash only and pinned to the commit that was checked', () => {
-  const merges = permissions.allowedLiveOnly.filter((rule) => rule.startsWith('Bash(gh pr merge'));
-  assert.deepEqual(merges, ['Bash(gh pr merge * --squash --match-head-commit *)']);
-  assert.ok(permissions.deniedAlways.includes('Bash(gh pr merge *--admin*)'));
-  assert.ok(permissions.deniedAlways.includes('Bash(gh pr merge *--auto*)'));
+test('no mode may merge a pull request', () => {
+  const allowed = [...permissions.allowedAlways, ...permissions.allowedLiveOnly];
+  assert.ok(!allowed.some((rule) => rule.startsWith('Bash(gh pr merge')));
+  assert.ok(permissions.deniedAlways.includes('Bash(gh pr merge *)'));
 });

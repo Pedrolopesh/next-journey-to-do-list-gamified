@@ -3,7 +3,7 @@
 # The launcher (outside this repository) knows how to open the agent session, keep it available
 # for remote follow-up and apply the permission lists below. See docs/SECURITY-AUTOMATION.md.
 #
-#   bash scripts/automation/run-routine.sh                   dry run (default): merges and pushes nothing
+#   bash scripts/automation/run-routine.sh                   dry run (default): pushes nothing
 #   NJ_ROUTINE_MODE=live bash scripts/automation/run-routine.sh
 #
 # Environment: NJ_AGENT_LAUNCHER (path of the launcher, required)
