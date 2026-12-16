@@ -43,6 +43,26 @@ NJ_ROUTINE_MODE=live bash scripts/automation/run-routine.sh
 
 `run-routine.sh` renders the prompt (`routine-prompt.md`) and the permission lists for the mode (`permissions.json`: dry run denies every push, merge, comment and PR creation) and hands them to a launcher that lives on the automation server, outside this repository. The launcher opens the agent session in a terminal multiplexer with remote follow-up turned on and applies the permission lists; it receives the mode, the prompt file and a file with one `allow <rule>` or `deny <rule>` per line. The server's user, token, launcher and `cron` entry (once a week) belong to the infrastructure documentation, not to this repository.
 
+## Provider switch
+
+The launcher can run the agent through two providers, named only `primary` and `fallback`:
+
+- `primary` is the logged-in account of the routine user on the automation server.
+- `fallback` is a profile (address and key) kept in a root-owned file on the server, readable by the routine user only, and never in Git. It stays off until the file exists (`NJ_ROUTINE_PROVIDER_FALLBACK=none`).
+
+Before each round the entry script sends a tiny probe to the primary. If it is at its limit, the round uses the fallback until the retry window ends. The choice is recorded in a small state file of the routine user. No provider name, address or key is written to the repository, to a log or to a report.
+
+## Moving the automation server
+
+The server is rebuilt from the repository and a handful of manual steps. Run them in this order and keep the old server's schedule off until the new one has passed a dry run:
+
+1. Run the setup script on the new server (idempotent, needs no secret). It creates the routine user and the clone, and installs the tools and the launcher. The schedule file is left disabled.
+2. As the vault administrator, create the host login of the routine (`nj-openbao-approle routine`, see `apps/infra/runbooks/secrets.md`). If the vault was restored from a snapshot, the role already exists and only the host files are written.
+3. Log the agent in as the routine user once and answer the folder-trust question of the new clone. The trust question blocks an unattended round until someone answers it, and a short-lived token requested before that moment may expire while the session waits.
+4. Run one dry-run round by hand (`weekly.sh deps`). Check the report, the memory use and that the code host answers with the token.
+5. Enable the schedule on the new server and disable it on the old one in the same sitting, so two servers never run the same round.
+6. When the Tailscale or other network policy restricts which machines the pipeline may reach, update it before the first release from the new host.
+
 ## Rollout
 
 1. Dry run on a developer machine.
