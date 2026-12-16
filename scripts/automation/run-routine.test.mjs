@@ -69,8 +69,9 @@ test('the rules use the glob form the agent matches and block the main branch in
   const run = runRoutine({ NJ_ROUTINE_MODE: 'live' });
   assert.doesNotMatch(run.permissions, /^allow Bash\((node|pnpm|bash) \*\)$/m);
   assert.doesNotMatch(run.permissions, /^allow Bash\(git push \*\)$/m);
-  assert.match(run.permissions, /^allow Bash\(node scripts\/automation\/\*\)$/m);
-  assert.match(run.permissions, /^allow Bash\(bash scripts\/automation\/\*\)$/m);
+  assert.doesNotMatch(run.permissions, /^allow Bash\((node|bash) scripts\/automation\/\*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(node scripts\/automation\/classify-pr\.mjs \*\)$/m);
+  assert.match(run.permissions, /^allow Bash\(bash scripts\/automation\/run-gate\.sh\)$/m);
   assert.doesNotMatch(run.permissions, /\w:\*\)/);
   for (const rule of ['git push * main', 'git push *:*', 'git push *--force*', 'git push * +*']) {
     assert.ok(run.permissions.includes(`deny Bash(${rule})`), rule);
