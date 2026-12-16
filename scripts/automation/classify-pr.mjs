@@ -3,6 +3,7 @@
 // Prints one JSON report. Exit code: 0 allowed, 1 needs a person, 2 could not be read.
 import { execFileSync } from 'node:child_process';
 
+import { nonRegistrySpecifiers } from './check-dependency-files.mjs';
 import { packagesFromLockfile } from './findings.mjs';
 import { classifyPullRequest } from './policy.mjs';
 
@@ -62,6 +63,15 @@ export function changesBetweenLockfiles(baseText, headText, directNames = new Se
   return changes.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const NON_REGISTRY =
+  /(?:\bnpm:|\bgit\+|github:|gitlab:|bitbucket:|\bfile:|tarball:|type: git|https?:\/\/)/;
+
+/** Lines added to the lockfile that point to an alias, a git or tarball source or a file: none is a registry version. */
+export function nonRegistryLockfileLines(baseText, headText) {
+  const before = new Set(baseText.split('\n'));
+  return headText.split('\n').filter((line) => !before.has(line) && NON_REGISTRY.test(line));
+}
+
 /** Names declared in the dependency sections of a package.json text. */
 export function declaredNames(manifestText) {
   const manifest = JSON.parse(manifestText);
@@ -95,11 +105,26 @@ function main() {
     .filter(
       (file) => file && !/(^|\/)package\.json$|^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$/.test(file),
     );
+  const manifests = git('diff', '--name-only', `${mergeBase}...${headRef}`)
+    .split('\n')
+    .filter((file) => /(^|\/)package\.json$/.test(file));
+  const nonRegistry = [
+    ...nonRegistryLockfileLines(
+      git('show', `${mergeBase}:pnpm-lock.yaml`),
+      git('show', `${headRef}:pnpm-lock.yaml`),
+    ).map((line) => `pnpm-lock.yaml: ${line.trim()}`),
+    ...manifests.flatMap((file) =>
+      nonRegistrySpecifiers(
+        JSON.parse(git('show', `${mergeBase}:${file}`)),
+        JSON.parse(git('show', `${headRef}:${file}`)),
+      ).map((entry) => `${file}: ${entry}`),
+    ),
+  ];
   const decision = classifyPullRequest(changes);
-  const needsPerson = outside.length > 0 || !decision.allowed;
+  const needsPerson = outside.length > 0 || nonRegistry.length > 0 || !decision.allowed;
   console.log(
     JSON.stringify(
-      { allowed: !needsPerson, outsideDependencyFiles: outside, ...decision, changes },
+      { allowed: !needsPerson, outsideDependencyFiles: outside, nonRegistry, ...decision, changes },
       null,
       2,
     ),

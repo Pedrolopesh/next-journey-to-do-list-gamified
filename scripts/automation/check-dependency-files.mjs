@@ -29,7 +29,32 @@ export function changedOutsideDependencies(before, after) {
 }
 
 const OVERRIDE_LINE =
-  /^[-+]\s+['"]?[@\w/.>*-]+(?:@[\w.^~<>=| -]+)?['"]?:\s*['"]?[\d^~<>=*][\w.^~<>=*| -]*['"]?\s*$/;
+  /^[-+]\s+['"]?[@\w/.>*-]+(?:@[\w.^~<>=| -]+)?['"]?:\s*['"]?[\d^~<>=][\w.^~<>=*| -]*['"]?\s*$/;
+
+/** True for a plain registry version or range: no alias, git, tarball, file, tag or wildcard value. */
+export function isRegistryRange(value) {
+  return typeof value === 'string' && /^(?:[\^~]|[<>]=?|=)?\s*\d[\w.^~<>=|\s-]*$/.test(value);
+}
+
+/**
+ * Entries of the dependency sections and pnpm.overrides that are new or changed in `after` and are not a plain
+ * registry range (an `npm:` alias, a git or tarball spec, a tag such as `latest`). Unchanged entries are ignored.
+ */
+export function nonRegistrySpecifiers(before, after) {
+  const entries = (manifest) => [
+    ...DEPENDENCY_SECTIONS.flatMap((section) =>
+      Object.entries(manifest[section] ?? {}).map(([name, value]) => [`${section}.${name}`, value]),
+    ),
+    ...Object.entries(manifest.pnpm?.overrides ?? {}).map(([name, value]) => [
+      `pnpm.overrides.${name}`,
+      value,
+    ]),
+  ];
+  const old = new Map(entries(before));
+  return entries(after)
+    .filter(([key, value]) => old.get(key) !== value && !isRegistryRange(value))
+    .map(([key]) => key);
+}
 
 /** Changed lines of pnpm-workspace.yaml that are not a plain "name: version" entry. */
 export function nonOverrideLines(diff) {
@@ -54,6 +79,9 @@ function main() {
       const keys = changedOutsideDependencies(before, after);
       if (keys.length > 0)
         problems.push(`${file}: changes outside the dependencies (${keys.join(', ')})`);
+      const specifiers = nonRegistrySpecifiers(before, after);
+      if (specifiers.length > 0)
+        problems.push(`${file}: values that are not registry versions (${specifiers.join(', ')})`);
     } else if (file === 'pnpm-workspace.yaml') {
       const lines = nonOverrideLines(git('diff', `${base}...HEAD`, '--', file));
       if (lines.length > 0) problems.push(`${file}: lines that are not plain version entries`);

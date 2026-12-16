@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { changesBetweenLockfiles, declaredNames } from './classify-pr.mjs';
+import {
+  changesBetweenLockfiles,
+  declaredNames,
+  nonRegistryLockfileLines,
+} from './classify-pr.mjs';
 
 const lock = (entries) =>
   `lockfileVersion: '9.0'\n\npackages:\n\n${entries.map((entry) => `  ${entry}:\n    resolution: {integrity: x}\n`).join('\n')}\nsnapshots:\n\n`;
@@ -33,4 +37,11 @@ test('reads the names declared in every dependency section', () => {
     scripts: { c: 'x' },
   });
   assert.deepEqual(declaredNames(text), ['a', 'b']);
+});
+
+test('added lockfile lines that point to an alias, git or tarball source are reported', () => {
+  const base = 'a:\n  specifier: 1.0.0\n  version: link:../x\n';
+  const head = `${base}  specifier: npm:other@1.0.0\n  resolution: {tarball: https://x.test/a.tgz}\n  resolution: {type: git, repo: x}\n  resolution: {integrity: sha512-abc}\n`;
+  assert.equal(nonRegistryLockfileLines(base, head).length, 3);
+  assert.deepEqual(nonRegistryLockfileLines(base, base), []);
 });
