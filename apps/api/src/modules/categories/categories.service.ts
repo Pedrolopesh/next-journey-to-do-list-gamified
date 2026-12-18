@@ -75,7 +75,7 @@ export class CategoriesService {
     await this.prisma.$transaction(async (tx) => {
       const current = await tx.category.findMany({
         where: { userId, deletedAt: null },
-        select: { id: true },
+        select: { id: true, position: true },
         orderBy: { position: 'asc' },
       });
       const known = new Set(current.map((category) => category.id));
@@ -86,8 +86,10 @@ export class CategoriesService {
         current.map((category) => category.id),
         ids,
       );
+      const before = new Map(current.map((category) => [category.id, category.position]));
       for (const [position, id] of order.entries()) {
-        await tx.category.update({ where: { id }, data: { position } });
+        if (before.get(id) !== position)
+          await tx.category.update({ where: { id }, data: { position } });
       }
     });
   }
