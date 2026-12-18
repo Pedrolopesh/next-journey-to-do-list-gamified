@@ -1,7 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { SwipeRow } from '../swipe-row';
+
+// The gesture reports the side the row went to: 'right' opened the panel that completes
+const { swipeMock } = jest.requireMock<{
+  swipeMock: {
+    props: { onSwipeableOpen: (direction: 'left' | 'right') => void };
+    close: jest.Mock;
+  };
+}>('react-native-gesture-handler/ReanimatedSwipeable');
 
 describe('SwipeRow', () => {
   it('runs the complete action from the right swipe panel', async () => {
@@ -47,5 +55,36 @@ describe('SwipeRow', () => {
     expect(onDelete).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByLabelText('Confirmar?'));
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('completes only when the finger drags to the right', async () => {
+    const onTrigger = jest.fn();
+    await render(
+      <SwipeRow complete={{ label: 'Concluir', onTrigger }} onEdit={jest.fn()} onDelete={jest.fn()}>
+        <Text>Linha</Text>
+      </SwipeRow>,
+    );
+    await act(() => {
+      swipeMock.props.onSwipeableOpen('right');
+    });
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+    expect(swipeMock.close).toHaveBeenCalled();
+  });
+
+  it('only shows edit and delete when the finger drags to the left', async () => {
+    const onTrigger = jest.fn();
+    const onEdit = jest.fn();
+    const onDelete = jest.fn();
+    await render(
+      <SwipeRow complete={{ label: 'Concluir', onTrigger }} onEdit={onEdit} onDelete={onDelete}>
+        <Text>Linha</Text>
+      </SwipeRow>,
+    );
+    await act(() => {
+      swipeMock.props.onSwipeableOpen('left');
+    });
+    expect(onTrigger).not.toHaveBeenCalled();
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });

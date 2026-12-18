@@ -31,10 +31,21 @@ jest.mock('react-native-webview', () => ({ WebView: () => null }));
 // The screens under test are the phone ones; the default test window is as wide as a tablet
 const phone = { width: 390, height: 844, scale: 3, fontScale: 1 };
 Dimensions.set({ window: phone, screen: phone });
+// Reanimated needs its native runtime: tests only need the view and the style hook to return a plain style
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    useAnimatedStyle: (factory: () => object) => factory(),
+  };
+});
 // The swipe runs on the native animation thread, which tests do not have: the mock shows both action panels around the row
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  // Tests read the last props to call what the gesture would call, like onSwipeableOpen
+  const mock = { props: {} as Record<string, unknown>, close: jest.fn() };
   const Swipeable = react.forwardRef(function Swipeable(
     props: {
       children?: unknown;
@@ -43,7 +54,8 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     },
     ref: unknown,
   ) {
-    react.useImperativeHandle(ref as never, () => ({ close: jest.fn() }));
+    mock.props = props as Record<string, unknown>;
+    react.useImperativeHandle(ref as never, () => ({ close: mock.close }));
     return react.createElement(
       View,
       null,
@@ -52,5 +64,5 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
       props.renderRightActions?.() as never,
     );
   });
-  return { __esModule: true, default: Swipeable };
+  return { __esModule: true, default: Swipeable, swipeMock: mock };
 });
