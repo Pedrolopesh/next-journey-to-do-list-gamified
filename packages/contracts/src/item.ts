@@ -8,11 +8,14 @@ import {
   scheduleDaysSchema,
 } from './common';
 
+/** Longest note an item accepts. */
+export const NOTES_MAX_LENGTH = 2000;
+
 const base = {
   title: z.string().trim().min(1).max(120),
   categoryId: idSchema,
   difficulty: difficultySchema,
-  notes: z.string().max(2000).optional(),
+  notes: z.string().max(NOTES_MAX_LENGTH).optional(),
 };
 
 /** Create an item. Fields by type: a daily has a frequency, a to-do has an optional due date, a habit has no due date. */
@@ -29,7 +32,7 @@ export const updateItemRequestSchema = z
     title: base.title,
     categoryId: idSchema,
     difficulty: difficultySchema,
-    notes: z.string().max(2000).nullable(),
+    notes: z.string().max(NOTES_MAX_LENGTH).nullable(),
     scheduleDays: scheduleDaysSchema,
     dueAt: isoDateTimeSchema.nullable(),
   })

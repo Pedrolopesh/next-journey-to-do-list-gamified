@@ -3,6 +3,7 @@ import {
   createItemRequestSchema,
   type Item,
   type ItemType,
+  NOTES_MAX_LENGTH,
   type UpdateItemRequest,
 } from '@nextjourney/contracts';
 import { IconX } from '@tabler/icons-react-native';
@@ -22,9 +23,6 @@ import { deviceToday } from '@/features/items/local-date';
 import { colors, fontSize, ledge, pixelText, radius, size, space } from '@/theme';
 
 /** Weekdays (0 = Sunday) in the order shown: Monday to Friday, then Saturday and Sunday below. */
-/** The limit the API accepts for notes. */
-const MAX_NOTES_LENGTH = 2000;
-
 const WEEK_ROWS = [
   [1, 2, 3, 4, 5],
   [6, 0],
@@ -282,7 +280,7 @@ export function ItemForm({
         onChangeText={setNotes}
         multiline
         expandable
-        maxLength={MAX_NOTES_LENGTH}
+        maxLength={NOTES_MAX_LENGTH}
       />
 
       {formError && formError !== t('itemForm.titleRequired') ? (
