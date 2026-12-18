@@ -252,15 +252,18 @@ export class ItemsService {
       }
       const current = await tx.item.findMany({
         where: { userId, type, deletedAt: null },
-        select: { id: true },
+        select: { id: true, position: true },
         orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
       });
       const order = mergeOrder(
         current.map((item) => item.id),
         ids,
       );
+      const before = new Map(current.map((item) => [item.id, item.position]));
+      // Only the rows whose place changed are written: a drag moves a few rows, not the whole list
       for (const [position, id] of order.entries()) {
-        await tx.item.update({ where: { id }, data: { position } });
+        if (before.get(id) !== position)
+          await tx.item.update({ where: { id }, data: { position } });
       }
     });
   }
