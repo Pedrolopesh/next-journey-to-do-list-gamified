@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useCategories, useCreateItem, useDeleteItem, useItems } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
 import { CheckBox } from '@/components/check-box';
+import { CategoryChip } from '@/components/desktop/category-chip';
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/states';
 import { SwipeRow } from '@/components/swipe-row';
@@ -266,16 +267,29 @@ export function BoardColumn({
                       <Text style={[styles.name, locked && styles.nameDone]} numberOfLines={2}>
                         {item.title}
                       </Text>
-                      <Text style={[styles.meta, item.overdue && !item.doneToday && styles.late]}>
-                        {item.overdue && !item.doneToday
+                      {(() => {
+                        const category = categories.data?.find((c) => c.id === item.categoryId);
+                        const late = item.overdue && !item.doneToday;
+                        const note = late
                           ? t('items.overdue')
                           : type === 'habit'
                             ? t('items.counters', {
                                 today: item.checksToday,
                                 week: item.checksThisWeek,
                               })
-                            : (categories.data?.find((c) => c.id === item.categoryId)?.name ?? '')}
-                      </Text>
+                            : '';
+                        if (!category && !note) return null;
+                        return (
+                          <View style={styles.metaRow}>
+                            {category ? (
+                              <CategoryChip name={category.name} color={category.color} />
+                            ) : null}
+                            {note ? (
+                              <Text style={[styles.meta, late && styles.late]}>{note}</Text>
+                            ) : null}
+                          </View>
+                        );
+                      })()}
                     </View>
                     {pointed === item.id ? (
                       <View style={styles.actions}>
@@ -390,6 +404,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   name: { color: colors.text.primary, fontSize: 14 },
   nameDone: { color: colors.text.secondary, textDecorationLine: 'line-through' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   meta: { color: colors.text.muted, fontSize: 12 },
   late: { color: '#F87171', fontWeight: '600' },
 });
