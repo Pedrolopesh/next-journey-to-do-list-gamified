@@ -70,9 +70,8 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **Rule:** follow `docs/WIDE-LAYOUT.md`, "Rules for any screen that runs on a tablet": every entry route is in `FIRST_PATHS`, lists use the window height, and the store pictures come from the build under review.
 - **Check:** `apps/mobile/src/components/__tests__/app-frame-paths.test.tsx` (every sign-in and onboarding route is listed), `apps/mobile/src/features/desktop/__tests__/use-desktop.test.tsx` (the width rule), and a walk on the iPad simulators at 744, 834 and 1032 points.
 
-
 ## 13. A canvas is measured again when its area changes
 
-- **What happened:** the scenery strip of the desktop board showed the character, the moon and the clouds stretched sideways. The canvas was measured only when the scene was created or shown, so widening the window or a late layout scaled the old picture up to seven times.
+- **What happened:** the scenery strip of the desktop board showed the character, the moon and the clouds stretched sideways. The canvas was measured only when the scene was created or shown, so widening the window or a late layout scaled the old picture to the new width.
 - **Rule:** anything drawn on a canvas observes the size of its own element (`ResizeObserver`), then resizes and redraws, also while the animation is paused.
 - **Check:** `apps/web/src/qg/scene.test.ts`, "area size". When the banner changes, open it at 390x220 and widen it to a low strip (for example 2528x200): circles stay round.

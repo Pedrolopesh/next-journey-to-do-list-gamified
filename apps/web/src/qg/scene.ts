@@ -76,6 +76,8 @@ export function createQgScene(root: HTMLElement): QgScene {
   // measure it again, or the old picture is stretched to fit. Resizing clears the canvas.
   if (typeof ResizeObserver !== 'undefined')
     new ResizeObserver(() => {
+      // Hidden, the canvas reports no size: the next show() measures it again
+      if (!visible) return;
       engine?.resize();
       engine?.redraw();
     }).observe(canvas);

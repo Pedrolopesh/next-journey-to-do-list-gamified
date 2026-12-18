@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQgScene, stopFor } from './scene';
 
@@ -76,6 +76,10 @@ describe('scenery change', () => {
 });
 
 describe('area size', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('measures and draws again when the canvas changes size', async () => {
     let changed = (): void => undefined;
     vi.stubGlobal(
@@ -93,7 +97,24 @@ describe('area size', () => {
     changed();
     expect(resize).toHaveBeenCalled();
     expect(redraw).toHaveBeenCalled();
-    vi.unstubAllGlobals();
+  });
+
+  it('ignores the change while the banner is hidden', async () => {
+    let changed = (): void => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          changed = callback;
+        }
+        observe = vi.fn();
+      },
+    );
+    const scene = await journey();
+    scene.hide();
+    resize.mockClear();
+    changed();
+    expect(resize).not.toHaveBeenCalled();
   });
 });
 
