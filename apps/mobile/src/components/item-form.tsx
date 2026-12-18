@@ -3,6 +3,7 @@ import {
   createItemRequestSchema,
   type Item,
   type ItemType,
+  NOTES_MAX_LENGTH,
   type UpdateItemRequest,
 } from '@nextjourney/contracts';
 import { IconX } from '@tabler/icons-react-native';
@@ -278,7 +279,8 @@ export function ItemForm({
         value={notes}
         onChangeText={setNotes}
         multiline
-        maxLength={500}
+        expandable
+        maxLength={NOTES_MAX_LENGTH}
       />
 
       {formError && formError !== t('itemForm.titleRequired') ? (
