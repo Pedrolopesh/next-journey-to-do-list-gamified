@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -23,6 +24,8 @@ import {
   type Item,
   itemTypeSchema,
   localDateSchema,
+  type ReorderRequest,
+  reorderRequestSchema,
   type UpdateItemRequest,
   updateItemRequestSchema,
 } from '@nextjourney/contracts';
@@ -68,6 +71,16 @@ export class ItemsController {
     @Body(new ZodValidationPipe(createItemRequestSchema)) body: CreateItemRequest,
   ): Promise<Item> {
     return this.items.create(userId, body);
+  }
+
+  /** New order of one kind of item. Declared before `:id` so it is not read as an id. */
+  @Put('order')
+  @HttpCode(204)
+  async reorder(
+    @CurrentUserId() userId: string,
+    @Body(new ZodValidationPipe(reorderRequestSchema)) body: ReorderRequest,
+  ): Promise<void> {
+    await this.items.reorder(userId, body.ids);
   }
 
   @Patch(':id')

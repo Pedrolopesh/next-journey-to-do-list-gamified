@@ -16,6 +16,7 @@ import {
   patchMeRequestSchema,
   playerStateSchema,
   putStoryRequestSchema,
+  reorderRequestSchema,
   scheduleDaysSchema,
   timezoneSchema,
   updateItemRequestSchema,
@@ -202,5 +203,13 @@ describe('item notes', () => {
     );
     expect(updateItemRequestSchema.safeParse({ notes: 'a'.repeat(2000) }).success).toBe(true);
     expect(updateItemRequestSchema.safeParse({ notes: 'a'.repeat(2001) }).success).toBe(false);
+  });
+  it('reorder request: ids with no repeats, at least one', () => {
+    const a = '3f2b8a52-6d0b-4c47-9a3e-1f0c2b7a9d10';
+    const b = '8c1d4e6f-2a3b-4c5d-8e9f-0a1b2c3d4e5f';
+    expect(reorderRequestSchema.safeParse({ ids: [a, b] }).success).toBe(true);
+    expect(reorderRequestSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(reorderRequestSchema.safeParse({ ids: [a, a] }).success).toBe(false);
+    expect(reorderRequestSchema.safeParse({ ids: ['not-an-id'] }).success).toBe(false);
   });
 });
