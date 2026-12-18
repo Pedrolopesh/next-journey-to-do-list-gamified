@@ -36,7 +36,7 @@ jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     __esModule: true,
-    default: { View },
+    default: { View, createAnimatedComponent: (component: unknown) => component },
     useAnimatedStyle: (factory: () => object) => factory(),
   };
 });
