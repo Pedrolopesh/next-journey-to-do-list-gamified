@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -19,8 +20,15 @@ export function useScrollPast(onChange: (past: boolean) => void) {
   return {
     onScroll,
     /** Where the list counts as "past": the bottom of the card, once it has been measured. */
-    setLimit: (y: number): void => {
-      limit.set(y);
-    },
+    setLimit: useCallback(
+      (y: number): void => {
+        limit.set(y);
+      },
+      [limit],
+    ),
+    /** The list was rebuilt at the top: forget that it had been scrolled past the point. */
+    reset: useCallback((): void => {
+      past.set(false);
+    }, [past]),
   };
 }

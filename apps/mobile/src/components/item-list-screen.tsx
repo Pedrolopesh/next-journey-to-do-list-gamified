@@ -1,7 +1,7 @@
 import type { Category, Item, ItemType } from '@nextjourney/contracts';
 import { type Icon, IconPencil } from '@tabler/icons-react-native';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type LayoutChangeEvent,
@@ -89,7 +89,7 @@ export function ItemListScreen({
   const [filter, setFilter] = useState<string | null>(null);
   // The chapter card scrolls with the items; when it goes away, the pinned summary shows up
   const [showMini, setShowMini] = useState(false);
-  const { onScroll, setLimit } = useScrollPast(setShowMini);
+  const { onScroll, setLimit, reset } = useScrollPast(setShowMini);
   const onCardLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { y, height } = event.nativeEvent.layout;
@@ -104,6 +104,11 @@ export function ItemListScreen({
     setWasLoaded(items.isSuccess);
     setShowMini(false);
   }
+  // The list restarts at the top after a reload: the scroll tracker starts over with it
+  useEffect(() => {
+    reset();
+  }, [items.isSuccess, reset]);
+
   const queue = useOfflineStore((state) => state.queue);
   const live = useMemo(
     () =>

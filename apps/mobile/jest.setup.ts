@@ -44,7 +44,7 @@ jest.mock('react-native-reanimated', () => {
 });
 // Scroll tracking runs on the UI thread: in tests the list simply has no scroll handler
 jest.mock('@/features/items/use-scroll-past', () => ({
-  useScrollPast: () => ({ onScroll: undefined, setLimit: () => undefined }),
+  useScrollPast: () => ({ onScroll: undefined, setLimit: () => undefined, reset: () => undefined }),
 }));
 // The draggable list is native (gestures and the UI thread): the mock lays the rows out like a plain list
 // and keeps the last props, so tests call what a drop would call (onReorder) and see what is draggable
