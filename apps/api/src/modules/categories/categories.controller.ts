@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -16,6 +17,8 @@ import {
   type CreateCategoryRequest,
   createCategoryRequestSchema,
   deleteCategoryQuerySchema,
+  type ReorderRequest,
+  reorderRequestSchema,
   type UpdateCategoryRequest,
   updateCategoryRequestSchema,
 } from '@nextjourney/contracts';
@@ -40,6 +43,16 @@ export class CategoriesController {
     @Body(new ZodValidationPipe(createCategoryRequestSchema)) body: CreateCategoryRequest,
   ): Promise<Category> {
     return this.categories.create(userId, body);
+  }
+
+  /** New order of the categories. Declared before `:id` so it is not read as an id. */
+  @Put('order')
+  @HttpCode(204)
+  async reorder(
+    @CurrentUserId() userId: string,
+    @Body(new ZodValidationPipe(reorderRequestSchema)) body: ReorderRequest,
+  ): Promise<void> {
+    await this.categories.reorder(userId, body.ids);
   }
 
   @Patch(':id')
