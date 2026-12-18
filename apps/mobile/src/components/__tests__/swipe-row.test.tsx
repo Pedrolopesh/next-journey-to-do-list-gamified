@@ -12,6 +12,10 @@ const { swipeMock } = jest.requireMock<{
 }>('react-native-gesture-handler/ReanimatedSwipeable');
 
 describe('SwipeRow', () => {
+  beforeEach(() => {
+    swipeMock.close.mockClear();
+  });
+
   it('runs the complete action from the right swipe panel', async () => {
     const onTrigger = jest.fn();
     await render(
@@ -86,5 +90,6 @@ describe('SwipeRow', () => {
     expect(onTrigger).not.toHaveBeenCalled();
     expect(onEdit).not.toHaveBeenCalled();
     expect(onDelete).not.toHaveBeenCalled();
+    expect(swipeMock.close).not.toHaveBeenCalled();
   });
 });

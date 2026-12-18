@@ -81,6 +81,7 @@ export function SwipeRow({ children, complete, onEdit, onDelete, corner = radius
       rightThreshold={THRESHOLD}
       onSwipeableOpen={(direction) => {
         // The direction is where the row went: 'right' opened the panel on the left, which completes
+        // (checked with real drags on react-native-gesture-handler 3.3)
         if (direction === 'right' && complete) {
           // A full drag to the right is the action itself; the row goes back to its place
           complete.onTrigger();
