@@ -12,7 +12,7 @@ const base = {
   title: z.string().trim().min(1).max(120),
   categoryId: idSchema,
   difficulty: difficultySchema,
-  notes: z.string().max(1000).optional(),
+  notes: z.string().max(2000).optional(),
 };
 
 /** Create an item. Fields by type: a daily has a frequency, a to-do has an optional due date, a habit has no due date. */
@@ -29,7 +29,7 @@ export const updateItemRequestSchema = z
     title: base.title,
     categoryId: idSchema,
     difficulty: difficultySchema,
-    notes: z.string().max(1000).nullable(),
+    notes: z.string().max(2000).nullable(),
     scheduleDays: scheduleDaysSchema,
     dueAt: isoDateTimeSchema.nullable(),
   })

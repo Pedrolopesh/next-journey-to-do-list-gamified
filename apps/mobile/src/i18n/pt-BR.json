@@ -164,7 +164,9 @@
     "save": "Salvar",
     "cancel": "Cancelar",
     "error": "Algo deu errado.",
-    "close": "Fechar"
+    "close": "Fechar",
+    "expand": "Ampliar",
+    "shrink": "Reduzir"
   },
   "tour": {
     "counter": "{{current}} de {{total}}",

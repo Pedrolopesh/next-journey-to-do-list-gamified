@@ -22,6 +22,9 @@ import { deviceToday } from '@/features/items/local-date';
 import { colors, fontSize, ledge, pixelText, radius, size, space } from '@/theme';
 
 /** Weekdays (0 = Sunday) in the order shown: Monday to Friday, then Saturday and Sunday below. */
+/** The limit the API accepts for notes. */
+const MAX_NOTES_LENGTH = 2000;
+
 const WEEK_ROWS = [
   [1, 2, 3, 4, 5],
   [6, 0],
@@ -278,7 +281,8 @@ export function ItemForm({
         value={notes}
         onChangeText={setNotes}
         multiline
-        maxLength={500}
+        expandable
+        maxLength={MAX_NOTES_LENGTH}
       />
 
       {formError && formError !== t('itemForm.titleRequired') ? (
