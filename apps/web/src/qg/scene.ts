@@ -72,6 +72,14 @@ export function createQgScene(root: HTMLElement): QgScene {
   host.append(canvas, fade);
   root.append(host);
 
+  // The area can change size at any moment (window, monitor, late layout): the engine has to
+  // measure it again, or the old picture is stretched to fit. Resizing clears the canvas.
+  if (typeof ResizeObserver !== 'undefined')
+    new ResizeObserver(() => {
+      engine?.resize();
+      engine?.redraw();
+    }).observe(canvas);
+
   let engine: QgEngine | null = null;
   let loading: Promise<void> | null = null;
   let visible = false;
