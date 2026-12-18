@@ -8,6 +8,14 @@ let mockItems: Item[] = [];
 let mockRefused: (() => void) | undefined;
 const mockRefetch = jest.fn(() => Promise.resolve());
 const mockDelete = jest.fn();
+const mockReorderItems = jest.fn();
+const mockReorderCategories = jest.fn();
+/** The draggable lists on screen: what a drop would call, and the function that picks a row up. */
+const drag = (): {
+  rows: { onReorder: (event: { from: number; to: number }) => void };
+  pills: { onReorder: (event: { from: number; to: number }) => void };
+  startDrag: jest.Mock;
+} => jest.requireMock('react-native-reorderable-list').reorderMock;
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -27,6 +35,8 @@ jest.mock('@/api/queries', () => ({
     refetch: mockRefetch,
   }),
   useDeleteItem: () => ({ mutate: mockDelete }),
+  useReorderItems: () => ({ mutate: mockReorderItems }),
+  useReorderCategories: () => ({ mutate: mockReorderCategories }),
   useCategories: () => ({
     data: [
       { id: 'home', name: 'Casa', color: '#fff' },
@@ -168,5 +178,57 @@ describe('ItemListScreen', () => {
     await render(<ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" />);
     // `root` is the outermost host element: the list, which carries the refresh control
     expect(screen.root?.props.refreshControl.props.refreshing).toBe(false);
+  });
+  describe('changing the order', () => {
+    const grouped = async () => {
+      mockItems = [item('a', 'home'), item('b', 'work'), item('c', 'home')];
+      mockReorderItems.mockClear();
+      mockReorderCategories.mockClear();
+      await render(
+        <ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" groupByCategory />,
+      );
+    };
+
+    it('saves the order of the whole list when a row is dropped inside its category', async () => {
+      await grouped();
+      // rows: [Casa, a, c, Trabalho, b]: the first item of Casa goes below the second
+      await act(async () => {
+        drag().rows.onReorder({ from: 1, to: 2 });
+      });
+      // c takes the place a held, and b (another category) stays where it was
+      expect(mockReorderItems).toHaveBeenCalledWith(['c', 'b', 'a'], expect.anything());
+    });
+
+    it('keeps a row inside its own category when it is dropped over another one', async () => {
+      await grouped();
+      // dropped on the "Trabalho" row: it stays at the end of "Casa", which is where it was
+      await act(async () => {
+        drag().rows.onReorder({ from: 2, to: 4 });
+      });
+      expect(mockReorderItems).not.toHaveBeenCalled();
+    });
+
+    it('ignores a drop of the category title', async () => {
+      await grouped();
+      await act(async () => {
+        drag().rows.onReorder({ from: 0, to: 2 });
+      });
+      expect(mockReorderItems).not.toHaveBeenCalled();
+    });
+
+    it('saves the order of the categories when a pill is dropped (the "all" pill stays first)', async () => {
+      await grouped();
+      await act(async () => {
+        drag().pills.onReorder({ from: 0, to: 1 });
+      });
+      expect(mockReorderCategories).toHaveBeenCalledWith(['work', 'home'], expect.anything());
+    });
+
+    it('holding a row picks it up', async () => {
+      await grouped();
+      drag().startDrag.mockClear();
+      await fireEvent(screen.getByLabelText('Abrir Item a'), 'longPress');
+      expect(drag().startDrag).toHaveBeenCalledTimes(1);
+    });
   });
 });

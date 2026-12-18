@@ -84,6 +84,8 @@
     "uncheckLabel": "Desmarcar {{title}}",
     "difficultyLabel": "Dificuldade: {{level}}",
     "openLabel": "Abrir {{title}}",
+    "reorderHint": "Segure e arraste para mudar a ordem",
+    "reorderFailed": "Não foi possível salvar a nova ordem",
     "swipeComplete": "Concluir",
     "swipeUndo": "Desfazer",
     "swipeEdit": "Editar",
@@ -107,6 +109,7 @@
     "emptyHint": "Tarefas valem uma vez só. Toque no + para criar a primeira; as concluídas ficam no histórico.",
     "all": "Todas",
     "noCategory": "Sem categoria",
+    "reorderHint": "Segure uma categoria e arraste para mudar a ordem",
     "filter": "Categoria",
     "editCategories": "Editar categorias",
     "historyNotice": "Tarefas concluídas saem desta lista e ficam no histórico, em Perfil."

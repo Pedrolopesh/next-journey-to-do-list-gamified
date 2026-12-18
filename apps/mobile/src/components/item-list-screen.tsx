@@ -5,18 +5,23 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   Pressable,
   RefreshControl,
-  SectionList,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
-import { useCategories, useDeleteItem, useItems } from '@/api/queries';
+import {
+  useCategories,
+  useDeleteItem,
+  useItems,
+  useReorderCategories,
+  useReorderItems,
+} from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
+import { DragSource } from '@/components/drag-source';
 import { ExpToast } from '@/components/exp-toast';
 import { Fab } from '@/components/fab';
 import { ItemRow } from '@/components/item-row';
@@ -32,6 +37,9 @@ import { useLeavingList } from '@/features/check/use-leaving-list';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
 import { toast } from '@/features/feedback/toast-store';
 import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
+import { createDragGesture } from '@/features/items/drag-gesture';
+import { applyPartOrder, clampToSection, moveEntry, type Row } from '@/features/items/reorder';
+import { useScrollPast } from '@/features/items/use-scroll-past';
 import { useOfflineStore } from '@/features/offline/offline-store';
 import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, ledge, radius, size, space } from '@/theme';
@@ -75,15 +83,20 @@ export function ItemListScreen({
   const items = useItems(type);
   const categories = useCategories();
   const remove = useDeleteItem();
+  const reorderItems = useReorderItems(type);
+  const reorderCategories = useReorderCategories();
   const checks = useFeedbackStore((state) => state.checks);
   const [filter, setFilter] = useState<string | null>(null);
   // The chapter card scrolls with the items; when it goes away, the pinned summary shows up
   const [showMini, setShowMini] = useState(false);
-  const cardBottom = useRef(Infinity);
-  const onCardLayout = useCallback((event: LayoutChangeEvent) => {
-    const { y, height } = event.nativeEvent.layout;
-    cardBottom.current = y + height;
-  }, []);
+  const { onScroll, setLimit } = useScrollPast(setShowMini);
+  const onCardLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { y, height } = event.nativeEvent.layout;
+      setLimit(y + height);
+    },
+    [setLimit],
+  );
   // Loading or error: the list goes away and the card goes back to the top, so the pinned summary leaves too
   // (state adjustment during render, the recommended pattern instead of an effect)
   const [wasLoaded, setWasLoaded] = useState(items.isSuccess);
@@ -91,10 +104,6 @@ export function ItemListScreen({
     setWasLoaded(items.isSuccess);
     setShowMini(false);
   }
-  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setShowMini(event.nativeEvent.contentOffset.y > cardBottom.current);
-  }, []);
-
   const queue = useOfflineStore((state) => state.queue);
   const live = useMemo(
     () =>
@@ -119,7 +128,7 @@ export function ItemListScreen({
   };
 
   const sections = useMemo(() => {
-    // No section at all when empty, or the SectionList never shows the empty state
+    // No section at all when empty, or the list never shows the empty state
     if (!groupByCategory)
       return visible.length > 0 ? [{ key: 'all', title: '', data: visible }] : [];
     const byCategory = new Map<string, Item[]>();
@@ -139,6 +148,68 @@ export function ItemListScreen({
         data,
       }));
   }, [visible, groupByCategory, categories.data, t]);
+
+  // The pan only starts after the finger has stayed on the row: scrolling and swiping keep working
+  const dragGesture = useMemo(() => createDragGesture(), []);
+
+  // Section titles and items in one flat list: the draggable list has no sections of its own
+  const rows = useMemo<Row<Item>[]>(
+    () =>
+      sections.flatMap((section) => [
+        ...(section.title
+          ? [
+              {
+                kind: 'header' as const,
+                key: `h-${section.key}`,
+                section: section.key,
+                title: section.title,
+              },
+            ]
+          : []),
+        ...section.data.map((item) => ({
+          kind: 'item' as const,
+          key: item.id,
+          section: section.key,
+          item,
+        })),
+      ]),
+    [sections],
+  );
+
+  /** A row was dropped: the new order of its category goes into the order of the whole list. */
+  const onReorder = ({ from, to }: ReorderableListReorderEvent): void => {
+    const moved = rows[from];
+    if (moved?.kind !== 'item') return;
+    const target = clampToSection(rows, from, to);
+    if (target === from) return;
+    const inSection = rows.filter((row) => row.kind === 'item' && row.section === moved.section);
+    const start = rows.findIndex((row) => row.kind === 'item' && row.section === moved.section);
+    const next = moveEntry(
+      inSection.map((row) => (row.kind === 'item' ? row.item.id : '')),
+      from - start,
+      target - start,
+    );
+    reorderItems.mutate(
+      applyPartOrder(
+        (items.data ?? []).map((item) => item.id),
+        next,
+      ),
+      {
+        onError: () => {
+          toast.error(t('items.reorderFailed'));
+        },
+      },
+    );
+  };
+
+  /** A category pill was dropped in a new place: the pills and the sections follow it. */
+  const onReorderCategories = (ids: string[]): void => {
+    reorderCategories.mutate(ids, {
+      onError: () => {
+        toast.error(t('items.reorderFailed'));
+      },
+    });
+  };
 
   // The guided tour lights up the create button
   const fabTarget = useTourTarget(`fab-${type}`);
@@ -196,6 +267,8 @@ export function ItemListScreen({
       {groupByCategory && (categories.data?.length ?? 0) > 0 ? (
         <Pills
           scroll
+          onReorder={onReorderCategories}
+          reorderHint={t('todos.reorderHint')}
           label={t('todos.filter')}
           value={filter ?? 'all'}
           onChange={(value) => {
@@ -241,16 +314,16 @@ export function ItemListScreen({
           />
         </>
       ) : (
-        <SectionList
+        <ReorderableList
           ListHeaderComponent={header}
           onScroll={onScroll}
-          scrollEventThrottle={16}
-          sections={sections}
-          keyExtractor={(item) => item.id}
-          renderSectionHeader={({ section }) =>
-            section.title ? <Text style={styles.section}>{section.title}</Text> : null
-          }
-          renderItem={({ item }) => {
+          panGesture={dragGesture}
+          onReorder={onReorder}
+          data={rows}
+          keyExtractor={(row) => row.key}
+          renderItem={({ item: row }) => {
+            if (row.kind === 'header') return <Text style={styles.section}>{row.title}</Text>;
+            const item = row.item;
             // This session's check is the most recent (and covers the offline queue); the server's applies when the app reopens
             const undoId = lastUndoableCheck(checks, item.id) ?? item.lastCheckId;
             return (
@@ -276,19 +349,24 @@ export function ItemListScreen({
                     });
                   }}
                 >
-                  <ItemRow
-                    item={item}
-                    counters={counters}
-                    onCheck={check}
-                    onOpen={openItem}
-                    {...(undoId
-                      ? {
-                          onUndo: (target: Item) => {
-                            flow.handleUndo(target, undoId);
-                          },
-                        }
-                      : {})}
-                  />
+                  <DragSource>
+                    {(startDrag) => (
+                      <ItemRow
+                        item={item}
+                        counters={counters}
+                        onCheck={check}
+                        onOpen={openItem}
+                        onLongPress={startDrag}
+                        {...(undoId
+                          ? {
+                              onUndo: (target: Item) => {
+                                flow.handleUndo(target, undoId);
+                              },
+                            }
+                          : {})}
+                      />
+                    )}
+                  </DragSource>
                 </SwipeRow>
               </LeavingRow>
             );
@@ -322,7 +400,6 @@ export function ItemListScreen({
             />
           }
           contentContainerStyle={styles.list}
-          stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
         />
       )}
