@@ -529,7 +529,14 @@
     "music": "Músicas geradas com inteligência artificial (Google Flow Music) para o Next Journey; não fazem parte da licença MIT do código. Efeitos sonoros do próprio projeto."
   },
   "categories": {
-    "reorderHint": "Segure uma categoria e arraste para mudar a ordem.",
+    "reorderHint": "Toque para editar. Segure e arraste para mudar a ordem.",
+    "counter": "{{count}} de {{max}} categorias",
+    "newTitle": "Nova categoria",
+    "editTitle": "Editar categoria",
+    "editNamed": "Editar categoria {{name}}",
+    "updated": "Categoria atualizada.",
+    "deleteTitle": "Excluir {{name}}",
+    "deleteConfirm": "Excluir e mover os itens",
     "reorderFailed": "Não foi possível salvar a nova ordem.",
     "renamed": "Categoria renomeada.",
     "removed": "Categoria removida.",

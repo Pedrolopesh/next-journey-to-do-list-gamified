@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWide } from '@/features/desktop/use-desktop';
 import { colors, columnWidth, radius, space } from '@/theme';
 
 type Props = {
@@ -11,13 +12,20 @@ type Props = {
   children: ReactNode;
 };
 
-/** Modal that rises from the bottom: tap outside or the system back button to close. */
+/**
+ * Modal that rises from the bottom on a phone and is a centered dialog on a wide screen (browser,
+ * tablet): tap outside or the system back button to close.
+ */
 export function BottomSheet({ visible, onClose, children }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   return (
     <Modal transparent animationType="slide" visible={visible} onRequestClose={onClose}>
-      <View style={styles.root}>
+      <KeyboardAvoidingView
+        style={[styles.root, wide && styles.rootWide]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <Pressable
           style={styles.backdrop}
           accessibilityRole="button"
@@ -25,19 +33,23 @@ export function BottomSheet({ visible, onClose, children }: Props) {
           onPress={onClose}
         />
         <View
-          style={[styles.sheet, { paddingBottom: insets.bottom + space[16] }]}
+          style={[
+            styles.sheet,
+            wide ? styles.dialog : { paddingBottom: insets.bottom + space[16] },
+          ]}
           accessibilityViewIsModal
         >
-          <View style={styles.handle} />
+          {wide ? null : <View style={styles.handle} />}
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
+  rootWide: { justifyContent: 'center', paddingHorizontal: space.screenMargin },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     width: '100%',
@@ -52,6 +64,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border.strong,
     paddingHorizontal: space.screenMargin,
     paddingTop: space[12],
+  },
+  dialog: {
+    maxWidth: 480,
+    borderRadius: radius.lg,
+    borderBottomWidth: 1,
+    paddingTop: space[24],
+    paddingBottom: space[24],
   },
   handle: {
     alignSelf: 'center',
