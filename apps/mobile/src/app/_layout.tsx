@@ -26,6 +26,7 @@ import { ToastHost } from '@/components/toast-host';
 import { BackgroundMusic } from '@/features/audio/background-music';
 import { ShellContext } from '@/features/desktop/shell-context';
 import { useWide } from '@/features/desktop/use-desktop';
+import { LaunchSplash } from '@/features/entry/launch-splash';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useItemDraftStore } from '@/features/items/item-draft-store';
 import { useCheckSync } from '@/features/offline/use-check-sync';
@@ -221,6 +222,7 @@ export default function RootLayout() {
         <StatusBar style="light" />
         <AppFrame>
           <Gate />
+          <LaunchSplash />
           <ConfettiHost />
           <ToastHost />
         </AppFrame>
