@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyPartOrder, clampToSection, moveEntry, type Row, sortByIds } from './reorder';
+import { applyPartOrder, dropIndex, moveEntry, sortByIds } from './reorder';
 
 describe('moveEntry', () => {
   it('moves down and up', () => {
@@ -37,20 +37,26 @@ describe('applyPartOrder', () => {
   });
 });
 
-describe('clampToSection', () => {
-  const rows: Row<string>[] = [
-    { kind: 'header', key: 'h1', section: 's1', title: 'Um' },
-    { kind: 'item', key: 'a', section: 's1', item: 'a' },
-    { kind: 'item', key: 'b', section: 's1', item: 'b' },
-    { kind: 'header', key: 'h2', section: 's2', title: 'Dois' },
-    { kind: 'item', key: 'c', section: 's2', item: 'c' },
-  ];
-  it('keeps a drop inside the section', () => {
-    expect(clampToSection(rows, 1, 2)).toBe(2);
+describe('dropIndex', () => {
+  // three entries of 100, 50 and 100 along the axis
+  const sizes = [100, 50, 100];
+  it('stays where it was for a small move', () => {
+    expect(dropIndex(sizes, 0, 20)).toBe(0);
+    expect(dropIndex(sizes, 1, -10)).toBe(1);
   });
-  it('stops at the section edge when dragged over a header or another section', () => {
-    expect(clampToSection(rows, 2, 0)).toBe(1);
-    expect(clampToSection(rows, 1, 4)).toBe(2);
-    expect(clampToSection(rows, 4, 0)).toBe(4);
+  it('lands on the entry under its center', () => {
+    // first entry center is at 50: moving 120 puts the center at 170, inside the third (150-250)
+    expect(dropIndex(sizes, 0, 120)).toBe(2);
+    // moving 80 puts the center at 130, inside the second (100-150)
+    expect(dropIndex(sizes, 0, 80)).toBe(1);
+    expect(dropIndex(sizes, 2, -140)).toBe(0);
+  });
+  it('stops at the ends of the list', () => {
+    expect(dropIndex(sizes, 0, 9999)).toBe(2);
+    expect(dropIndex(sizes, 2, -9999)).toBe(0);
+  });
+  it('returns the same index for an empty or unknown entry', () => {
+    expect(dropIndex([], 0, 50)).toBe(0);
+    expect(dropIndex(sizes, 7, 50)).toBe(7);
   });
 });

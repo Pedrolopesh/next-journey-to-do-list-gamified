@@ -1,17 +1,20 @@
 import type { Category, Item, ItemType } from '@nextjourney/contracts';
 import { type Icon, IconPencil } from '@tabler/icons-react-native';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   RefreshControl,
+  SectionList,
   StyleSheet,
   Text,
   View,
+  type ViewProps,
 } from 'react-native';
-import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import {
   useCategories,
@@ -21,9 +24,9 @@ import {
   useReorderItems,
 } from '@/api/queries';
 import type { BannerViewHandle } from '@/banner/banner-view';
-import { DragSource } from '@/components/drag-source';
 import { ExpToast } from '@/components/exp-toast';
 import { Fab } from '@/components/fab';
+import { HoldDrag } from '@/components/hold-drag';
 import { ItemRow } from '@/components/item-row';
 import { LeavingRow } from '@/components/leaving-row';
 import { Pills } from '@/components/pills';
@@ -37,12 +40,23 @@ import { useLeavingList } from '@/features/check/use-leaving-list';
 import { lastUndoableCheck, useFeedbackStore } from '@/features/feedback/feedback-store';
 import { toast } from '@/features/feedback/toast-store';
 import { usePullToRefresh } from '@/features/feedback/use-pull-to-refresh';
-import { createDragGesture } from '@/features/items/drag-gesture';
-import { applyPartOrder, clampToSection, moveEntry, type Row } from '@/features/items/reorder';
-import { useScrollPast } from '@/features/items/use-scroll-past';
+import { applyPartOrder, dropIndex, moveEntry } from '@/features/items/reorder';
 import { useOfflineStore } from '@/features/offline/offline-store';
 import { useTourTarget } from '@/features/tour/tour-targets';
 import { colors, fontSize, ledge, radius, size, space } from '@/theme';
+
+/** Id of the row being dragged: its cell has to be drawn above the ones around it. */
+const DraggingContext = createContext<string | null>(null);
+
+/** Cell of the list. The one holding the dragged row rises, or the rows below would hide it. */
+function DragCell({ item, style, children, ...rest }: ViewProps & { item?: { id?: string } }) {
+  const dragging = useContext(DraggingContext);
+  return (
+    <View {...rest} style={[style, dragging !== null && item?.id === dragging && styles.lifted]}>
+      {children}
+    </View>
+  );
+}
 
 type Props = {
   type: ItemType;
@@ -85,18 +99,18 @@ export function ItemListScreen({
   const remove = useDeleteItem();
   const reorderItems = useReorderItems(type);
   const reorderCategories = useReorderCategories();
+  // Row being dragged, and the height each row takes (with the gap under it), to tell where a drop lands
+  const [dragging, setDragging] = useState<string | null>(null);
+  const rowSizes = useRef(new Map<string, number>());
   const checks = useFeedbackStore((state) => state.checks);
   const [filter, setFilter] = useState<string | null>(null);
   // The chapter card scrolls with the items; when it goes away, the pinned summary shows up
   const [showMini, setShowMini] = useState(false);
-  const { onScroll, setLimit, reset } = useScrollPast(setShowMini);
-  const onCardLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const { y, height } = event.nativeEvent.layout;
-      setLimit(y + height);
-    },
-    [setLimit],
-  );
+  const cardBottom = useRef(Infinity);
+  const onCardLayout = useCallback((event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    cardBottom.current = y + height;
+  }, []);
   // Loading or error: the list goes away and the card goes back to the top, so the pinned summary leaves too
   // (state adjustment during render, the recommended pattern instead of an effect)
   const [wasLoaded, setWasLoaded] = useState(items.isSuccess);
@@ -104,10 +118,9 @@ export function ItemListScreen({
     setWasLoaded(items.isSuccess);
     setShowMini(false);
   }
-  // The list restarts at the top after a reload: the scroll tracker starts over with it
-  useEffect(() => {
-    reset();
-  }, [items.isSuccess, reset]);
+  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setShowMini(event.nativeEvent.contentOffset.y > cardBottom.current);
+  }, []);
 
   const queue = useOfflineStore((state) => state.queue);
   const live = useMemo(
@@ -133,7 +146,7 @@ export function ItemListScreen({
   };
 
   const sections = useMemo(() => {
-    // No section at all when empty, or the list never shows the empty state
+    // No section at all when empty, or the SectionList never shows the empty state
     if (!groupByCategory)
       return visible.length > 0 ? [{ key: 'all', title: '', data: visible }] : [];
     const byCategory = new Map<string, Item[]>();
@@ -154,50 +167,22 @@ export function ItemListScreen({
       }));
   }, [visible, groupByCategory, categories.data, t]);
 
-  // The pan only starts after the finger has stayed on the row: scrolling and swiping keep working
-  const dragGesture = useMemo(() => createDragGesture(), []);
-
-  // Section titles and items in one flat list: the draggable list has no sections of its own
-  const rows = useMemo<Row<Item>[]>(
-    () =>
-      sections.flatMap((section) => [
-        ...(section.title
-          ? [
-              {
-                kind: 'header' as const,
-                key: `h-${section.key}`,
-                section: section.key,
-                title: section.title,
-              },
-            ]
-          : []),
-        ...section.data.map((item) => ({
-          kind: 'item' as const,
-          key: item.id,
-          section: section.key,
-          item,
-        })),
-      ]),
-    [sections],
-  );
-
   /** A row was dropped: the new order of its category goes into the order of the whole list. */
-  const onReorder = ({ from, to }: ReorderableListReorderEvent): void => {
-    const moved = rows[from];
-    if (moved?.kind !== 'item') return;
-    const target = clampToSection(rows, from, to);
-    if (target === from) return;
-    const inSection = rows.filter((row) => row.kind === 'item' && row.section === moved.section);
-    const start = rows.findIndex((row) => row.kind === 'item' && row.section === moved.section);
-    const next = moveEntry(
-      inSection.map((row) => (row.kind === 'item' ? row.item.id : '')),
-      from - start,
-      target - start,
+  const dropItem = (item: Item, translation: number): void => {
+    const section = sections.find((entry) => entry.data.some((other) => other.id === item.id));
+    if (!section) return;
+    const ids = section.data.map((other) => other.id);
+    const from = ids.indexOf(item.id);
+    const to = dropIndex(
+      ids.map((id) => rowSizes.current.get(id) ?? 0),
+      from,
+      translation,
     );
+    if (to === from) return;
     reorderItems.mutate(
       applyPartOrder(
-        (items.data ?? []).map((item) => item.id),
-        next,
+        (items.data ?? []).map((other) => other.id),
+        moveEntry(ids, from, to),
       ),
       {
         onError: () => {
@@ -319,49 +304,60 @@ export function ItemListScreen({
           />
         </>
       ) : (
-        <ReorderableList
-          ListHeaderComponent={header}
-          onScroll={onScroll}
-          panGesture={dragGesture}
-          onReorder={onReorder}
-          data={rows}
-          keyExtractor={(row) => row.key}
-          renderItem={({ item: row }) => {
-            if (row.kind === 'header') return <Text style={styles.section}>{row.title}</Text>;
-            const item = row.item;
-            // This session's check is the most recent (and covers the offline queue); the server's applies when the app reopens
-            const undoId = lastUndoableCheck(checks, item.id) ?? item.lastCheckId;
-            return (
-              <LeavingRow
-                leaving={list.isLeaving(item.id)}
-                onGone={() => {
-                  list.gone(item.id);
-                }}
-              >
-                <SwipeRow
-                  {...swipeComplete(item, undoId)}
-                  onEdit={() => {
-                    openItem(item);
-                  }}
-                  onDelete={() => {
-                    remove.mutate(item.id, {
-                      onSuccess: () => {
-                        toast.success(t('itemForm.deleted'));
-                      },
-                      onError: () => {
-                        toast.error(t('itemForm.saveFailed'));
-                      },
-                    });
+        <DraggingContext.Provider value={dragging}>
+          <SectionList
+            ListHeaderComponent={header}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            sections={sections}
+            keyExtractor={(item) => item.id}
+            renderSectionHeader={({ section }) =>
+              section.title ? <Text style={styles.section}>{section.title}</Text> : null
+            }
+            renderItem={({ item }) => {
+              // This session's check is the most recent (and covers the offline queue); the server's applies when the app reopens
+              const undoId = lastUndoableCheck(checks, item.id) ?? item.lastCheckId;
+              return (
+                <LeavingRow
+                  leaving={list.isLeaving(item.id)}
+                  onGone={() => {
+                    list.gone(item.id);
                   }}
                 >
-                  <DragSource>
-                    {(startDrag) => (
+                  <HoldDrag
+                    axis="y"
+                    dragId={`item-${item.id}`}
+                    onSize={(height) => {
+                      rowSizes.current.set(item.id, height + space[8]);
+                    }}
+                    onActiveChange={(active) => {
+                      setDragging(active ? item.id : null);
+                    }}
+                    onDrop={(translation) => {
+                      dropItem(item, translation);
+                    }}
+                  >
+                    <SwipeRow
+                      {...swipeComplete(item, undoId)}
+                      onEdit={() => {
+                        openItem(item);
+                      }}
+                      onDelete={() => {
+                        remove.mutate(item.id, {
+                          onSuccess: () => {
+                            toast.success(t('itemForm.deleted'));
+                          },
+                          onError: () => {
+                            toast.error(t('itemForm.saveFailed'));
+                          },
+                        });
+                      }}
+                    >
                       <ItemRow
                         item={item}
                         counters={counters}
                         onCheck={check}
                         onOpen={openItem}
-                        onLongPress={startDrag}
                         {...(undoId
                           ? {
                               onUndo: (target: Item) => {
@@ -370,43 +366,46 @@ export function ItemListScreen({
                             }
                           : {})}
                       />
-                    )}
-                  </DragSource>
-                </SwipeRow>
-              </LeavingRow>
-            );
-          }}
-          ListEmptyComponent={
-            <EmptyState
-              title={emptyTitle}
-              hint={emptyHint}
-              {...(emptyIcon ? { icon: emptyIcon } : {})}
-            />
-          }
-          ListFooterComponent={
-            historyNotice ? (
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={historyNotice}
-                onPress={() => {
-                  router.push('/history');
-                }}
-                style={styles.notice}
-              >
-                <Text style={styles.noticeText}>{historyNotice}</Text>
-              </Pressable>
-            ) : undefined
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={pull.refreshing}
-              onRefresh={pull.onRefresh}
-              tintColor={colors.brand.primaryLight}
-            />
-          }
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-        />
+                    </SwipeRow>
+                  </HoldDrag>
+                </LeavingRow>
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                title={emptyTitle}
+                hint={emptyHint}
+                {...(emptyIcon ? { icon: emptyIcon } : {})}
+              />
+            }
+            ListFooterComponent={
+              historyNotice ? (
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={historyNotice}
+                  onPress={() => {
+                    router.push('/history');
+                  }}
+                  style={styles.notice}
+                >
+                  <Text style={styles.noticeText}>{historyNotice}</Text>
+                </Pressable>
+              ) : undefined
+            }
+            refreshControl={
+              <RefreshControl
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
+                tintColor={colors.brand.primaryLight}
+              />
+            }
+            contentContainerStyle={styles.list}
+            stickySectionHeadersEnabled={false}
+            CellRendererComponent={DragCell}
+            scrollEnabled={dragging === null}
+            showsVerticalScrollIndicator={false}
+          />
+        </DraggingContext.Provider>
       )}
 
       {showMini ? (
@@ -433,6 +432,7 @@ export function ItemListScreen({
 }
 
 const styles = StyleSheet.create({
+  lifted: { zIndex: 30 },
   header: { gap: space[8], paddingBottom: space[8] },
   // lists without the category filter: same room under the heading as the filtered one
   headerFlat: { paddingBottom: space[12] },

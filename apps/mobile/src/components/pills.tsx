@@ -1,10 +1,8 @@
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import ReorderableList from 'react-native-reorderable-list';
+import { type ReactNode, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { DragSource } from '@/components/drag-source';
-import { createDragGesture } from '@/features/items/drag-gesture';
-import { DRAG_HOLD_MS, moveEntry } from '@/features/items/reorder';
+import { HoldDrag } from '@/components/hold-drag';
+import { dropIndex, moveEntry } from '@/features/items/reorder';
 import { colors, fontSize, ledge, radius, size, softGlow, space } from '@/theme';
 
 type Option<T extends string> = { value: T; label: string; color?: string; disabled?: boolean };
@@ -38,20 +36,47 @@ export function Pills<T extends string>({
   onReorder,
   reorderHint,
 }: Props<T>) {
-  const renderPill = (option: Option<T>, startDrag?: () => void) => {
-    const selected = option.value === value;
+  // While a pill is held the list must not scroll under the finger
+  const [dragging, setDragging] = useState(false);
+  const widths = useRef<number[]>([]);
+  const draggable = scroll && onReorder !== undefined && options.length > 2;
+  const movable = options.slice(1);
+
+  const wrap = (option: Option<T>, pill: ReactNode, index: number): ReactNode => {
+    if (!draggable || index === 0) return pill;
+    const at = index - 1;
     return (
+      <HoldDrag
+        key={option.value}
+        axis="x"
+        dragId={`pill-${option.value}`}
+        onSize={(width) => {
+          widths.current[at] = width + space[8];
+        }}
+        onActiveChange={setDragging}
+        onDrop={(translation) => {
+          const to = dropIndex(widths.current.slice(0, movable.length), at, translation);
+          if (to !== at) onReorder?.(moveEntry(movable, at, to).map((entry) => entry.value));
+        }}
+      >
+        {pill}
+      </HoldDrag>
+    );
+  };
+
+  const content = options.map((option, index) => {
+    const selected = option.value === value;
+    const pill = (
       <Pressable
         key={option.value}
+        {...(draggable && index > 0 && reorderHint ? { accessibilityHint: reorderHint } : {})}
         accessibilityRole="button"
         accessibilityState={{ selected, disabled: option.disabled ?? false }}
         accessibilityLabel={label ? `${label}: ${option.label}` : option.label}
-        {...(startDrag && reorderHint ? { accessibilityHint: reorderHint } : {})}
         disabled={option.disabled}
         onPress={() => {
           onChange(option.value);
         }}
-        {...(startDrag ? { onLongPress: startDrag, delayLongPress: DRAG_HOLD_MS } : {})}
         style={({ pressed }) => [
           styles.pill,
           ledge(option.color ?? colors.brand.primary, selected || pressed),
@@ -75,42 +100,15 @@ export function Pills<T extends string>({
         </Text>
       </Pressable>
     );
-  };
-  const content = options.map((option) => renderPill(option));
-
-  // Same gesture as the item rows: the pan only starts after the hold, so the list still scrolls
-  const dragGesture = useMemo(() => createDragGesture(), []);
-
-  if (scroll && onReorder && options.length > 1) {
-    const [first, ...rest] = options;
-    return (
-      <View style={[styles.scroller, styles.row, styles.scrollRow]}>
-        {first ? renderPill(first) : null}
-        <ReorderableList
-          horizontal
-          data={rest}
-          keyExtractor={(option) => option.value}
-          panGesture={dragGesture}
-          onReorder={({ from, to }) => {
-            onReorder(moveEntry(rest, from, to).map((option) => option.value));
-          }}
-          renderItem={({ item }) => (
-            <DragSource>{(startDrag) => renderPill(item, startDrag)}</DragSource>
-          )}
-          ItemSeparatorComponent={Gap}
-          showsHorizontalScrollIndicator={false}
-          style={styles.reorderList}
-          contentContainerStyle={styles.reorderContent}
-        />
-      </View>
-    );
-  }
+    return wrap(option, pill, index);
+  });
 
   if (scroll) {
     return (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        scrollEnabled={!dragging}
         style={styles.scroller}
         contentContainerStyle={[styles.row, styles.scrollRow]}
         showsVerticalScrollIndicator={false}
@@ -132,15 +130,7 @@ export function Pills<T extends string>({
   );
 }
 
-/** Space between two pills of the draggable list. */
-function Gap() {
-  return <View style={styles.gap} />;
-}
-
 const styles = StyleSheet.create({
-  gap: { width: space[8] },
-  reorderList: { flex: 1 },
-  reorderContent: { alignItems: 'center', paddingRight: 4 },
   row: { flexDirection: 'row', gap: space[8], alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },
   // fixed height (pill + glow room): the list does not shrink or jump when the filter changes

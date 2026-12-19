@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckBox } from '@/components/check-box';
 import { DifficultyIcon } from '@/components/difficulty-icon';
 import { TapHint } from '@/components/tap-hint';
-import { DRAG_HOLD_MS } from '@/features/items/reorder';
 import { colors, fontSize, radius, size, space } from '@/theme';
 
 type Props = {
@@ -19,8 +18,6 @@ type Props = {
   counters?: boolean;
   /** Shows that the check can be touched (the intro, where nothing says it can). */
   tapHint?: boolean;
-  /** Holding the title picks the row up to drag it to another place in the list. */
-  onLongPress?: () => void;
 };
 
 /** Item row (daily, task or habit): the same check component for the 3 kinds. */
@@ -31,7 +28,6 @@ export function ItemRow({
   onUndo,
   counters = false,
   tapHint = false,
-  onLongPress,
 }: Props) {
   const { t } = useTranslation();
   const done = item.doneToday;
@@ -73,13 +69,6 @@ export function ItemRow({
         onPress={() => {
           onOpen?.(item);
         }}
-        {...(onLongPress
-          ? {
-              onLongPress,
-              delayLongPress: DRAG_HOLD_MS,
-              accessibilityHint: t('items.reorderHint'),
-            }
-          : {})}
       >
         <Text style={[styles.title, locked && styles.titleDone]} numberOfLines={2}>
           {item.title}

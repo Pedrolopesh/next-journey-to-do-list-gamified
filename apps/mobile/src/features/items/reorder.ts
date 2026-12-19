@@ -34,22 +34,21 @@ export function applyPartOrder(all: readonly string[], partOrder: readonly strin
   return all.map((id) => (members.has(id) ? (queue.shift() ?? id) : id));
 }
 
-/** One row of a list that mixes section headers and items. */
-export type Row<T> =
-  | { kind: 'header'; key: string; section: string; title: string }
-  | { kind: 'item'; key: string; section: string; item: T };
-
 /**
- * Where an item dropped at `to` really lands: inside its own section. Dragging past a header or into
- * another category leaves it at the edge of the section it came from.
+ * Place a dragged entry lands on, from the sizes of the entries along the drag axis.
+ *
+ * `translation` is how far the finger moved from where the entry started. The entry lands on the
+ * one under its center, and never outside the list: dragging far past an end puts it at that end.
  */
-export function clampToSection<T>(rows: readonly Row<T>[], from: number, to: number): number {
-  const section = rows[from]?.section;
-  const own = rows
-    .map((row, index) => (row.kind === 'item' && row.section === section ? index : -1))
-    .filter((index) => index >= 0);
-  const first = own[0];
-  const last = own[own.length - 1];
-  if (first === undefined || last === undefined) return from;
-  return Math.min(Math.max(to, first), last);
+export function dropIndex(sizes: readonly number[], from: number, translation: number): number {
+  const size = sizes[from];
+  if (size === undefined || sizes.length === 0) return from;
+  const start = sizes.slice(0, from).reduce((sum, value) => sum + value, 0);
+  const center = start + size / 2 + translation;
+  let edge = 0;
+  for (const [index, value] of sizes.entries()) {
+    edge += value;
+    if (center < edge) return index;
+  }
+  return sizes.length - 1;
 }

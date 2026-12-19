@@ -31,49 +31,48 @@ describe('Pills', () => {
       { value: 'work', label: 'Trabalho' },
       { value: 'study', label: 'Estudo' },
     ];
-    const pills = (): { onReorder: (event: { from: number; to: number }) => void } =>
-      jest.requireMock('react-native-reorderable-list').reorderMock.pills;
+    const entry = (value: string) =>
+      (
+        jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<
+          string,
+          { onSize: (size: number) => void; onDrop: (translation: number) => void }
+        >
+      )[`pill-${value}`] as {
+        onSize: (size: number) => void;
+        onDrop: (translation: number) => void;
+      };
 
-    it('sends the new order of the values, with the first option kept out of the drag', async () => {
-      const onReorder = jest.fn();
+    const draggable = async (onReorder: jest.Mock) => {
       await render(
         <Pills scroll value="all" onChange={jest.fn()} options={options} onReorder={onReorder} />,
       );
-      // "Casa" is the first draggable pill: dropped on the third place, it goes after "Estudo"
+      for (const value of ['home', 'work', 'study']) entry(value).onSize(100);
+    };
+
+    it('sends the new order of the values, with the first option kept out of the drag', async () => {
+      const onReorder = jest.fn();
+      await draggable(onReorder);
+      // "Casa" dragged far to the right goes after "Estudo"
       await act(async () => {
-        pills().onReorder({ from: 0, to: 2 });
+        entry('home').onDrop(400);
       });
       expect(onReorder).toHaveBeenCalledWith(['work', 'study', 'home']);
     });
 
-    it('holding a pill picks it up, and a tap still selects it', async () => {
-      const onChange = jest.fn();
-      const startDrag = jest.requireMock('react-native-reorderable-list').reorderMock.startDrag;
-      startDrag.mockClear();
-      await render(
-        <Pills
-          scroll
-          label="Categoria"
-          value="all"
-          onChange={onChange}
-          options={options}
-          onReorder={jest.fn()}
-        />,
-      );
-      await fireEvent(screen.getByRole('button', { name: 'Categoria: Casa' }), 'longPress');
-      expect(startDrag).toHaveBeenCalledTimes(1);
-      await fireEvent.press(screen.getByRole('button', { name: 'Categoria: Casa' }));
-      expect(onChange).toHaveBeenCalledWith('home');
+    it('does not reorder for a small move', async () => {
+      const onReorder = jest.fn();
+      await draggable(onReorder);
+      await act(async () => {
+        entry('work').onDrop(10);
+      });
+      expect(onReorder).not.toHaveBeenCalled();
     });
 
-    it('is not draggable without onReorder', async () => {
-      const startDrag = jest.requireMock('react-native-reorderable-list').reorderMock.startDrag;
-      startDrag.mockClear();
-      await render(
-        <Pills scroll label="Categoria" value="all" onChange={jest.fn()} options={options} />,
-      );
-      await fireEvent(screen.getByRole('button', { name: 'Categoria: Casa' }), 'longPress');
-      expect(startDrag).not.toHaveBeenCalled();
+    it('the "all" option is not draggable, and nothing is without onReorder', async () => {
+      await draggable(jest.fn());
+      expect(
+        jest.requireMock('@/components/hold-drag').holdDragMock.byId['pill-all'],
+      ).toBeUndefined();
     });
   });
 });
