@@ -222,7 +222,7 @@ export function ItemListScreen({
   const header = (
     <View style={[styles.header, !groupByCategory && styles.headerFlat]}>
       <View onLayout={onCardLayout}>
-        <StoryProgressCard showCoins />
+        <StoryProgressCard showCoins collapsible />
       </View>
       <View style={styles.headingRow}>
         <Text style={styles.heading} accessibilityRole="header">

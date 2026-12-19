@@ -590,6 +590,8 @@
   },
   "progress": {
     "label": "Progresso da história",
+    "collapse": "Minimizar o progresso",
+    "expand": "Mostrar o progresso completo",
     "chapter": "Capítulo {{number}}: {{title}}",
     "storyDone": "História concluída",
     "level": "Nível {{level}}",
