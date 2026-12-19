@@ -101,6 +101,8 @@ export function ItemListScreen({
   const reorderCategories = useReorderCategories();
   // Row being dragged: its cell has to be drawn above the ones around it
   const [dragging, setDragging] = useState<string | null>(null);
+  // A category pill is held: the page must not scroll under the finger either
+  const [pillDrag, setPillDrag] = useState(false);
   const checks = useFeedbackStore((state) => state.checks);
   const [filter, setFilter] = useState<string | null>(null);
   // The chapter card scrolls with the items; when it goes away, the pinned summary shows up
@@ -247,6 +249,7 @@ export function ItemListScreen({
         <Pills
           scroll
           onReorder={onReorderCategories}
+          onDragChange={setPillDrag}
           reorderHint={t('todos.reorderHint')}
           label={t('todos.filter')}
           value={filter ?? 'all'}
@@ -397,7 +400,7 @@ export function ItemListScreen({
               contentContainerStyle={styles.list}
               stickySectionHeadersEnabled={false}
               CellRendererComponent={DragCell}
-              scrollEnabled={dragging === null}
+              scrollEnabled={dragging === null && !pillDrag}
               showsVerticalScrollIndicator={false}
             />
           </DraggingContext.Provider>

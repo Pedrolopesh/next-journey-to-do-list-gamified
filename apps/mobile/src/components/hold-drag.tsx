@@ -94,6 +94,7 @@ export function HoldDrag({
   const active = useSharedValue(false);
   const settling = useSharedValue(false);
   const pending = useRef(false);
+  const giveUp = useRef<ReturnType<typeof setTimeout> | null>(null);
   const along = useRef(0);
 
   const handlers = useRef({ onMove, onActiveChange });
@@ -119,8 +120,11 @@ export function HoldDrag({
     },
   );
 
+  const finishRef = useRef<() => void>(() => undefined);
   const finish = useCallback(() => {
     pending.current = false;
+    if (giveUp.current) clearTimeout(giveUp.current);
+    giveUp.current = null;
     if (!sort) return;
     offset.set(0);
     active.set(false);
@@ -130,6 +134,10 @@ export function HoldDrag({
     sort.to.set(-1);
     handlers.current.onActiveChange?.(false);
   }, [sort, offset, active, settling]);
+
+  useEffect(() => {
+    finishRef.current = finish;
+  });
 
   // The list was rebuilt in the new order: every entry is already in its place, so it stops
   // being offset at once (sliding it back would show it moving twice)
@@ -146,6 +154,15 @@ export function HoldDrag({
     if (pending.current) finish();
   }, [index, finish]);
 
+  // Gone while held or dropped (a refetch removed it, the screen closed): free the shared state
+  useEffect(
+    () => () => {
+      if (giveUp.current) clearTimeout(giveUp.current);
+      if (pending.current || active.get()) finishRef.current();
+    },
+    [active],
+  );
+
   const picked = useCallback(() => {
     handlers.current.onActiveChange?.(true);
   }, []);
@@ -157,7 +174,7 @@ export function HoldDrag({
       }
       pending.current = true;
       handlers.current.onMove(to);
-      setTimeout(() => {
+      giveUp.current = setTimeout(() => {
         if (pending.current) finish();
       }, GIVE_UP_MS);
     },

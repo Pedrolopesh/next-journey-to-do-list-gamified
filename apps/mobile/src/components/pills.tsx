@@ -23,6 +23,8 @@ type Props<T extends string> = {
   onReorder?: (values: T[]) => void;
   /** What a screen reader says about an option that can be dragged. */
   reorderHint?: string;
+  /** Tells the screen a pill is being held, so it can stop its own scrolling meanwhile. */
+  onDragChange?: (dragging: boolean) => void;
 };
 
 /** Single-option selector (categories, difficulty, kind). 44 pt touch target. */
@@ -35,6 +37,7 @@ export function Pills<T extends string>({
   tinted = false,
   onReorder,
   reorderHint,
+  onDragChange,
 }: Props<T>) {
   // While a pill is held the list must not scroll under the finger
   const [dragging, setDragging] = useState(false);
@@ -53,7 +56,10 @@ export function Pills<T extends string>({
         count={movable.length}
         gap={space[8]}
         dragId={`pill-${option.value}`}
-        onActiveChange={setDragging}
+        onActiveChange={(active) => {
+          setDragging(active);
+          onDragChange?.(active);
+        }}
         onMove={(to) => {
           onReorder?.(moveEntry(movable, at, to).map((entry) => entry.value));
         }}

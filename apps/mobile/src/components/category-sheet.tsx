@@ -26,12 +26,15 @@ type Props = {
 
 /** Create, rename, recolor or delete a category, in one sheet over the list. */
 export function CategorySheet({ target, categories, onClose }: Props) {
+  // The last target stays drawn while the sheet slides away, instead of an empty panel
+  const [shown, setShown] = useState<CategoryTarget | null>(target);
+  if (target && target !== shown) setShown(target);
   return (
     <BottomSheet visible={target !== null} onClose={onClose}>
-      {target ? (
+      {shown ? (
         <SheetBody
-          key={target.kind === 'edit' ? target.category.id : 'new'}
-          target={target}
+          key={shown.kind === 'edit' ? shown.category.id : 'new'}
+          target={shown}
           categories={categories}
           onClose={onClose}
         />
@@ -59,7 +62,6 @@ function SheetBody({ target, categories, onClose }: Props & { target: CategoryTa
           ? t('categories.last')
           : t('categories.failed');
     setError(message);
-    toast.error(message);
   };
 
   const save = (): void => {
@@ -67,7 +69,6 @@ function SheetBody({ target, categories, onClose }: Props & { target: CategoryTa
     const trimmed = name.trim();
     if (trimmed === '') {
       setError(t('categories.nameRequired'));
-      toast.error(t('categories.nameRequired'));
       return;
     }
     const done = (message: string) => () => {

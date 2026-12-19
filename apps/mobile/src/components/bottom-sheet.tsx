@@ -24,7 +24,7 @@ export function BottomSheet({ visible, onClose, children }: Props) {
     <Modal transparent animationType="slide" visible={visible} onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={[styles.root, wide && styles.rootWide]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <Pressable
           style={styles.backdrop}
