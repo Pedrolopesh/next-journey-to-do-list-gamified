@@ -16,7 +16,10 @@ jest.mock('@/api/queries', () => ({ useMe: () => ({ data: undefined, isPending: 
 jest.mock('@/components/app-frame', () => ({
   AppFrame: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock('@/components/pixel-confetti', () => ({ ConfettiHost: () => null }));
+jest.mock('@/components/pixel-confetti', () => ({
+  ConfettiHost: () => null,
+  useReduceMotion: () => false,
+}));
 jest.mock('@/components/toast-host', () => ({ ToastHost: () => null }));
 jest.mock('@/components/progression-modal-host', () => ({ ProgressionModalHost: () => null }));
 jest.mock('@/features/audio/background-music', () => ({ BackgroundMusic: () => null }));
