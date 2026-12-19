@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { HoldDrag, SortProvider } from '@/components/hold-drag';
 import { moveEntry } from '@/features/items/reorder';
-import { colors, fontSize, ledge, radius, size, softGlow, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, softGlow, space, textOnCategory } from '@/theme';
 
 type Option<T extends string> = { value: T; label: string; color?: string; disabled?: boolean };
 
@@ -98,6 +98,7 @@ export function Pills<T extends string>({
           style={[
             styles.text,
             selected && styles.textSelected,
+            selected && option.color && { color: textOnCategory(option.color) },
             !selected && tinted && option.color && { color: option.color },
           ]}
         >
