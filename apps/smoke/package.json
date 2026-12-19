@@ -15,7 +15,7 @@
   "devDependencies": {
     "@nextjourney/eslint-config": "workspace:*",
     "@nextjourney/tsconfig": "workspace:*",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",
     "typescript": "~5.9.3"
