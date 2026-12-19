@@ -7,6 +7,7 @@ import { LEAVE_MS } from '@/components/leaving-row';
 let mockItems: Item[] = [];
 let mockRefused: (() => void) | undefined;
 const mockRefetch = jest.fn(() => Promise.resolve());
+const mockDelete = jest.fn();
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -25,6 +26,7 @@ jest.mock('@/api/queries', () => ({
     isRefetching: true,
     refetch: mockRefetch,
   }),
+  useDeleteItem: () => ({ mutate: mockDelete }),
   useCategories: () => ({
     data: [
       { id: 'home', name: 'Casa', color: '#fff' },
@@ -102,6 +104,24 @@ describe('ItemListScreen', () => {
     expect(shown()).toEqual(['Item a', 'Item b', 'Item c']);
     await wait(EXIT);
     expect(shown()).toEqual(['Item b', 'Item c', 'Item a']);
+  });
+
+  it('swiping a row to the right completes it, as the check does', async () => {
+    mockItems = ['a', 'b'].map((id) => item(id, 'home', { type: 'daily' }));
+    await render(<ItemListScreen type="daily" title="Diários" emptyTitle="" emptyHint="" />);
+    await fireEvent.press(screen.getAllByLabelText('Concluir')[0] as never);
+    expect(mockItems.find((other) => other.id === 'a')?.doneToday).toBe(true);
+    expect(mockItems.find((other) => other.id === 'b')?.doneToday).toBe(false);
+  });
+
+  it('deleting from the swipe takes a second tap and removes that item only', async () => {
+    mockDelete.mockClear();
+    mockItems = ['a', 'b'].map((id) => item(id, 'home'));
+    await render(<ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" />);
+    await fireEvent.press(screen.getAllByLabelText('Excluir')[1] as never);
+    expect(mockDelete).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Confirmar?'));
+    expect(mockDelete).toHaveBeenCalledWith('b', expect.anything());
   });
 
   it('moves a checked habit to the end the same way, already showing the new count', async () => {
