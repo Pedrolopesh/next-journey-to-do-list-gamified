@@ -13,6 +13,7 @@ export * from './game-config';
 export * from './home';
 export * from './item';
 export * from './legal';
+export * from './order';
 export * from './player';
 export * from './profile';
 export * from './sessions';
