@@ -1,5 +1,7 @@
 import type { MeResponse } from '@nextjourney/contracts';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { useProgressCardPrefs } from '@/features/progress/card-prefs';
 
 import { StoryProgressCard } from '../story-progress-card';
 
@@ -57,5 +59,28 @@ describe('StoryProgressCard', () => {
     mockMe = undefined;
     await render(<StoryProgressCard />);
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('minimizes to one compact row and brings the full card back', async () => {
+    mockMe = base;
+    useProgressCardPrefs.setState({ collapsed: false });
+    await render(<StoryProgressCard showCoins collapsible />);
+    expect(screen.getByText('Capítulo 3: O barco')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Minimizar o progresso'));
+    expect(screen.queryByText('Capítulo 3: O barco')).toBeNull();
+    // The compact row keeps the level and the coins
+    expect(screen.getByText('Nível 3')).toBeTruthy();
+    expect(screen.getByText('42')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Mostrar o progresso completo'));
+    expect(screen.getByText('Capítulo 3: O barco')).toBeTruthy();
+  });
+
+  it('never offers to minimize when it is not collapsible (the Home)', async () => {
+    mockMe = base;
+    useProgressCardPrefs.setState({ collapsed: true });
+    await render(<StoryProgressCard />);
+    expect(screen.queryByLabelText('Minimizar o progresso')).toBeNull();
+    expect(screen.getByText('Capítulo 3: O barco')).toBeTruthy();
+    useProgressCardPrefs.setState({ collapsed: false });
   });
 });

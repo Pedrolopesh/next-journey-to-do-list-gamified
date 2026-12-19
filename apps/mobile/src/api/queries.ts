@@ -1,4 +1,11 @@
-import type { CheckResult, Item, ItemType, LegalSlug, MeResponse } from '@nextjourney/contracts';
+import type {
+  Category,
+  CheckResult,
+  Item,
+  ItemType,
+  LegalSlug,
+  MeResponse,
+} from '@nextjourney/contracts';
 import {
   type QueryClient,
   useInfiniteQuery,
@@ -12,6 +19,7 @@ import { playSfx } from '@/features/audio/sfx';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 
 import { markChecked } from '../features/check/mark-checked';
+import { sortByIds } from '../features/items/reorder';
 import {
   checkItem,
   createCategory,
@@ -30,6 +38,8 @@ import {
   fetchStories,
   fetchStoryTimeline,
   fetchTimeline,
+  reorderCategories,
+  reorderItems,
   undoCheck,
   updateCategory,
   updateItem,
@@ -249,6 +259,51 @@ export function useUpdateItem() {
 export function useDeleteItem() {
   const refresh = useRefreshGameData();
   return useMutation({ mutationFn: deleteItem, onSuccess: refresh });
+}
+
+/**
+ * Saves a new order of the items of one kind. The list on screen changes at once and goes back to
+ * what the server has if the save fails.
+ */
+export function useReorderItems(type: ItemType) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.items(type);
+  return useMutation({
+    mutationFn: reorderItems,
+    onMutate: async (ids: string[]) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Item[]>(key);
+      if (before) queryClient.setQueryData<Item[]>(key, sortByIds(before, ids));
+      return { before };
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.before) queryClient.setQueryData(key, context.before);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/** Saves a new order of the categories, with the same instant change and rollback as the items. */
+export function useReorderCategories() {
+  const queryClient = useQueryClient();
+  const key = queryKeys.categories;
+  return useMutation({
+    mutationFn: reorderCategories,
+    onMutate: async (ids: string[]) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Category[]>(key);
+      if (before) queryClient.setQueryData<Category[]>(key, sortByIds(before, ids));
+      return { before };
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.before) queryClient.setQueryData(key, context.before);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
 }
 
 export function useCategoryMutations() {

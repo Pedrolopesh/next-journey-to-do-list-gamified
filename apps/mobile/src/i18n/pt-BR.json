@@ -84,6 +84,8 @@
     "uncheckLabel": "Desmarcar {{title}}",
     "difficultyLabel": "Dificuldade: {{level}}",
     "openLabel": "Abrir {{title}}",
+    "reorderHint": "Segure e arraste para mudar a ordem",
+    "reorderFailed": "Não foi possível salvar a nova ordem",
     "swipeComplete": "Concluir",
     "swipeUndo": "Desfazer",
     "swipeEdit": "Editar",
@@ -107,6 +109,7 @@
     "emptyHint": "Tarefas valem uma vez só. Toque no + para criar a primeira; as concluídas ficam no histórico.",
     "all": "Todas",
     "noCategory": "Sem categoria",
+    "reorderHint": "Segure uma categoria e arraste para mudar a ordem",
     "filter": "Categoria",
     "editCategories": "Editar categorias",
     "historyNotice": "Tarefas concluídas saem desta lista e ficam no histórico, em Perfil."
@@ -526,6 +529,15 @@
     "music": "Músicas geradas com inteligência artificial (Google Flow Music) para o Next Journey; não fazem parte da licença MIT do código. Efeitos sonoros do próprio projeto."
   },
   "categories": {
+    "reorderHint": "Toque para editar. Segure e arraste para mudar a ordem.",
+    "counter": "{{count}} de {{max}} categorias",
+    "newTitle": "Nova categoria",
+    "editTitle": "Editar categoria",
+    "editNamed": "Editar categoria {{name}}",
+    "updated": "Categoria atualizada.",
+    "deleteTitle": "Excluir {{name}}",
+    "deleteConfirm": "Excluir e mover os itens",
+    "reorderFailed": "Não foi possível salvar a nova ordem.",
     "renamed": "Categoria renomeada.",
     "removed": "Categoria removida.",
     "added": "Categoria criada.",
@@ -578,6 +590,8 @@
   },
   "progress": {
     "label": "Progresso da história",
+    "collapse": "Minimizar o progresso",
+    "expand": "Mostrar o progresso completo",
     "chapter": "Capítulo {{number}}: {{title}}",
     "storyDone": "História concluída",
     "level": "Nível {{level}}",
