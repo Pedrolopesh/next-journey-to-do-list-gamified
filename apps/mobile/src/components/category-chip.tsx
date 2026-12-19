@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, ledge, radius, size, softGlow, space } from '@/theme';
+import { colors, fontSize, ledge, radius, size, softGlow, space, textOnCategory } from '@/theme';
 
 /**
  * A category as it looks in the filters of the item lists (the selected state): the game button
@@ -12,7 +12,12 @@ export function CategoryChip({ name, color }: { name: string; color: string }) {
       style={[
         styles.chip,
         ledge(color, true),
-        { backgroundColor: color, borderColor: color, ...softGlow(color, { strength: 0.6 }) },
+        {
+          backgroundColor: color,
+          borderColor: color,
+          color: textOnCategory(color),
+          ...softGlow(color, { strength: 0.6 }),
+        },
       ]}
       numberOfLines={1}
     >
