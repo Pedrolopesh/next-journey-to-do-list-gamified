@@ -75,3 +75,15 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **What happened:** the scenery strip of the desktop board showed the character, the moon and the clouds stretched sideways. The canvas was measured only when the scene was created or shown, so widening the window or a late layout scaled the old picture to the new width.
 - **Rule:** anything drawn on a canvas observes the size of its own element (`ResizeObserver`), then resizes and redraws, also while the animation is paused.
 - **Check:** `apps/web/src/qg/scene.test.ts`, "area size". When the banner changes, open it at 390x220 and widen it to a low strip (for example 2528x200): circles stay round.
+
+## 14. Gesture components need the gesture root view
+
+- **What happened:** the swipe actions on list rows passed every unit test, because the tests replace the swipeable row with a mock, but the app in development threw "GestureDetector must be used as a descendant of GestureHandlerRootView" on every list screen. In a release build the same gap makes the gestures silently not work.
+- **Rule:** the root layout wraps the whole app in `GestureHandlerRootView`; any screen that uses `react-native-gesture-handler` components relies on it.
+- **Check:** `apps/mobile/src/app/__tests__/root-layout.test.tsx` asserts the root view is there. When a new gesture component appears, open its screen in the app (Expo Go or a build), not only in tests.
+
+## 15. The side a swipe reports is where the row went
+
+- **What happened:** dragging a list row with the finger to the left, which should only show "edit" and "delete", completed the item. The swipe library reports the side the row moved to, and the code read it as the side of the panel. The buttons also looked cut and as rounded as the card, because the panel was uncovered by the row instead of coming out with it.
+- **Rule:** a gesture callback is tested with the direction the library really sends, and a swipe panel moves together with the row and keeps its own shape, apart from the row by a gap.
+- **Check:** `apps/mobile/src/components/__tests__/swipe-row.test.tsx` calls `onSwipeableOpen` with both directions. For the look, drag a row in a browser with real mouse events (left, right, back, tap on each button) and read the screenshots.

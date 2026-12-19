@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { configError, restoreSession } from '@/api/client';
 import { useMe } from '@/api/queries';
@@ -215,18 +216,22 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StatusBar style="light" />
-      <AppFrame>
-        <Gate />
-        <ConfettiHost />
-        <ToastHost />
-      </AppFrame>
-      <BackgroundMusic />
+      {/* The swipe gestures of the list rows only work under this root view */}
+      <GestureHandlerRootView style={styles.root}>
+        <StatusBar style="light" />
+        <AppFrame>
+          <Gate />
+          <ConfettiHost />
+          <ToastHost />
+        </AppFrame>
+        <BackgroundMusic />
+      </GestureHandlerRootView>
     </QueryClientProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   splash: {
     flex: 1,
     alignItems: 'center',
