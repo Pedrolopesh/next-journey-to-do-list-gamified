@@ -32,47 +32,34 @@ describe('Pills', () => {
       { value: 'study', label: 'Estudo' },
     ];
     const entry = (value: string) =>
-      (
-        jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<
-          string,
-          { onSize: (size: number) => void; onDrop: (translation: number) => void }
-        >
-      )[`pill-${value}`] as {
-        onSize: (size: number) => void;
-        onDrop: (translation: number) => void;
-      };
+      (jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<string, unknown>)[
+        `pill-${value}`
+      ] as { onMove: (to: number) => void; index: number; count: number };
 
     const draggable = async (onReorder: jest.Mock) => {
       await render(
         <Pills scroll value="all" onChange={jest.fn()} options={options} onReorder={onReorder} />,
       );
-      for (const value of ['home', 'work', 'study']) entry(value).onSize(100);
     };
 
-    it('sends the new order of the values, with the first option kept out of the drag', async () => {
+    it('numbers the draggable pills without the first option', async () => {
+      await draggable(jest.fn());
+      expect(entry('home')).toMatchObject({ index: 0, count: 3 });
+      expect(entry('study')).toMatchObject({ index: 2, count: 3 });
+      expect(
+        (jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<string, unknown>)[
+          'pill-all'
+        ],
+      ).toBeUndefined();
+    });
+
+    it('sends the new order of the values when a pill is dropped on another place', async () => {
       const onReorder = jest.fn();
       await draggable(onReorder);
-      // "Casa" dragged far to the right goes after "Estudo"
       await act(async () => {
-        entry('home').onDrop(400);
+        entry('home').onMove(2);
       });
       expect(onReorder).toHaveBeenCalledWith(['work', 'study', 'home']);
-    });
-
-    it('does not reorder for a small move', async () => {
-      const onReorder = jest.fn();
-      await draggable(onReorder);
-      await act(async () => {
-        entry('work').onDrop(10);
-      });
-      expect(onReorder).not.toHaveBeenCalled();
-    });
-
-    it('the "all" option is not draggable, and nothing is without onReorder', async () => {
-      await draggable(jest.fn());
-      expect(
-        jest.requireMock('@/components/hold-drag').holdDragMock.byId['pill-all'],
-      ).toBeUndefined();
     });
   });
 });

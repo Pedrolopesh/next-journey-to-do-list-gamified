@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { toApiError } from '@/api/errors';
-import { useCategories, useCategoryMutations } from '@/api/queries';
+import { useCategories, useCategoryMutations, useReorderCategories } from '@/api/queries';
 import { Button } from '@/components/button';
 import { CategoryChip } from '@/components/category-chip';
+import { HoldDrag, SortProvider } from '@/components/hold-drag';
 import { Pills } from '@/components/pills';
 import { ScreenFrame } from '@/components/screen-frame';
 import { TextField } from '@/components/text-field';
 import { toast } from '@/features/feedback/toast-store';
+import { moveEntry } from '@/features/items/reorder';
 import { colors, fontSize, radius, space } from '@/theme';
 
 /** Categories (RF-23): rename, create and delete up to 10, with a palette color. */
@@ -23,6 +25,8 @@ export default function CategoriesScreen() {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const reorder = useReorderCategories();
 
   const list = categories.data ?? [];
   const fail = (cause: unknown): void => {
@@ -38,88 +42,113 @@ export default function CategoriesScreen() {
   };
 
   return (
-    <ScreenFrame title={t('categories.title')}>
-      {list.map((category: Category) => (
-        <View key={category.id} style={styles.row}>
-          {editing?.id === category.id ? (
-            <View style={styles.editor}>
-              <TextField
-                label={t('categories.name')}
-                value={editing.name}
-                onChangeText={(value) => {
-                  setEditing({ id: category.id, name: value });
-                }}
-                maxLength={30}
-              />
-              <Button
-                label={t('common.save')}
-                loading={update.isPending}
-                onPress={() => {
-                  setError(null);
-                  update.mutate(
-                    { id: category.id, body: { name: editing.name.trim() } },
-                    {
-                      onSuccess: () => {
-                        setEditing(null);
-                        toast.success(t('categories.renamed'));
-                      },
-                      onError: fail,
-                    },
-                  );
-                }}
-              />
+    <ScreenFrame title={t('categories.title')} scrollEnabled={!dragging}>
+      <SortProvider>
+        {list.map((category: Category, index) => (
+          <HoldDrag
+            key={category.id}
+            axis="y"
+            group="categories"
+            index={index}
+            count={list.length}
+            gap={space[12]}
+            enabled={editing === null && deleting === null && list.length > 1}
+            dragId={`category-${category.id}`}
+            onActiveChange={setDragging}
+            onMove={(to) => {
+              reorder.mutate(
+                moveEntry(list, index, to).map((entry) => entry.id),
+                {
+                  onError: () => {
+                    toast.error(t('categories.reorderFailed'));
+                  },
+                },
+              );
+            }}
+          >
+            <View style={styles.row}>
+              {editing?.id === category.id ? (
+                <View style={styles.editor}>
+                  <TextField
+                    label={t('categories.name')}
+                    value={editing.name}
+                    onChangeText={(value) => {
+                      setEditing({ id: category.id, name: value });
+                    }}
+                    maxLength={30}
+                  />
+                  <Button
+                    label={t('common.save')}
+                    loading={update.isPending}
+                    onPress={() => {
+                      setError(null);
+                      update.mutate(
+                        { id: category.id, body: { name: editing.name.trim() } },
+                        {
+                          onSuccess: () => {
+                            setEditing(null);
+                            toast.success(t('categories.renamed'));
+                          },
+                          onError: fail,
+                        },
+                      );
+                    }}
+                  />
+                </View>
+              ) : (
+                <CategoryChip name={category.name} color={category.color} />
+              )}
+              {editing?.id !== category.id ? (
+                <View style={styles.actions}>
+                  <Button
+                    label={t('categories.rename')}
+                    variant="secondary"
+                    backdrop={colors.bg.surface}
+                    onPress={() => {
+                      setEditing({ id: category.id, name: category.name });
+                    }}
+                  />
+                  <Button
+                    label={t('categories.delete')}
+                    variant="secondary"
+                    backdrop={colors.bg.surface}
+                    onPress={() => {
+                      setError(null);
+                      setDeleting(category.id);
+                    }}
+                  />
+                </View>
+              ) : null}
+              {deleting === category.id ? (
+                <View style={styles.editor}>
+                  <Text style={styles.hint}>{t('categories.moveTo')}</Text>
+                  <Pills
+                    scroll
+                    label={t('categories.moveTo')}
+                    value={null}
+                    onChange={(destination) => {
+                      remove.mutate(
+                        { id: category.id, moveTo: destination },
+                        {
+                          onSuccess: () => {
+                            setDeleting(null);
+                            toast.success(t('categories.removed'));
+                          },
+                          onError: fail,
+                        },
+                      );
+                    }}
+                    options={list
+                      .filter((other) => other.id !== category.id)
+                      .map((other) => ({ value: other.id, label: other.name, color: other.color }))}
+                  />
+                </View>
+              ) : null}
             </View>
-          ) : (
-            <CategoryChip name={category.name} color={category.color} />
-          )}
-          {editing?.id !== category.id ? (
-            <View style={styles.actions}>
-              <Button
-                label={t('categories.rename')}
-                variant="secondary"
-                backdrop={colors.bg.surface}
-                onPress={() => {
-                  setEditing({ id: category.id, name: category.name });
-                }}
-              />
-              <Button
-                label={t('categories.delete')}
-                variant="secondary"
-                backdrop={colors.bg.surface}
-                onPress={() => {
-                  setError(null);
-                  setDeleting(category.id);
-                }}
-              />
-            </View>
-          ) : null}
-          {deleting === category.id ? (
-            <View style={styles.editor}>
-              <Text style={styles.hint}>{t('categories.moveTo')}</Text>
-              <Pills
-                scroll
-                label={t('categories.moveTo')}
-                value={null}
-                onChange={(destination) => {
-                  remove.mutate(
-                    { id: category.id, moveTo: destination },
-                    {
-                      onSuccess: () => {
-                        setDeleting(null);
-                        toast.success(t('categories.removed'));
-                      },
-                      onError: fail,
-                    },
-                  );
-                }}
-                options={list
-                  .filter((other) => other.id !== category.id)
-                  .map((other) => ({ value: other.id, label: other.name, color: other.color }))}
-              />
-            </View>
-          ) : null}
-        </View>
-      ))}
+          </HoldDrag>
+        ))}
+      </SortProvider>
+      {list.length > 1 ? <Text style={styles.hint}>{t('categories.reorderHint')}</Text> : null}
 
       {list.length < MAX_CATEGORIES ? (
         <View style={styles.new}>

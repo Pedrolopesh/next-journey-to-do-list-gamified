@@ -41,14 +41,16 @@ export function applyPartOrder(all: readonly string[], partOrder: readonly strin
  * one under its center, and never outside the list: dragging far past an end puts it at that end.
  */
 export function dropIndex(sizes: readonly number[], from: number, translation: number): number {
+  'worklet';
   const size = sizes[from];
   if (size === undefined || sizes.length === 0) return from;
-  const start = sizes.slice(0, from).reduce((sum, value) => sum + value, 0);
+  let start = 0;
+  for (let i = 0; i < from; i++) start += sizes[i] ?? 0;
   const center = start + size / 2 + translation;
   let edge = 0;
-  for (const [index, value] of sizes.entries()) {
-    edge += value;
-    if (center < edge) return index;
+  for (let i = 0; i < sizes.length; i++) {
+    edge += sizes[i] ?? 0;
+    if (center < edge) return i;
   }
   return sizes.length - 1;
 }

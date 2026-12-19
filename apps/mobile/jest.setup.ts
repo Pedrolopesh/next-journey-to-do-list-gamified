@@ -68,15 +68,16 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 });
 
 // The hold-and-drag runs on the native gesture thread: the mock only renders the content and keeps the
-// props of each draggable entry, so a test can give its size and drop it where a finger would
+// props of each draggable entry, so a test can drop it on another place as a finger would
 jest.mock('@/components/hold-drag', () => {
-  const mock = { byId: {} as Record<string, Record<string, (...args: number[]) => void>> };
+  const mock = { byId: {} as Record<string, unknown> };
   return {
     __esModule: true,
     HoldDrag: (props: { dragId?: string; children?: unknown }) => {
-      if (props.dragId) mock.byId[props.dragId] = props as never;
+      if (props.dragId) mock.byId[props.dragId] = props;
       return props.children as never;
     },
+    SortProvider: (props: { children?: unknown }) => props.children as never,
     holdDragMock: mock,
   };
 });

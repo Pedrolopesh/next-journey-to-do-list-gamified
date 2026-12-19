@@ -12,14 +12,11 @@ const mockReorderItems = jest.fn();
 const mockReorderCategories = jest.fn();
 /** The draggable entries on screen by id: what gives their size and what a drop calls. */
 const entry = (id: string) =>
-  (
-    jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<
-      string,
-      Record<string, (...args: number[]) => void>
-    >
-  )[id] as {
-    onSize: (size: number) => void;
-    onDrop: (translation: number) => void;
+  (jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<string, unknown>)[id] as {
+    onMove: (to: number) => void;
+    index: number;
+    count: number;
+    group: string;
   };
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -192,42 +189,28 @@ describe('ItemListScreen', () => {
       await render(
         <ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" groupByCategory />,
       );
-      // every row is 100 tall (plus the gap the screen adds)
-      for (const id of ['a', 'b', 'c']) entry(`item-${id}`).onSize(100);
     };
+
+    it('tells each row its place among the rows of its own category', async () => {
+      await grouped();
+      expect(entry('item-a')).toMatchObject({ index: 0, count: 2, group: 'home' });
+      expect(entry('item-c')).toMatchObject({ index: 1, count: 2, group: 'home' });
+      expect(entry('item-b')).toMatchObject({ index: 0, count: 1, group: 'work' });
+    });
 
     it('saves the order of the whole list when a row is dropped lower inside its category', async () => {
       await grouped();
       await act(async () => {
-        entry('item-a').onDrop(120);
+        entry('item-a').onMove(1);
       });
       // a goes after c; b (another category) keeps its place
       expect(mockReorderItems).toHaveBeenCalledWith(['c', 'b', 'a'], expect.anything());
     });
 
-    it('does nothing for a small move or a drop past the edge of its category', async () => {
-      await grouped();
-      await act(async () => {
-        entry('item-a').onDrop(20);
-        entry('item-a').onDrop(-500);
-      });
-      expect(mockReorderItems).not.toHaveBeenCalled();
-    });
-
-    it('keeps a row in its own category however far it is dragged', async () => {
-      await grouped();
-      await act(async () => {
-        entry('item-c').onDrop(900);
-      });
-      // c is the last of its category: far below is still the end of "Casa"
-      expect(mockReorderItems).not.toHaveBeenCalled();
-    });
-
     it('saves the order of the categories when a pill is dropped', async () => {
       await grouped();
-      for (const value of ['home', 'work']) entry(`pill-${value}`).onSize(100);
       await act(async () => {
-        entry('pill-home').onDrop(150);
+        entry('pill-home').onMove(1);
       });
       expect(mockReorderCategories).toHaveBeenCalledWith(['work', 'home'], expect.anything());
     });

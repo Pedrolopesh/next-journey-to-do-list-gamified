@@ -1,8 +1,8 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { HoldDrag } from '@/components/hold-drag';
-import { dropIndex, moveEntry } from '@/features/items/reorder';
+import { HoldDrag, SortProvider } from '@/components/hold-drag';
+import { moveEntry } from '@/features/items/reorder';
 import { colors, fontSize, ledge, radius, size, softGlow, space } from '@/theme';
 
 type Option<T extends string> = { value: T; label: string; color?: string; disabled?: boolean };
@@ -38,7 +38,6 @@ export function Pills<T extends string>({
 }: Props<T>) {
   // While a pill is held the list must not scroll under the finger
   const [dragging, setDragging] = useState(false);
-  const widths = useRef<number[]>([]);
   const draggable = scroll && onReorder !== undefined && options.length > 2;
   const movable = options.slice(1);
 
@@ -49,14 +48,14 @@ export function Pills<T extends string>({
       <HoldDrag
         key={option.value}
         axis="x"
+        group="pills"
+        index={at}
+        count={movable.length}
+        gap={space[8]}
         dragId={`pill-${option.value}`}
-        onSize={(width) => {
-          widths.current[at] = width + space[8];
-        }}
         onActiveChange={setDragging}
-        onDrop={(translation) => {
-          const to = dropIndex(widths.current.slice(0, movable.length), at, translation);
-          if (to !== at) onReorder?.(moveEntry(movable, at, to).map((entry) => entry.value));
+        onMove={(to) => {
+          onReorder?.(moveEntry(movable, at, to).map((entry) => entry.value));
         }}
       >
         {pill}
@@ -105,16 +104,18 @@ export function Pills<T extends string>({
 
   if (scroll) {
     return (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        scrollEnabled={!dragging}
-        style={styles.scroller}
-        contentContainerStyle={[styles.row, styles.scrollRow]}
-        showsVerticalScrollIndicator={false}
-      >
-        {content}
-      </ScrollView>
+      <SortProvider>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEnabled={!dragging}
+          style={styles.scroller}
+          contentContainerStyle={[styles.row, styles.scrollRow]}
+          showsVerticalScrollIndicator={false}
+        >
+          {content}
+        </ScrollView>
+      </SortProvider>
     );
   }
   return (
