@@ -71,6 +71,9 @@ overrides:
   'glob@<14.0.6': '>=14.0.6 <15'
   # Selector parser used by react-native-svg through css-select; the fixed release is on the 8.x line
   css-what: '>=8.1.0 <9'
+  # Regular expression DoS fixes, each in the same major line (both lines are in the tree)
+  'semver@>=6.0.0 <7.0.0': '>=6.3.2 <7'
+  'semver@>=7.0.0 <8.0.0': '>=7.8.6 <8'
   # Source map content leak in the minifier (Vitest coverage and Metro), same major line
   terser: '>=5.51.3 <6'
   'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
