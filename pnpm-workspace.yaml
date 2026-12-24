@@ -45,7 +45,7 @@ minimumReleaseAgeExclude:
 
 # Fixes for vulnerabilities in transitive dependencies of the Prisma CLI (development tooling only).
 overrides:
-  mysql2: '>=3.23.1'
+  mysql2: '>=3.25.0'
   deepmerge-ts: '>=8.0.0'
   effect: '>=3.22.1 <4'
   # Fixes for development tooling (Expo and Vite) with a published fixed version
