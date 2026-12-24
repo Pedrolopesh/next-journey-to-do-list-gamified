@@ -75,3 +75,7 @@ overrides:
   terser: '>=5.51.3 <6'
   'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
   'ws@>=8.0.0 <8.23.0': '>=8.23.1 <9'
+  # Denial of service fixes with a published fixed version: the HTML parser used by jsdom (tests only)
+  # and the DOM utilities used by css-select through react-native-svg
+  'parse5@>=7.0.0 <8.1.1': '>=8.1.1 <9'
+  'domutils@<4.1.0': '>=4.1.0 <5'
