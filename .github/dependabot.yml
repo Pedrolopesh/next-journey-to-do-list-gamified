@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # A native module that needs a store build: its own pull request, so it does not hold the rest back.
+      # A dependency goes to the first group that matches it, so this group comes first.
+      netinfo:
+        patterns: ['@react-native-community/netinfo']
       minor-and-patch:
         update-types: [minor, patch]
     # Majors are planned work, not automatic bumps
