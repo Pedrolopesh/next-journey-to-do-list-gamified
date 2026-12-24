@@ -13,18 +13,18 @@
     "@expo-google-fonts/pixelify-sans": "0.4.2",
     "@nextjourney/eslint-config": "workspace:*",
     "@nextjourney/tsconfig": "workspace:*",
-    "@storybook/react-native-web-vite": "10.6.10",
-    "@tabler/icons-react-native": "^3.56.0",
+    "@storybook/react-native-web-vite": "10.6.11",
+    "@tabler/icons-react-native": "^3.61.0",
     "@types/node": "^24.19.5",
-    "@types/react": "~19.3.3",
+    "@types/react": "~19.3.4",
     "eslint": "^9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": "0.88.0",
     "react-native-web": "^0.21.4",
-    "storybook": "10.6.10",
+    "storybook": "10.6.11",
     "typescript": "~6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   },
   "dependencies": {
     "@nextjourney/contracts": "workspace:*",
