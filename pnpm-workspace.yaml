@@ -45,7 +45,7 @@ minimumReleaseAgeExclude:
 
 # Fixes for vulnerabilities in transitive dependencies of the Prisma CLI (development tooling only).
 overrides:
-  mysql2: '>=3.23.1'
+  mysql2: '>=3.25.0'
   deepmerge-ts: '>=8.0.0'
   effect: '>=3.22.1 <4'
   # Fixes for development tooling (Expo and Vite) with a published fixed version
@@ -75,3 +75,10 @@ overrides:
   terser: '>=5.51.3 <6'
   'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
   'ws@>=8.0.0 <8.23.0': '>=8.23.1 <9'
+  # Regular expression DoS fixes for node-semver, each in the same major line (both lines are in the tree)
+  'semver@>=6.0.0 <7.0.0': '>=6.3.2 <7'
+  'semver@>=7.0.0 <8.0.0': '>=7.8.6 <8'
+  # Denial of service fixes with a published fixed version: the HTML parser used by jsdom (tests only)
+  # and the DOM utilities used by css-select through react-native-svg
+  'parse5@>=7.0.0 <8.1.1': '>=8.1.1 <9'
+  'domutils@<4.1.0': '>=4.1.0 <5'
