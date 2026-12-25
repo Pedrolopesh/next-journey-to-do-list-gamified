@@ -14,14 +14,14 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: Test Lab device (gcloud --device value). Virtual devices use the larger quota
+        description: Test Lab device (gcloud --device value; without version the default one is used). Virtual devices use the larger quota
         type: string
-        default: model=Pixel2,version=30,locale=pt_BR,orientation=portrait
+        default: model=MediumPhone.arm,locale=pt_BR,orientation=portrait
       abi:
-        description: Processor of the device (x86_64 for virtual devices, arm64-v8a for physical ones)
+        description: Processor of the device (the virtual devices offered by Test Lab are arm64-v8a; some older models are x86_64)
         type: choice
-        options: [x86_64, arm64-v8a]
-        default: x86_64
+        options: [arm64-v8a, x86_64]
+        default: arm64-v8a
       timeout:
         description: How long the Robo test explores the app
         type: string
@@ -65,7 +65,7 @@ jobs:
           if ! gcloud firebase test android models describe "$model" --project "$TEST_PROJECT" > /dev/null; then
             echo "::error::Model '$model' is not available. Available models:"
             gcloud firebase test android models list --project "$TEST_PROJECT" \
-              --format="table(MODEL_ID, FORM, SUPPORTED_VERSION_IDS.join(','))"
+              --format="table(id, form, supportedVersionIds.join(' '))"
             exit 1
           fi
 
