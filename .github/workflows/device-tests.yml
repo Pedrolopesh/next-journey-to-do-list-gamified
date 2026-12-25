@@ -1,0 +1,125 @@
+name: Device tests
+
+# Builds an installable Android APK of the app and runs a Robo test on a Firebase Test Lab device: the
+# test opens the app and explores its screens by itself, and the run fails if the app crashes or does
+# not respond. It is a smoke check of the real app on a device, not a check of each flow.
+# Runs only by hand from the Actions tab and only on main: the Google Cloud trust (workload identity
+# federation, no stored key) accepts tokens from this repository on main only.
+# Needs the repository variables GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT,
+# FIREBASE_TEST_PROJECT and DEVICE_TEST_API_URL (identifiers and a public URL, not secrets). The app
+# is built against the dev API, never production. Without a sign-in the Robo test only reaches the
+# screens that need no account: it checks that the app starts and does not crash there.
+# Free quota of Test Lab: a handful of runs a day.
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Test Lab device (gcloud --device value). Virtual devices use the larger quota
+        type: string
+        default: model=Pixel2,version=30,locale=pt_BR,orientation=portrait
+      abi:
+        description: Processor of the device (x86_64 for virtual devices, arm64-v8a for physical ones)
+        type: choice
+        options: [x86_64, arm64-v8a]
+        default: x86_64
+      timeout:
+        description: How long the Robo test explores the app
+        type: string
+        default: 3m
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-tests
+  cancel-in-progress: false
+
+jobs:
+  robo:
+    # The button can be pressed on any branch: only main matches the Google Cloud trust condition
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for a short-lived token that Google Cloud verifies
+    env:
+      WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      TEST_PROJECT: ${{ vars.FIREBASE_TEST_PROJECT }}
+      APP_VARIANT: production
+      # Bundled into the app by the build (the production variant refuses to start without an https URL)
+      EXPO_PUBLIC_API_URL: ${{ vars.DEVICE_TEST_API_URL }}
+    steps:
+      - name: Check the Google Cloud settings
+        run: |
+          for name in WORKLOAD_IDENTITY_PROVIDER SERVICE_ACCOUNT TEST_PROJECT EXPO_PUBLIC_API_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository variable for $name"
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - run: pnpm install --frozen-lockfile --filter @nextjourney/mobile...
+
+      # The native project is generated from app.config.ts (it is not stored in the repository).
+      # The release build is signed with the debug key of the Expo template: fine for a test device,
+      # never for a store. Only the processor of the chosen device is built, to keep the build short.
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        env:
+          ABI: ${{ inputs.abi }}
+        run: ./gradlew assembleRelease --no-daemon "-PreactNativeArchitectures=$ABI"
+
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      # Authenticates only after the build: the build scripts and the dependencies never see the token
+      - name: Check the device
+        env:
+          DEVICE: ${{ inputs.device }}
+        run: |
+          model=$(printf '%s' "$DEVICE" | tr ',' '\n' | sed -n 's/^model=//p')
+          gcloud firebase test android models describe "$model" --project "$TEST_PROJECT" > /dev/null
+
+      - name: Robo test on Test Lab
+        env:
+          DEVICE: ${{ inputs.device }}
+          TIMEOUT: ${{ inputs.timeout }}
+        run: |
+          apks=(apps/mobile/android/app/build/outputs/apk/release/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one APK, found ${#apks[@]}"
+            exit 1
+          fi
+          apk="${apks[0]}"
+          echo "APK: $apk"
+          gcloud firebase test android run \
+            --project "$TEST_PROJECT" \
+            --type robo \
+            --app "$apk" \
+            --device "$DEVICE" \
+            --timeout "$TIMEOUT" \
+            --no-record-video
