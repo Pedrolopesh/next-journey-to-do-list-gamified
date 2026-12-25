@@ -75,9 +75,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --filter @nextjourney/mobile...
 
-      # The app imports this workspace package from its build output, which is not stored in git
-      - name: Build the shared contracts
-        run: pnpm --filter @nextjourney/contracts build
+      # Same step the store build runs on Expo: builds the workspace packages the app imports from their
+      # build output and copies the banner into the app assets (none of it is stored in git)
+      - name: Prepare the workspace packages
+        run: pnpm --filter @nextjourney/mobile run eas-build-post-install
 
       # The native project is generated from app.config.ts (it is not stored in the repository).
       # The release build is signed with the debug key of the Expo template: fine for a test device,
