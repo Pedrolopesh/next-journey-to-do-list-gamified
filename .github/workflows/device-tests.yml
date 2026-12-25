@@ -75,6 +75,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --filter @nextjourney/mobile...
 
+      # The app imports this workspace package from its build output, which is not stored in git
+      - name: Build the shared contracts
+        run: pnpm --filter @nextjourney/contracts build
+
       # The native project is generated from app.config.ts (it is not stored in the repository).
       # The release build is signed with the debug key of the Expo template: fine for a test device,
       # never for a store. Only the processor of the chosen device is built, to keep the build short.
