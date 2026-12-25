@@ -35,7 +35,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  device:
+    # Quick check before the long build: the Google Cloud trust works and the device exists. No project code
+    # runs here. When the model is not available it prints the models that are.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      TEST_PROJECT: ${{ vars.FIREBASE_TEST_PROJECT }}
+    steps:
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Check the device
+        env:
+          DEVICE: ${{ inputs.device }}
+        run: |
+          model=$(printf '%s' "$DEVICE" | tr ',' '\n' | sed -n 's/^model=//p')
+          if ! gcloud firebase test android models describe "$model" --project "$TEST_PROJECT" > /dev/null; then
+            echo "::error::Model '$model' is not available. Available models:"
+            gcloud firebase test android models list --project "$TEST_PROJECT" \
+              --format="table(MODEL_ID, FORM, SUPPORTED_VERSION_IDS.join(','))"
+            exit 1
+          fi
+
   robo:
+    needs: device
     # The button can be pressed on any branch: only main matches the Google Cloud trust condition
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -102,13 +137,6 @@ jobs:
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
       # Authenticates only after the build: the build scripts and the dependencies never see the token
-      - name: Check the device
-        env:
-          DEVICE: ${{ inputs.device }}
-        run: |
-          model=$(printf '%s' "$DEVICE" | tr ',' '\n' | sed -n 's/^model=//p')
-          gcloud firebase test android models describe "$model" --project "$TEST_PROJECT" > /dev/null
-
       - name: Robo test on Test Lab
         env:
           DEVICE: ${{ inputs.device }}
