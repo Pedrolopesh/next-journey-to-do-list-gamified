@@ -135,5 +135,6 @@ jobs:
             apps/mobile/.maestro/relatorio.xml
             ~/.maestro/tests
             ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/ui-diagnostics
           retention-days: 3
           if-no-files-found: warn
