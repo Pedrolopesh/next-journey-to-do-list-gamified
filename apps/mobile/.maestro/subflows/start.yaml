@@ -2,6 +2,7 @@
 # (gallery, history) that a previous run may have left open.
 appId: br.com.wetechhub.app.dev
 ---
+- runFlow: skip-tutorial.yaml
 - runFlow: close-achievement.yaml
 - runFlow: close-form.yaml
 - runFlow:
