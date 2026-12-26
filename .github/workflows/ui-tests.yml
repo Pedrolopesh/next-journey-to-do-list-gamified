@@ -5,7 +5,8 @@ name: UI tests
 # runner, the app is built against them and the emulator reaches them through its host address. No secret, no
 # cloud device and no real mailbox is involved: the sign-in code is stored straight in the throwaway database by
 # the same script that developers run locally (apps/mobile/scripts/ui-tests.mjs, which refuses any non-local API).
-# Runs only by hand from the Actions tab. It uses the debug-key signed development variant of the app.
+# Runs only by hand from the Actions tab. It uses the development build of the app (the one developers use, which loads
+# its JavaScript from a Metro server started on the runner), because the app refuses plain http in a release bundle.
 on:
   workflow_dispatch:
     inputs:
@@ -87,18 +88,24 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform android --no-install --clean
 
-      # Release builds refuse plain http. The generated Android project is thrown away with the runner, so the
-      # local API address is allowed only here and never reaches a store build.
-      - name: Allow the local API address in this build
+      - name: Build the development APK
         working-directory: apps/mobile/android
-        run: |
-          manifest=app/src/main/AndroidManifest.xml
-          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest"
-          grep -c 'usesCleartextTraffic="true"' "$manifest" | grep -qx 1
+        run: ./gradlew assembleDebug --no-daemon "-PreactNativeArchitectures=x86_64"
 
-      - name: Build the APK
-        working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease --no-daemon "-PreactNativeArchitectures=x86_64"
+      # The development build loads its JavaScript from Metro. The first bundle takes minutes, so it is built now
+      # (by asking for it) and not while the first flow waits for the app.
+      - name: Start Metro and warm the bundle
+        working-directory: apps/mobile
+        run: |
+          CI=1 setsid nohup npx expo start --dev-client --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8081/status 2>/dev/null | grep -q running && break
+            sleep 2
+          done
+          launch="$(curl -fsS -H 'expo-platform: android' http://127.0.0.1:8081 | python3 -c 'import json,sys; print(json.load(sys.stdin)["launchAsset"]["url"])')"
+          # The manifest may name another host of the runner: the bundle is asked for on the loopback
+          path="${launch#*://*/}"
+          curl -fsS -o /dev/null --max-time 900 "http://127.0.0.1:8081/$path"
 
       - name: Install Maestro
         run: |
@@ -135,6 +142,7 @@ jobs:
             apps/mobile/.maestro/relatorio.xml
             ~/.maestro/tests
             ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/metro.log
             ${{ runner.temp }}/ui-diagnostics
           retention-days: 3
           if-no-files-found: warn
