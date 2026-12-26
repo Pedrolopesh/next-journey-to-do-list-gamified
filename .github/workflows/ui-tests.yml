@@ -1,0 +1,136 @@
+name: UI tests
+
+# Runs the Maestro flows of the app (apps/mobile/.maestro) on an Android emulator inside the runner, signed in
+# with a throwaway test account. Everything is local to the job: a PostgreSQL database and the API run on the
+# runner, the app is built against them and the emulator reaches them through its host address. No secret, no
+# cloud device and no real mailbox is involved: the sign-in code is stored straight in the throwaway database by
+# the same script that developers run locally (apps/mobile/scripts/ui-tests.mjs, which refuses any non-local API).
+# Runs only by hand from the Actions tab. It uses the debug-key signed development variant of the app.
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: Comma separated Maestro flow files to run, in order (empty runs all of them)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Ephemeral database of this job, discarded with the runner
+  DATABASE_URL: postgresql://ci:ci-senha-descartavel@127.0.0.1:5432/nextjourney_ui # scan-allow: ephemeral credential
+  API_PORT: '3010'
+  # The Android emulator reaches the runner's loopback through 10.0.2.2
+  EXPO_PUBLIC_API_URL: http://10.0.2.2:3010
+  MAESTRO_VERSION: cli-2.14.0
+  MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Throwaway database (runner PostgreSQL)
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE ci WITH LOGIN SUPERUSER PASSWORD 'ci-senha-descartavel'" # scan-allow: ephemeral credential
+          sudo -u postgres createdb -O ci nextjourney_ui
+          pg_isready -h 127.0.0.1 -p 5432 -d nextjourney_ui -U ci
+
+      - name: Build and start the API
+        env:
+          NODE_ENV: development
+          PORT: ${{ env.API_PORT }}
+        run: |
+          pnpm exec turbo run build --filter=@nextjourney/api...
+          pnpm --filter @nextjourney/api run db:deploy
+          # Random secret for this run only; no email key, so no email is sent
+          JWT_ACCESS_SECRET="$(openssl rand -base64 48)" setsid nohup pnpm --filter @nextjourney/api start:prod > "$RUNNER_TEMP/api.log" 2>&1 & # scan-allow: ephemeral credential
+          for _ in $(seq 1 30); do
+            curl -fsS "http://127.0.0.1:$API_PORT/health" > /dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          echo "::error::The API did not start"
+          tail -n 50 "$RUNNER_TEMP/api.log"
+          exit 1
+
+      - name: Prepare the workspace packages
+        run: pnpm --filter @nextjourney/mobile run eas-build-post-install
+
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+
+      # Release builds refuse plain http. The generated Android project is thrown away with the runner, so the
+      # local API address is allowed only here and never reaches a store build.
+      - name: Allow the local API address in this build
+        working-directory: apps/mobile/android
+        run: |
+          manifest=app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest"
+          grep -c 'usesCleartextTraffic="true"' "$manifest" | grep -qx 1
+
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon "-PreactNativeArchitectures=x86_64"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-dist"
+          echo "MAESTRO_BIN=$RUNNER_TEMP/maestro-dist/maestro/bin/maestro" >> "$GITHUB_ENV"
+
+      # The emulator needs hardware acceleration, which the runner exposes through /dev/kvm
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        env:
+          UI_FLOW: ${{ inputs.flows }}
+          E2E_API_URL: http://127.0.0.1:3010
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/ui-tests-ci.sh
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests-report
+          path: |
+            apps/mobile/.maestro/relatorio.xml
+            ~/.maestro/tests
+          retention-days: 3
+          if-no-files-found: warn
