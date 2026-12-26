@@ -1,0 +1,11 @@
+# Skips the guided tutorial that opens over the Home of a new account (6 steps, "Pular tutorial"). Safe to call at
+# any time: it only acts when the tutorial is on screen.
+appId: br.com.wetechhub.app.dev
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: 'Pular tutorial'
+    commands:
+      - tapOn: 'Pular tutorial'
