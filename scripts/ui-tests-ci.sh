@@ -26,4 +26,18 @@ adb install -r "${apk[0]}"
 adb reverse tcp:8081 tcp:8081
 adb shell am start -a android.intent.action.VIEW -d "nextjourney://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081" > /dev/null
 sleep 20
+
+# The development build shows the Expo developer menu introduction on its first launch, over the whole app.
+# This closes it once, outside the flows, which stay the same as the ones developers run.
+dismiss="$(mktemp -d)/dismiss-dev-menu.yaml"
+cat > "$dismiss" <<'YAML'
+appId: br.com.wetechhub.app.dev
+---
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'
+YAML
+"${MAESTRO_BIN:-maestro}" test "$dismiss"
 pnpm --filter @nextjourney/mobile test:ui
