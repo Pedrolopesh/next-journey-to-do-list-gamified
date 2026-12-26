@@ -8,6 +8,17 @@ if [ "${#apk[@]}" -ne 1 ]; then
   echo "Expected exactly one APK, found ${#apk[@]}" >&2
   exit 1
 fi
+
+# When a flow fails, keeps what the device showed and logged, to find out why the app did not get where the flow expected
+diag="${RUNNER_TEMP:-/tmp}/ui-diagnostics"
+mkdir -p "$diag"
+collect() {
+  adb exec-out screencap -p > "$diag/screen.png" 2>/dev/null || true
+  adb logcat -d -t 3000 > "$diag/logcat.txt" 2>/dev/null || true
+  adb shell dumpsys activity activities 2> /dev/null | grep -E "mResumedActivity|topResumedActivity" > "$diag/activity.txt" || true
+}
+trap collect EXIT
+
 # An empty input means every flow
 if [ -z "${UI_FLOW:-}" ]; then unset UI_FLOW; fi
 adb install -r "${apk[0]}"
