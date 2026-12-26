@@ -62,6 +62,15 @@ Conventions:
 - The flows depend on the previous one (same account, same order). The order is in `.maestro/config.yaml`.
 - Report of the last run: `apps/mobile/.maestro/relatorio.xml` (ignored by Git).
 
+## Device smoke test in the cloud (`device-tests.yml`)
+
+- Manual workflow, runs only from `main`. It builds the Android release APK on the runner and runs a Robo test on Firebase Test Lab (arm virtual device, 3 minutes by default).
+- Keyless authentication (workload identity federation) bound to this repository and to `main`; the project, provider and service account are repository variables, never committed.
+- The APK is kept as a workflow artifact for one day, to be tried by hand in the Test Lab console if a run fails.
+- The Robo test does not sign in, so it only checks that the production build opens and navigates without crashing. It does not replace the Maestro flows.
+- The service account needs the project-level basic Editor role besides the Test Lab one: the default results bucket is created by Test Lab and cannot be granted per bucket, and the Storage Admin and Storage Object User roles were tried and still got a 403 on upload. Use the project only for this job.
+- Firebase Test Lab is deprecated and shuts down on 2027-09-30. The replacement (Developer Device Platform) requires billing, so the decision to migrate or drop this job has to be made before that date.
+
 ## What is missing
 
 - Run layer 5 in CI: it needs a macOS runner with an emulator (slow and expensive); for now it runs before opening a PR.
