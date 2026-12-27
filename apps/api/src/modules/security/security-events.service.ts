@@ -14,7 +14,8 @@ export type SecurityEventType =
   | 'account_deleted'
   | 'data_exported'
   | 'personal_token_created'
-  | 'personal_token_revoked';
+  | 'personal_token_revoked'
+  | 'personal_token_scope_refused';
 
 type Context = {
   userId?: string;

@@ -24,3 +24,21 @@ All of them need the app session; none declares a token scope, so a personal tok
 - Scopes are the values of `PERSONAL_TOKEN_SCOPES` in `packages/contracts`. They are stored as text: the listing drops a stored scope that the code no longer knows, and renaming or removing a scope needs a data migration.
 - Creation and revocation are security events (`personal_token_created`, `personal_token_revoked`), with the account id and nothing else.
 - Deleting the account removes its tokens in the same transaction; the data export lists them (id, name, prefix, scopes, dates) and never the secret or the hash.
+
+## Authentication by token
+
+- `JwtAuthGuard` recognizes `Authorization: Bearer nj_pat_...`. It finds the token by id, compares the `sha256` of the secret in constant time, and refuses (`401`, always the same answer) a token that is malformed, unknown, revoked, expired or whose account was deleted.
+- Deny by default: a route is open to tokens only if it declares `@Scopes(...)` (`apps/api/src/common/scopes.decorator.ts`), and the token must hold all the listed scopes. Without the decorator or with a missing scope the answer is `403 INSUFFICIENT_SCOPE` and a `personal_token_scope_refused` event is recorded. A new route is therefore closed to tokens until someone releases it on purpose.
+- Account, sessions, token management, authentication and the other `/me` routes declare no scope, so they never accept a token. `test/personal-token-auth.e2e-spec.ts` walks every route of the application and fails if the released list changes or any other route answers a token with something other than `403`.
+- Limit of 60 requests per minute per token (`429 RATE_LIMITED`), counted in the same table as the other attempt limits. The app session and other tokens are not affected.
+- `lastUsedAt` is written at most once per minute per token, by a conditional update, so reads do not turn into writes.
+
+## Released routes
+
+| Scope              | Routes                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `items:read`       | `GET /items`                                                                                |
+| `items:write`      | `POST /items`, `PUT /items/order`, `PATCH` and `DELETE /items/:id`, check and uncheck       |
+| `categories:read`  | `GET /categories`                                                                           |
+| `categories:write` | `POST /categories`, `PUT /categories/order`, `PATCH` and `DELETE /categories/:id`           |
+| `progress:read`    | `GET /items/history`, `/home`, `/achievements`, `/stories`, the story timelines             |

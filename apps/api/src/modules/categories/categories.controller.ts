@@ -25,6 +25,7 @@ import {
 import type { z } from 'zod';
 
 import { CurrentUserId } from '../../common/current-user.decorator.js';
+import { Scopes } from '../../common/scopes.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CategoriesService } from './categories.service.js';
 
@@ -33,11 +34,13 @@ export class CategoriesController {
   constructor(@Inject(CategoriesService) private readonly categories: CategoriesService) {}
 
   @Get()
+  @Scopes('categories:read')
   list(@CurrentUserId() userId: string): Promise<Category[]> {
     return this.categories.list(userId);
   }
 
   @Post()
+  @Scopes('categories:write')
   create(
     @CurrentUserId() userId: string,
     @Body(new ZodValidationPipe(createCategoryRequestSchema)) body: CreateCategoryRequest,
@@ -47,6 +50,7 @@ export class CategoriesController {
 
   /** New order of the categories. Declared before `:id` so it is not read as an id. */
   @Put('order')
+  @Scopes('categories:write')
   @HttpCode(204)
   async reorder(
     @CurrentUserId() userId: string,
@@ -56,6 +60,7 @@ export class CategoriesController {
   }
 
   @Patch(':id')
+  @Scopes('categories:write')
   update(
     @CurrentUserId() userId: string,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -65,6 +70,7 @@ export class CategoriesController {
   }
 
   @Delete(':id')
+  @Scopes('categories:write')
   @HttpCode(204)
   async remove(
     @CurrentUserId() userId: string,

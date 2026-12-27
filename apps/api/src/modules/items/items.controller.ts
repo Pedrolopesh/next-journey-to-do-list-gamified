@@ -32,6 +32,7 @@ import {
 import { z } from 'zod';
 
 import { CurrentUserId } from '../../common/current-user.decorator.js';
+import { Scopes } from '../../common/scopes.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { ChecksService } from './checks.service.js';
 import { ItemsService } from './items.service.js';
@@ -49,6 +50,7 @@ export class ItemsController {
   ) {}
 
   @Get()
+  @Scopes('items:read')
   list(
     @CurrentUserId() userId: string,
     @Query(new ZodValidationPipe(listQuerySchema)) query: z.infer<typeof listQuerySchema>,
@@ -58,6 +60,7 @@ export class ItemsController {
 
   /** Task history. Declared before `:id` so it is not read as an id. */
   @Get('history')
+  @Scopes('progress:read')
   history(
     @CurrentUserId() userId: string,
     @Query(new ZodValidationPipe(historyQuerySchema)) query: HistoryQuery,
@@ -66,6 +69,7 @@ export class ItemsController {
   }
 
   @Post()
+  @Scopes('items:write')
   create(
     @CurrentUserId() userId: string,
     @Body(new ZodValidationPipe(createItemRequestSchema)) body: CreateItemRequest,
@@ -75,6 +79,7 @@ export class ItemsController {
 
   /** New order of one kind of item. Declared before `:id` so it is not read as an id. */
   @Put('order')
+  @Scopes('items:write')
   @HttpCode(204)
   async reorder(
     @CurrentUserId() userId: string,
@@ -84,6 +89,7 @@ export class ItemsController {
   }
 
   @Patch(':id')
+  @Scopes('items:write')
   update(
     @CurrentUserId() userId: string,
     @Param('id', new ParseUUIDPipe()) itemId: string,
@@ -93,6 +99,7 @@ export class ItemsController {
   }
 
   @Delete(':id')
+  @Scopes('items:write')
   @HttpCode(204)
   async remove(
     @CurrentUserId() userId: string,
@@ -102,6 +109,7 @@ export class ItemsController {
   }
 
   @Post(':id/checks')
+  @Scopes('items:write')
   @HttpCode(200)
   check(
     @CurrentUserId() userId: string,
@@ -112,6 +120,7 @@ export class ItemsController {
   }
 
   @Delete(':id/checks/:checkId')
+  @Scopes('items:write')
   undo(
     @CurrentUserId() userId: string,
     @Param('id', new ParseUUIDPipe()) itemId: string,
