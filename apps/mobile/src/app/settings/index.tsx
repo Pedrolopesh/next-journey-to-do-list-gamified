@@ -172,6 +172,12 @@ export default function SettingsScreen() {
               }}
             />
             <NavRow
+              label={t('tokens.title')}
+              onPress={() => {
+                router.push('/settings/tokens');
+              }}
+            />
+            <NavRow
               label={t('credits.title')}
               onPress={() => {
                 router.push('/settings/credits');

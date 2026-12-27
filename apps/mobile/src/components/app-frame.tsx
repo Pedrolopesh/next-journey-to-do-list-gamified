@@ -35,6 +35,7 @@ const PAGE_PATHS = [
   '/settings/character',
   '/settings/categories',
   '/settings/sessions',
+  '/settings/tokens',
   '/settings/credits',
   '/settings/delete-account',
 ];

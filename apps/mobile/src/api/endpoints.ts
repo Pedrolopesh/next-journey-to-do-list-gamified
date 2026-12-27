@@ -11,6 +11,9 @@ import {
   checkResultSchema,
   type CreateCategoryRequest,
   type CreateItemRequest,
+  type CreatePersonalTokenRequest,
+  type CreatePersonalTokenResponse,
+  createPersonalTokenResponseSchema,
   type DataExport,
   type DeleteAccountRequest,
   type EmailConfirmRequest,
@@ -28,6 +31,8 @@ import {
   type MeResponse,
   meResponseSchema,
   type PatchMeRequest,
+  type PersonalToken,
+  personalTokensResponseSchema,
   type Session,
   sessionsResponseSchema,
   type SocialLoginRequest,
@@ -75,6 +80,24 @@ export async function revokeSession(id: string): Promise<void> {
 
 export async function revokeAllSessions(): Promise<void> {
   await http.delete('/me/sessions');
+}
+
+// --- personal access tokens (the app session manages them; a token cannot)
+export async function fetchPersonalTokens(): Promise<PersonalToken[]> {
+  const { data } = await http.get<unknown>('/me/tokens');
+  return personalTokensResponseSchema.parse(data).tokens;
+}
+
+/** The response carries the full token value, which the server never shows again. */
+export async function createPersonalToken(
+  body: CreatePersonalTokenRequest,
+): Promise<CreatePersonalTokenResponse> {
+  const { data } = await http.post<unknown>('/me/tokens', body);
+  return createPersonalTokenResponseSchema.parse(data);
+}
+
+export async function revokePersonalToken(id: string): Promise<void> {
+  await http.delete(`/me/tokens/${id}`);
 }
 
 /** Export of the account's own data (LGPD). */

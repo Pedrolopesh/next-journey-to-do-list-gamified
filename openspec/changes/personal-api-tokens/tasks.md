@@ -21,17 +21,17 @@
 ## 4. Documentation
 
 - [x] 4.1 Serve the filtered OpenAPI specification in production and keep `/docs` off, with a test
-- [ ] 4.2 Create the public developer area on the website with the getting started guide, scopes, limits, errors and `curl` examples, and no sensitive data
-- [ ] 4.2a Render the endpoint reference from the filtered OpenAPI document at build time (read-only, no browser requests to the API), with a test that every released route appears
+- [x] 4.2 Create the public developer area on the website with the getting started guide, scopes, limits, errors and `curl` examples, and no sensitive data
+- [x] 4.2a Render the endpoint reference from the filtered OpenAPI document at build time (read-only, no browser requests to the API), with a test that every released route appears
 - [x] 4.3 Add a consistency test between documented and declared scopes
 - [x] 4.4 Write `docs/api/personal-access-tokens.md` and the ADR for the token format, deny by default and session-only management
 
 ## 5. App
 
-- [ ] 5.1 Add a Settings screen to create, list and revoke tokens, with loading, success and error feedback and pt-BR strings
-- [ ] 5.2 Show the value only once, with a copy button and a clear warning
+- [x] 5.1 Add a Settings screen to create, list and revoke tokens, with loading, success and error feedback and pt-BR strings
+- [x] 5.2 Show the value only once, with a copy button and a clear warning
 
 ## 6. Verification
 
-- [ ] 6.1 `pnpm run lint`, `typecheck`, `test`, `build` and `security` are green
+- [x] 6.1 `pnpm run lint`, `typecheck`, `test`, `build` and `security` are green
 - [ ] 6.2 Review the security checklist in CONTRIBUTING.md and record the result in the PR
