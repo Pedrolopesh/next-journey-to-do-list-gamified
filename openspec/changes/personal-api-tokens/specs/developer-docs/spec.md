@@ -1,38 +1,38 @@
 ## ADDED Requirements
 
-### Requirement: Especificação OpenAPI pública
+### Requirement: Public OpenAPI specification
 
-O sistema SHALL servir em produção, em rota pública de leitura, a especificação OpenAPI contendo somente as rotas acessíveis por token, e SHALL manter a interface interativa desligada em produção.
+The system SHALL serve in production, on a public read-only route, the OpenAPI specification containing only the routes reachable by token, and SHALL keep the interactive interface off in production.
 
-#### Scenario: Especificação em produção
+#### Scenario: Specification in production
 
-- **WHEN** alguém consulta a especificação sem autenticar
-- **THEN** recebe o documento com as rotas liberadas por escopo e sem rotas de conta, sessões ou autenticação
+- **WHEN** someone requests the specification without authenticating
+- **THEN** they receive the document with the routes released by scope and without account, session or authentication routes
 
-#### Scenario: Interface interativa
+#### Scenario: Interactive interface
 
-- **WHEN** alguém acessa `/docs` em produção
-- **THEN** a interface interativa não existe
+- **WHEN** someone opens `/docs` in production
+- **THEN** the interactive interface does not exist
 
-### Requirement: Página de documentação para desenvolvedores
+### Requirement: Developer documentation page
 
-O site SHALL ter uma página pública para quem integra, com como criar um token, autenticação, escopos, limites, formato de erro, exemplos de chamada e link para a especificação.
+The website SHALL have a public page for integrators with how to create a token, authentication, scopes, limits, the error format, call examples and a link to the specification.
 
-#### Scenario: Conteúdo mínimo
+#### Scenario: Minimum content
 
-- **WHEN** a página é aberta
-- **THEN** ela traz os escopos disponíveis, o limite por token, a validade e ao menos um exemplo de leitura e um de escrita
+- **WHEN** the page is opened
+- **THEN** it lists the available scopes, the per-token limit, the expiry and at least one read example and one write example
 
-#### Scenario: Sem dados sensíveis
+#### Scenario: No sensitive data
 
-- **WHEN** a página e os exemplos são lidos
-- **THEN** nenhum token real, endereço interno ou dado de pessoa aparece
+- **WHEN** the page and its examples are read
+- **THEN** no real token, internal address or personal data appears
 
-### Requirement: Consistência com o código
+### Requirement: Consistency with the code
 
-O sistema SHALL ter um teste que compara os escopos e rotas documentados com os declarados no código e falha quando divergem.
+The system SHALL have a test that compares the documented scopes and routes with the ones declared in the code and fails when they diverge.
 
-#### Scenario: Rota nova sem documentação
+#### Scenario: New route without documentation
 
-- **WHEN** uma rota ganha escopo e não aparece na especificação
-- **THEN** o teste falha
+- **WHEN** a route gains a scope and does not appear in the specification
+- **THEN** the test fails

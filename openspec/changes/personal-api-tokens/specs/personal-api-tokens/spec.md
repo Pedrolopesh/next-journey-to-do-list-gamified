@@ -1,86 +1,86 @@
 ## ADDED Requirements
 
-### Requirement: Criar token pessoal
+### Requirement: Create a personal token
 
-O sistema SHALL permitir que a pessoa autenticada pela sessão do app crie um token pessoal com nome, escopos e validade (30, 90 ou 365 dias), exibir o valor completo somente na resposta da criação e guardar apenas o hash do segredo.
+The system SHALL let a person authenticated by the app session create a personal token with a name, scopes and an expiry (30, 90 or 365 days), show the full value only in the creation response and store only the hash of the secret.
 
-#### Scenario: Criação bem-sucedida
+#### Scenario: Successful creation
 
-- **WHEN** a pessoa cria um token com nome, escopos válidos e validade de 90 dias
-- **THEN** a resposta traz o valor completo uma única vez, com o prefixo `nj_pat_`, e o banco guarda só o hash
+- **WHEN** the person creates a token with a name, valid scopes and a 90-day expiry
+- **THEN** the response contains the full value once, with the `nj_pat_` prefix, and the database stores only the hash
 
-#### Scenario: Limite de tokens ativos
+#### Scenario: Active token limit
 
-- **WHEN** a conta já tem 10 tokens ativos e tenta criar mais um
-- **THEN** a criação é recusada com erro de validação e nenhum token é criado
+- **WHEN** the account already has 10 active tokens and tries to create another
+- **THEN** the creation is refused with a validation error and no token is created
 
-#### Scenario: Escopo desconhecido
+#### Scenario: Unknown scope
 
-- **WHEN** o pedido traz um escopo que não existe
-- **THEN** a criação é recusada
+- **WHEN** the request includes a scope that does not exist
+- **THEN** the creation is refused
 
-#### Scenario: Criar com token
+#### Scenario: Create with a token
 
-- **WHEN** a requisição de criação vem autenticada por um token pessoal
-- **THEN** a resposta é `403` e nada é criado
+- **WHEN** the creation request is authenticated by a personal token
+- **THEN** the response is `403` and nothing is created
 
-### Requirement: Listar e revogar tokens
+### Requirement: List and revoke tokens
 
-O sistema SHALL listar apenas os tokens da própria conta, sem o segredo, com nome, prefixo curto, escopos, datas e último uso, e SHALL revogar um token na hora, tratando repetir o pedido como sucesso e respondendo `404` para id inexistente ou de outra conta.
+The system SHALL list only the tokens of the caller's own account, without the secret, with name, short prefix, scopes, dates and last use, and SHALL revoke a token immediately, treating a repeated request as success and answering `404` for an unknown id or one that belongs to another account.
 
-#### Scenario: Lista sem segredo
+#### Scenario: Listing without secrets
 
-- **WHEN** a pessoa lista os tokens
-- **THEN** nenhum item traz o segredo nem o hash
+- **WHEN** the person lists their tokens
+- **THEN** no item contains the secret or the hash
 
-#### Scenario: Token de outra conta
+#### Scenario: Token of another account
 
-- **WHEN** a pessoa tenta revogar um token de outra conta
-- **THEN** a resposta é `404`
+- **WHEN** the person tries to revoke a token of another account
+- **THEN** the response is `404`
 
-#### Scenario: Revogação imediata
+#### Scenario: Immediate revocation
 
-- **WHEN** um token é revogado e usado em seguida
-- **THEN** a requisição é recusada com `401`
+- **WHEN** a token is revoked and used right after
+- **THEN** the request is refused with `401`
 
-### Requirement: Autenticar com token e escopos
+### Requirement: Authenticate with a token and scopes
 
-O sistema SHALL aceitar o token no cabeçalho `Authorization: Bearer` somente em rotas que declaram escopo, SHALL exigir que o token tenha todos os escopos da rota e SHALL recusar token em qualquer rota sem escopo declarado.
+The system SHALL accept the token in the `Authorization: Bearer` header only on routes that declare a scope, SHALL require the token to hold every scope of the route and SHALL refuse tokens on any route without a declared scope.
 
-#### Scenario: Escopo suficiente
+#### Scenario: Sufficient scope
 
-- **WHEN** um token com `items:read` consulta a lista de itens
-- **THEN** a resposta traz apenas os itens da conta dona do token
+- **WHEN** a token with `items:read` fetches the item list
+- **THEN** the response contains only the items of the account that owns the token
 
-#### Scenario: Escopo insuficiente
+#### Scenario: Insufficient scope
 
-- **WHEN** um token só com `items:read` tenta criar um item
-- **THEN** a resposta é `403`
+- **WHEN** a token with only `items:read` tries to create an item
+- **THEN** the response is `403`
 
-#### Scenario: Rota sem escopo declarado
+#### Scenario: Route without a declared scope
 
-- **WHEN** um token tenta acessar sessões, exclusão de conta, autenticação ou dados legais
-- **THEN** a resposta é `403`
+- **WHEN** a token tries to reach sessions, account deletion, authentication or legal data
+- **THEN** the response is `403`
 
-#### Scenario: Token expirado
+#### Scenario: Expired token
 
-- **WHEN** um token passou da validade
-- **THEN** a resposta é `401`, igual à de token revogado
+- **WHEN** a token is past its expiry
+- **THEN** the response is `401`, the same as for a revoked token
 
-### Requirement: Limite de uso por token
+### Requirement: Per-token rate limit
 
-O sistema SHALL limitar as requisições por token a 60 por minuto, responder `429` ao exceder e SHALL registrar o último uso no máximo uma vez por minuto.
+The system SHALL limit requests per token to 60 per minute, answer `429` when exceeded and SHALL record last use at most once per minute.
 
-#### Scenario: Excesso
+#### Scenario: Excess
 
-- **WHEN** um token faz mais de 60 requisições em um minuto
-- **THEN** as excedentes recebem `429`
+- **WHEN** a token makes more than 60 requests in a minute
+- **THEN** the excess requests receive `429`
 
-### Requirement: Ciclo de vida e privacidade
+### Requirement: Lifecycle and privacy
 
-O sistema SHALL apagar os tokens da conta ao excluí-la, SHALL incluir a lista de tokens (sem segredo) na exportação de dados e SHALL registrar eventos de segurança de criação, revogação e recusa por escopo, sem o segredo.
+The system SHALL delete the account's tokens when the account is deleted, SHALL include the token list (without secrets) in the data export and SHALL record security events for creation, revocation and refusal by scope, without the secret.
 
-#### Scenario: Exclusão de conta
+#### Scenario: Account deletion
 
-- **WHEN** a conta é excluída
-- **THEN** todos os tokens dela deixam de funcionar e são removidos
+- **WHEN** the account is deleted
+- **THEN** all its tokens stop working and are removed
