@@ -85,6 +85,8 @@ export class AccountService {
         data: { revokedAt: now },
       }),
       this.prisma.authIdentity.deleteMany({ where: { userId } }),
+      // Personal API tokens stop working at once and are removed with the account.
+      this.prisma.personalToken.deleteMany({ where: { userId } }),
     ]);
     this.events.record('account_deleted', { userId });
   }

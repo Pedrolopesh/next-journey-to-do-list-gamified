@@ -8,7 +8,13 @@ import { ENV, type Env } from '../../config/env.js';
  * Security events with a fixed name. They never carry an email, password, token or request body.
  */
 export type SecurityEventType =
-  'rate_limited' | 'refresh_reuse_detected' | 'reauth_failed' | 'account_deleted' | 'data_exported';
+  | 'rate_limited'
+  | 'refresh_reuse_detected'
+  | 'reauth_failed'
+  | 'account_deleted'
+  | 'data_exported'
+  | 'personal_token_created'
+  | 'personal_token_revoked';
 
 type Context = {
   userId?: string;
