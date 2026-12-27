@@ -14,6 +14,34 @@ The system SHALL serve in production, on a public read-only route, the OpenAPI s
 - **WHEN** someone opens `/docs` in production
 - **THEN** the interactive interface does not exist
 
+### Requirement: Endpoint reference
+
+The documentation SHALL include a reference with one entry per released route, generated from the public specification, showing method, path, required scope, parameters, request body, response example and the possible errors, and SHALL be readable without signing in.
+
+#### Scenario: Every released route is listed
+
+- **WHEN** the reference is opened
+- **THEN** each route that declares a scope appears with its method, path and required scope
+
+#### Scenario: Reference follows the code
+
+- **WHEN** a route changes its parameters or response
+- **THEN** the reference shows the change after the specification is regenerated, with no manual edit
+
+#### Scenario: Read-only reference
+
+- **WHEN** a reader looks at a route in the reference
+- **THEN** the page does not send requests to the API on the reader's behalf
+
+### Requirement: Getting started guide
+
+The documentation SHALL explain, step by step, how to sign in to the app, create a token with scopes and expiry, copy it once, send it in the `Authorization` header and make a first read call and a first write call with `curl`, and SHALL state that the token is shown only once and how to revoke it.
+
+#### Scenario: First call
+
+- **WHEN** a reader follows the guide from the start
+- **THEN** they can create a token and list their own items using only the steps on the page
+
 ### Requirement: Developer documentation page
 
 The website SHALL have a public page for integrators with how to create a token, authentication, scopes, limits, the error format, call examples and a link to the specification.

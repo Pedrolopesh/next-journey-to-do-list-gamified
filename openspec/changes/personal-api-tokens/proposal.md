@@ -7,7 +7,7 @@ Today the only way to reach the API is the sign-in of the person using the app (
 - Personal API token (PAT): the person creates, lists and revokes tokens on a screen of the app. Each token has a name, scopes and an expiry, and is shown only once.
 - The API accepts the token in the `Authorization: Bearer` header, but only on routes that declare a scope. A route with no declared scope refuses tokens (deny by default).
 - A per-token rate limit, last-use tracking, and security events on creation and revocation.
-- A public OpenAPI specification in production, with only the routes reachable by token, and a developer documentation page on the website with an authentication guide, scopes, limits, errors and examples.
+- A public OpenAPI specification in production, with only the routes reachable by token, and a public developer documentation site on the website. It has a complete endpoint reference generated from the specification (every route with method, path, scope, parameters, request and response examples and errors), a step-by-step guide to sign in to the app, create a token and make the first call, and the scopes, limits and error format.
 - A technical document in `docs/api/` about the mechanism.
 
 ## Capabilities
