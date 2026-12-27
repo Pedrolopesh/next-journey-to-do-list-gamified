@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 
 import { ENV, type Env } from './config/env.js';
+import { buildPublicOpenApi } from './public-openapi.js';
 
 /** Setup shared by the real API and the e2e tests. */
 export function setupApp(app: INestApplication, options: { swagger: boolean }): void {
@@ -44,6 +45,15 @@ export function setupApp(app: INestApplication, options: { swagger: boolean }): 
       'delete-account',
       { path: 'legal/:slug', method: RequestMethod.GET },
     ],
+  });
+
+  // The specification of the routes open to personal tokens is public everywhere, production
+  // included; the interactive interface below is not.
+  let publicSpec: ReturnType<typeof buildPublicOpenApi> | undefined;
+  app.getHttpAdapter().get('/v1/openapi.json', (_req: Request, res: Response) => {
+    publicSpec ??= buildPublicOpenApi(app);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json(publicSpec);
   });
 
   if (options.swagger) {

@@ -42,3 +42,10 @@ All of them need the app session; none declares a token scope, so a personal tok
 | `categories:read`  | `GET /categories`                                                                           |
 | `categories:write` | `POST /categories`, `PUT /categories/order`, `PATCH` and `DELETE /categories/:id`           |
 | `progress:read`    | `GET /items/history`, `/home`, `/achievements`, `/stories`, the story timelines             |
+
+## Public specification
+
+- `GET /v1/openapi.json` serves, without authentication and in production too, the OpenAPI document of the released routes only, with the scopes of each operation (`x-required-scopes`), the request body and success answer taken from the contract schemas, and the 401, 403 and 429 errors. The interactive `/docs` page stays off in production.
+- Routes are documented with `@ApiDoc(...)` next to `@Scopes(...)`. Nothing else is written by hand.
+- `apps/api/openapi/public.json` is a committed snapshot of that document, which the website reads at build time. `test/public-openapi.e2e-spec.ts` fails when the snapshot differs from the code. Regenerate it with `UPDATE_OPENAPI=1 pnpm --filter @nextjourney/api test:e2e -- public-openapi` and commit the result.
+- The same test compares the documented routes and scopes with `test/released-routes.ts`, which the authentication test also uses, so a route that gains a scope without being documented fails the build.

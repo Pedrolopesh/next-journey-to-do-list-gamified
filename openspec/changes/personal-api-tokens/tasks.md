@@ -20,11 +20,11 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 Serve the filtered OpenAPI specification in production and keep `/docs` off, with a test
+- [x] 4.1 Serve the filtered OpenAPI specification in production and keep `/docs` off, with a test
 - [ ] 4.2 Create the public developer area on the website with the getting started guide, scopes, limits, errors and `curl` examples, and no sensitive data
 - [ ] 4.2a Render the endpoint reference from the filtered OpenAPI document at build time (read-only, no browser requests to the API), with a test that every released route appears
-- [ ] 4.3 Add a consistency test between documented and declared scopes
-- [ ] 4.4 Write `docs/api/personal-access-tokens.md` and the ADR for the token format, deny by default and session-only management
+- [x] 4.3 Add a consistency test between documented and declared scopes
+- [x] 4.4 Write `docs/api/personal-access-tokens.md` and the ADR for the token format, deny by default and session-only management
 
 ## 5. App
 
