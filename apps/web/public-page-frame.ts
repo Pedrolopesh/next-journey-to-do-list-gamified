@@ -11,6 +11,7 @@ export const FRAME_ASSETS = {
 const FOOTER_LINKS = [
   { path: 'legal/privacy', label: 'Política de Privacidade' },
   { path: 'legal/terms', label: 'Termos de Uso' },
+  { path: 'developers', label: 'API' },
   { path: 'support', label: 'Suporte' },
   { path: 'delete-account', label: 'Excluir conta', danger: true },
 ] as const;
@@ -47,6 +48,10 @@ main.wrap{margin-top:32px;margin-bottom:48px}
 .doc h2{margin:28px 0 8px;font:700 20px/1.3 var(--pixel)}
 .doc .meta{color:var(--muted);font-size:14px}
 .doc li{margin:6px 0}
+.doc pre{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--sunken);padding:12px 14px;font-size:14px;line-height:1.5}
+.doc code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;overflow-wrap:anywhere}
+.doc .route{margin:18px 0;border-top:1px solid var(--line);padding-top:6px}
+.doc h3{margin:14px 0 4px;font-size:16px;line-height:1.4}
 footer{border-top:1px solid rgb(124 58 237/.35);background:var(--sunken);padding:28px 0 36px;text-align:center;color:var(--muted);font-size:14px}
 footer nav{justify-content:center;margin-bottom:16px}
 footer nav .button{--face:var(--primary-light);--ledge:#5b21b6}

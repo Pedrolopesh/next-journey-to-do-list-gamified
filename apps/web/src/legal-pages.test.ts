@@ -8,6 +8,7 @@ describe('public pages of the site', () => {
   it('has the pages the stores ask for, with the contact and no script', () => {
     expect(Object.keys(pages).sort()).toEqual([
       'delete-account',
+      'developers',
       'legal/privacy',
       'legal/terms',
       'support',
@@ -31,7 +32,13 @@ describe('public pages of the site', () => {
 
   it('only loads files from the site itself', () => {
     for (const [path, html] of Object.entries(pages)) {
-      const sources = [...html.matchAll(/(?:src|href)=["']?(?:url\()?([^"' )>]+)/g)]
+      // The developers page links to the specification on the API host; every other page may
+      // only point at the site itself, links included.
+      const pattern =
+        path === 'developers'
+          ? /(?:src=|<link[^>]*href=|url\()["']?([^"' )>]+)/g
+          : /(?:src|href)=["']?(?:url\()?([^"' )>]+)/g;
+      const sources = [...html.matchAll(pattern)]
         .map((match) => match[1] ?? '')
         .filter((url) => !url.startsWith('#') && !url.startsWith('mailto:'));
       for (const url of sources) expect(url.startsWith('/'), `${path}: ${url}`).toBe(true);

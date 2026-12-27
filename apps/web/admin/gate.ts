@@ -32,11 +32,9 @@ const PUBLIC_PATHS = new Set([
   '/audio/manifest.json',
   // the browser version of the app: it has its own sign-in, with the product API
   '/app',
-  ...['/delete-account', '/support', '/legal/privacy', '/legal/terms'].flatMap((page) => [
-    page,
-    `${page}/`,
-    `${page}/index.html`,
-  ]),
+  ...['/delete-account', '/support', '/developers', '/legal/privacy', '/legal/terms'].flatMap(
+    (page) => [page, `${page}/`, `${page}/index.html`],
+  ),
 ]);
 const PUBLIC_FOLDERS = ['/site/', '/lab/assets/', '/app/'];
 
