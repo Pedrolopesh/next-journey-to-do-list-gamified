@@ -1,36 +1,36 @@
-## 1. Contratos e banco
+## 1. Contracts and database
 
-- [ ] 1.1 Criar schemas Zod de criação, listagem e escopos em `packages/contracts`, com teste
-- [ ] 1.2 Criar a tabela de tokens pessoais (migração aditiva) e atualizar o cliente do banco
+- [ ] 1.1 Create the Zod schemas for creation, listing and scopes in `packages/contracts`, with a test
+- [ ] 1.2 Create the personal tokens table (additive migration) and update the database client
 
 ## 2. API: tokens
 
-- [ ] 2.1 Criar o módulo com criação, listagem e revogação (somente sessão do app), limite de 10 ativos e teste
-- [ ] 2.2 Gerar o token `nj_pat_<id>.<segredo>`, guardar só o `sha256` e comparar em tempo constante, com teste
-- [ ] 2.3 Registrar eventos de segurança de criação, revogação e recusa por escopo, com teste
-- [ ] 2.4 Apagar os tokens na exclusão de conta e incluir a lista na exportação, com teste
+- [ ] 2.1 Create the module with creation, listing and revocation (app session only), a limit of 10 active tokens, and a test
+- [ ] 2.2 Generate the `nj_pat_<id>.<secret>` token, store only the `sha256` and compare in constant time, with a test
+- [ ] 2.3 Record security events for creation, revocation and refusal by scope, with a test
+- [ ] 2.4 Delete the tokens on account deletion and include the list in the data export, with a test
 
-## 3. API: autenticação por token
+## 3. API: token authentication
 
-- [ ] 3.1 Estender o `JwtAuthGuard` para reconhecer o prefixo, validar validade e revogação e exigir escopos, com teste
-- [ ] 3.2 Criar o decorador `@Scopes` e negar por padrão toda rota sem ele, com teste
-- [ ] 3.3 Limite de 60 requisições por minuto por token e atualização do último uso no máximo por minuto, com teste
-- [ ] 3.4 Liberar `items`, `categories` e `progress` por escopo, uma área por vez, com teste e2e por rota
-- [ ] 3.5 Teste que percorre todas as rotas e falha se conta, sessões ou autenticação aceitarem token
+- [ ] 3.1 Extend the `JwtAuthGuard` to recognize the prefix, check expiry and revocation and require scopes, with a test
+- [ ] 3.2 Create the `@Scopes` decorator and deny by default every route without it, with a test
+- [ ] 3.3 Limit to 60 requests per minute per token and update last use at most once per minute, with a test
+- [ ] 3.4 Release `items`, `categories` and `progress` by scope, one area at a time, with an e2e test per route
+- [ ] 3.5 Add a test that walks every route and fails if account, sessions or authentication accept a token
 
-## 4. Documentação
+## 4. Documentation
 
-- [ ] 4.1 Servir a especificação OpenAPI filtrada em produção e manter `/docs` desligado, com teste
-- [ ] 4.2 Criar a página para desenvolvedores no site, com exemplos e sem dados sensíveis
-- [ ] 4.3 Teste de consistência entre escopos documentados e declarados
-- [ ] 4.4 Escrever `docs/api/personal-access-tokens.md` e o ADR das decisões de formato, negar por padrão e gestão só por sessão
+- [ ] 4.1 Serve the filtered OpenAPI specification in production and keep `/docs` off, with a test
+- [ ] 4.2 Create the developer page on the website, with examples and no sensitive data
+- [ ] 4.3 Add a consistency test between documented and declared scopes
+- [ ] 4.4 Write `docs/api/personal-access-tokens.md` and the ADR for the token format, deny by default and session-only management
 
 ## 5. App
 
-- [ ] 5.1 Tela em Ajustes para criar, listar e revogar tokens, com feedback de carregamento, sucesso e erro e textos em pt-BR
-- [ ] 5.2 Mostrar o valor uma única vez, com botão de copiar e aviso claro
+- [ ] 5.1 Add a Settings screen to create, list and revoke tokens, with loading, success and error feedback and pt-BR strings
+- [ ] 5.2 Show the value only once, with a copy button and a clear warning
 
-## 6. Verificação
+## 6. Verification
 
-- [ ] 6.1 `pnpm run lint`, `typecheck`, `test`, `build` e `security` verdes
-- [ ] 6.2 Revisar o checklist de segurança do CONTRIBUTING.md e registrar o resultado no PR
+- [ ] 6.1 `pnpm run lint`, `typecheck`, `test`, `build` and `security` are green
+- [ ] 6.2 Review the security checklist in CONTRIBUTING.md and record the result in the PR
