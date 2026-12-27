@@ -69,16 +69,21 @@ The weekly security and dependency routine (`docs/SECURITY-AUTOMATION.md`) acts 
 
 ## Credentials of the Dev and QA agents
 
-The agent that fixes and merges (Dev) and the agent that validates (QA) act on the code host with separate accounts, so an approval from QA is never the author's own. Each token is a fine-grained token limited to this repository and lives only in the vault, each readable by its own role and by no other (the routine role cannot read them):
+The agent that fixes and merges (Dev) and the agent that validates (QA) act on the code host as two separate GitHub Apps restricted to this repository, so a validation is never made by the identity that wrote the change. Each App has its own private key. The key signs a short-lived JWT in memory, which is exchanged for an installation token that expires in one hour. Nothing is written to disk. Each entry is readable only by its own role (`nj-agent-dev` or `nj-agent-qa`); the routine role cannot read them.
 
-| Path                                     | Field   | Role           |
-| ---------------------------------------- | ------- | -------------- |
-| `kv/nextjourney/agents/dev/github_token` | `value` | `nj-agent-dev` |
-| `kv/nextjourney/agents/qa/github_token`  | `value` | `nj-agent-qa`  |
+| Path                                               | Field                       | Content                                 |
+| -------------------------------------------------- | --------------------------- | --------------------------------------- |
+| `kv/nextjourney/agents/dev/github_app_private_key` | `value`                     | Private key of the Dev App (PEM)        |
+| `kv/nextjourney/agents/dev/github_app_ids`         | `app_id`, `installation_id` | Identifiers of the Dev App (not secret) |
+| `kv/nextjourney/agents/qa/github_app_private_key`  | `value`                     | Private key of the QA App (PEM)         |
+| `kv/nextjourney/agents/qa/github_app_ids`          | `app_id`, `installation_id` | Identifiers of the QA App (not secret)  |
 
 1. Apply the configuration (`BAO_TOKEN=... nj-openbao-configure`), then prepare the host login of each role (`BAO_TOKEN=... nj-openbao-approle agent-dev`, same for `agent-qa`).
-2. Store each token the way the routine key is stored: read it from standard input and write it with the full API path, for example `jq -Rs '{data:{value:rtrimstr("\n")}}' | nj-bao write kv/data/nextjourney/agents/dev/github_token -`.
-3. Rotate by writing a new version and revoking the old token on the code host.
+2. Store each key as the routine key is stored: read the PEM from standard input, never from a file on the server, and write it with the full API path, for example `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_private_key -`. Copy the text on the admin machine and paste it into the root shell; end with Ctrl-D.
+3. Store the identifiers: `printf '{"data":{"app_id":"<id>","installation_id":"<id>"}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_ids -`.
+4. Check without printing the key: compare the public fingerprint of the stored key with the one the code host shows for the App. `nj-bao read -format=json kv/data/nextjourney/agents/dev/github_app_private_key | jq -r .data.data.value | openssl rsa -pubout -outform DER 2>/dev/null | openssl dgst -sha256 -binary | openssl base64` must equal the fingerprint after `SHA256:`. The digest of an empty input (`47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`) means the stored value is not a valid key.
+5. Rotating a key: generate a new key in the App settings, write a new version of the vault entry, confirm the fingerprint, then delete the old key in the App settings.
+6. The QA App only publishes a status check on the validated commit; the protection of the main branch can require that check so a merge happens only after validation of the exact commit.
 
 ## Store review account (optional secrets)
 
