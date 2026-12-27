@@ -10,7 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { createPersonalToken, revokePersonalToken } from '@/api/endpoints';
 import { queryKeys, usePersonalTokens } from '@/api/queries';
@@ -32,6 +32,9 @@ const SCOPE_LABEL: Record<PersonalTokenScope, string> = {
   'progress:read': 'tokens.scope.progressRead',
 };
 
+/** iOS has no generic "monospace" family. */
+const MONOSPACE = Platform.select({ ios: 'Menlo', default: 'monospace' });
+
 /** Short date, in the device language. */
 const day = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: 'short' });
@@ -50,6 +53,7 @@ export default function TokensScreen() {
   const [days, setDays] = useState<string>(String(DEFAULT_PERSONAL_TOKEN_EXPIRY_DAYS));
   const [created, setCreated] = useState<CreatePersonalTokenResponse | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   const create = useAction({
     name: 'tokens.create',
@@ -83,12 +87,19 @@ export default function TokensScreen() {
         setScopes([]);
         setDays(String(DEFAULT_PERSONAL_TOKEN_EXPIRY_DAYS));
       })
-      .then((ok) => {
-        if (ok) void queryClient.invalidateQueries({ queryKey: queryKeys.personalTokens });
+      .then(() => {
+        // Also after a failure: a response that could not be read may still have created a token
+        void queryClient.invalidateQueries({ queryKey: queryKeys.personalTokens });
       });
   };
 
   const revokeOne = (token: PersonalToken): void => {
+    // A revoked token cannot come back: the first tap asks, the second one revokes
+    if (confirmingId !== token.id) {
+      setConfirmingId(token.id);
+      return;
+    }
+    setConfirmingId(null);
     setRevokingId(token.id);
     void revoke
       .run(() => revokePersonalToken(token.id))
@@ -138,52 +149,54 @@ export default function TokensScreen() {
         </View>
       ) : null}
 
-      <View style={styles.group}>
-        <Text style={styles.label}>{t('tokens.newTitle')}</Text>
-        <TextField
-          label={t('tokens.nameLabel')}
-          value={name}
-          onChangeText={setName}
-          maxLength={60}
-          placeholder={t('tokens.namePlaceholder')}
-          autoCapitalize="none"
-        />
-        <Text style={styles.label}>{t('tokens.scopesLabel')}</Text>
-        {PERSONAL_TOKEN_SCOPES.map((scope) => {
-          const on = scopes.includes(scope);
-          return (
-            <Pressable
-              key={scope}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={t(SCOPE_LABEL[scope])}
-              onPress={() => {
-                toggle(scope);
-              }}
-              style={[styles.scope, on && styles.scopeOn]}
-            >
-              <Text style={styles.scopeMark}>{on ? '[x]' : '[ ]'}</Text>
-              <Text style={styles.scopeText}>{t(SCOPE_LABEL[scope])}</Text>
-            </Pressable>
-          );
-        })}
-        <Text style={styles.label}>{t('tokens.expiryLabel')}</Text>
-        <Pills
-          label={t('tokens.expiryLabel')}
-          value={days}
-          onChange={setDays}
-          options={PERSONAL_TOKEN_EXPIRY_DAYS.map((value) => ({
-            value: String(value),
-            label: t('tokens.expiryDays', { count: value }),
-          }))}
-        />
-        <Button
-          label={t('tokens.create')}
-          loading={create.loading}
-          disabled={!canCreate || revoke.loading}
-          onPress={submit}
-        />
-      </View>
+      {created ? null : (
+        <View style={styles.group}>
+          <Text style={styles.label}>{t('tokens.newTitle')}</Text>
+          <TextField
+            label={t('tokens.nameLabel')}
+            value={name}
+            onChangeText={setName}
+            maxLength={60}
+            placeholder={t('tokens.namePlaceholder')}
+          />
+          <Text style={styles.label}>{t('tokens.scopesLabel')}</Text>
+          {PERSONAL_TOKEN_SCOPES.map((scope) => {
+            const on = scopes.includes(scope);
+            return (
+              <Pressable
+                key={scope}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={t(SCOPE_LABEL[scope])}
+                onPress={() => {
+                  toggle(scope);
+                }}
+                style={[styles.scope, on && styles.scopeOn]}
+              >
+                <Text style={styles.scopeMark}>{on ? '[x]' : '[ ]'}</Text>
+                <Text style={styles.scopeText}>{t(SCOPE_LABEL[scope])}</Text>
+              </Pressable>
+            );
+          })}
+          <Text style={styles.label}>{t('tokens.expiryLabel')}</Text>
+          <Pills
+            label={t('tokens.expiryLabel')}
+            value={days}
+            onChange={setDays}
+            options={PERSONAL_TOKEN_EXPIRY_DAYS.map((value) => ({
+              value: String(value),
+              label: t('tokens.expiryDays', { count: value }),
+            }))}
+          />
+          <Button
+            label={t('tokens.create')}
+            loading={create.loading}
+            disabled={!canCreate || revoke.loading}
+            onPress={submit}
+          />
+          {canCreate ? null : <Text style={styles.hint}>{t('tokens.createHint')}</Text>}
+        </View>
+      )}
 
       <Text style={styles.label}>{t('tokens.listTitle')}</Text>
       {isError ? (
@@ -218,7 +231,7 @@ export default function TokensScreen() {
                 : t('tokens.neverUsed')}
             </Text>
             <Button
-              label={t('tokens.revoke')}
+              label={confirmingId === token.id ? t('tokens.revokeConfirm') : t('tokens.revoke')}
               variant="danger"
               loading={revoke.loading && revokingId === token.id}
               disabled={revoke.loading || create.loading}
@@ -256,7 +269,7 @@ const styles = StyleSheet.create({
   name: { color: colors.text.primary, fontSize: fontSize[15], fontWeight: '600' },
   meta: { color: colors.text.muted, fontSize: fontSize[12] },
   warning: { color: colors.text.secondary, fontSize: fontSize[13] },
-  secret: { color: colors.text.primary, fontSize: fontSize[12], fontFamily: 'monospace' },
+  secret: { color: colors.text.primary, fontSize: fontSize[12], fontFamily: MONOSPACE },
   scope: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -268,6 +281,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border.strong,
   },
   scopeOn: { backgroundColor: colors.bg.surface },
-  scopeMark: { color: colors.text.primary, fontSize: fontSize[13], fontFamily: 'monospace' },
+  scopeMark: { color: colors.text.primary, fontSize: fontSize[13], fontFamily: MONOSPACE },
   scopeText: { color: colors.text.primary, fontSize: fontSize[13], flexShrink: 1 },
 });

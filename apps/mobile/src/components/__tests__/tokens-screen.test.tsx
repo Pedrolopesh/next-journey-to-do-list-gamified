@@ -116,9 +116,13 @@ describe('TokensScreen', () => {
     });
     expect(useToastStore.getState().current?.message).toBe('Token copiado.');
 
+    // While the value is on screen the form is hidden, so a second token cannot replace it unseen
+    expect(screen.queryByLabelText('Criar token')).toBeNull();
+
     // Confirming that it was saved removes the value from the screen
     await fireEvent.press(screen.getByLabelText('Já guardei o token'));
     expect(screen.queryByText(TOKEN_VALUE)).toBeNull();
+    expect(screen.getByLabelText('Criar token')).toBeTruthy();
   });
 
   it('explains the limit when the account already has ten tokens', async () => {
@@ -142,6 +146,9 @@ describe('TokensScreen', () => {
     (revokePersonalToken as jest.Mock).mockResolvedValue(undefined);
     await renderScreen();
     await fireEvent.press(screen.getByLabelText('Revogar'));
+    // The first tap only asks for confirmation
+    expect(revokePersonalToken).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Toque de novo para revogar'));
     await waitFor(() => {
       expect(useToastStore.getState().current?.message).toBe('Token revogado.');
     });

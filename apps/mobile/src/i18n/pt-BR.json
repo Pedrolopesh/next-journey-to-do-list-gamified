@@ -552,7 +552,9 @@
     "lastUse": "Último uso: {{when}}",
     "neverUsed": "Nunca usado",
     "revoke": "Revogar",
-    "revoked": "Token revogado."
+    "revoked": "Token revogado.",
+    "revokeConfirm": "Toque de novo para revogar",
+    "createHint": "Dê um nome e escolha ao menos uma permissão."
   },
   "reminder": {
     "channel": "Lembrete diário",
