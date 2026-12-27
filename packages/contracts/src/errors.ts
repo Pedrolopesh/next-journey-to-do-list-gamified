@@ -19,6 +19,10 @@ export const ERROR_CODES = {
   REAUTH_FAILED: 'REAUTH_FAILED',
   /** The provider (Google/Apple) did not verify the email of the social sign-in. */
   EMAIL_NOT_VERIFIED_BY_PROVIDER: 'EMAIL_NOT_VERIFIED_BY_PROVIDER',
+  /** The personal token does not hold the scope the route needs. */
+  INSUFFICIENT_SCOPE: 'INSUFFICIENT_SCOPE',
+  /** The account already holds the maximum of active personal tokens. */
+  TOKEN_LIMIT_REACHED: 'TOKEN_LIMIT_REACHED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

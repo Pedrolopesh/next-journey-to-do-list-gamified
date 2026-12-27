@@ -31,6 +31,7 @@ The API authenticates with an access JWT (900 s) and a refresh token per device 
 - **A long-lived token is a new target.** Mitigations: hash in the database, expiry, minimal scopes, a prefix detectable by scanners, immediate revocation and a per-token limit.
 - **Forgetting the decorator on a new route** stays safe (it refuses), but a test walks every route and fails if a sensitive route (account, sessions, authentication) gains a scope.
 - **A public contract** has to stay compatible; incompatible changes require a new version (`/v2`).
+- **Renaming or removing a scope** leaves old rows with a stale value, because the column is plain text. The listing drops scopes it no longer knows, and a scope change needs a data migration.
 - **The last-use write** may lag under load; that is acceptable because it is informational.
 
 ## Migration Plan
