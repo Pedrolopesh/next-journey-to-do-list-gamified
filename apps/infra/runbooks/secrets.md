@@ -52,11 +52,12 @@ Copy the four files from the retired folder back to `creds/<env>/`, put the four
 
 The weekly security and dependency routine (`docs/SECURITY-AUTOMATION.md`) acts on the code host through a GitHub App restricted to this repository. Its credentials live in the vault and nowhere else, under `kv/nextjourney/routine/`, and the routine reads them at run time through the `nj-routine` role, whose policy allows reading `kv/nextjourney/routine/*` and nothing more.
 
-| Path                                            | Field                       | Content                                                         |
-| ----------------------------------------------- | --------------------------- | --------------------------------------------------------------- |
-| `kv/nextjourney/routine/github_app_private_key` | `value`                     | Private key of the App (PEM)                                    |
-| `kv/nextjourney/routine/github_app_ids`         | `app_id`, `installation_id` | Identifiers of the App and of its installation (not secret)     |
-| `kv/nextjourney/routine/github_token`           | `value`                     | Legacy personal token; remove it once the App works (see below) |
+| Path                                            | Field                       | Content                                                          |
+| ----------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
+| `kv/nextjourney/routine/github_app_private_key` | `value`                     | Private key of the App (PEM)                                     |
+| `kv/nextjourney/routine/github_app_ids`         | `app_id`, `installation_id` | Identifiers of the App and of its installation (not secret)      |
+| `kv/nextjourney/routine/github_token`           | `value`                     | Legacy personal token; remove it once the App works (see below)  |
+| `kv/nextjourney/routine/discord_webhook`        | `value`                     | Alert channel webhook URL (a secret: anyone holding it can post) |
 
 1. Apply the configuration: `BAO_TOKEN=... nj-openbao-configure` (policy and role) and `BAO_TOKEN=... nj-openbao-approle routine` (login of the host).
 2. Store the key with the full API path, because the shortcut `kv put` asks for a path the administrator policy does not allow. Read the PEM from standard input, never from a file on the server: `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/routine/github_app_private_key -`, paste the key and end with Ctrl-D.
@@ -65,6 +66,19 @@ The weekly security and dependency routine (`docs/SECURITY-AUTOMATION.md`) acts 
 5. The routine signs a short-lived JWT with the key (in memory), exchanges it for an installation token that expires in one hour, and uses that token for its reads and writes. Nothing is written to disk.
 6. Rotating the key: generate a new one in the App settings, write a new version of the vault entry, run the routine once in dry run, then delete the old key in the App settings.
 7. Removing the legacy token: after one successful dry-run round with the App, delete `kv/nextjourney/routine/github_token` (the `nj-routine` policy has no write access, so this is an administrator step) and revoke the personal token on the code host.
+
+## Credentials of the Dev and QA agents
+
+The agent that fixes and merges (Dev) and the agent that validates (QA) act on the code host with separate accounts, so an approval from QA is never the author's own. Each token is a fine-grained token limited to this repository and lives only in the vault, each readable by its own role and by no other (the routine role cannot read them):
+
+| Path                                     | Field   | Role           |
+| ---------------------------------------- | ------- | -------------- |
+| `kv/nextjourney/agents/dev/github_token` | `value` | `nj-agent-dev` |
+| `kv/nextjourney/agents/qa/github_token`  | `value` | `nj-agent-qa`  |
+
+1. Apply the configuration (`BAO_TOKEN=... nj-openbao-configure`), then prepare the host login of each role (`BAO_TOKEN=... nj-openbao-approle agent-dev`, same for `agent-qa`).
+2. Store each token the way the routine key is stored: read it from standard input and write it with the full API path, for example `jq -Rs '{data:{value:rtrimstr("\n")}}' | nj-bao write kv/data/nextjourney/agents/dev/github_token -`.
+3. Rotate by writing a new version and revoking the old token on the code host.
 
 ## Store review account (optional secrets)
 
