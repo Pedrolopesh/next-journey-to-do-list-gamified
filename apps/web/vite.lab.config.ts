@@ -13,7 +13,10 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // (account deletion, support and legal texts).
 // Does not affect the banner build that goes to the app.
 export default defineConfig({
-  plugins: [viteSingleFile(), legalPagesPlugin(process.env.LEGAL_CONTACT_EMAIL)],
+  plugins: [
+    viteSingleFile(),
+    legalPagesPlugin(process.env.LEGAL_CONTACT_EMAIL, process.env.EXPO_PUBLIC_API_URL),
+  ],
   define: { __BANNER_VERSION__: JSON.stringify(pkg.version) },
   build: {
     outDir: 'dist-lab',

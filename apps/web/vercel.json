@@ -19,6 +19,10 @@
       "destination": "/delete-account/index.html"
     },
     {
+      "source": "/developers",
+      "destination": "/developers/index.html"
+    },
+    {
       "source": "/support",
       "destination": "/support/index.html"
     },
