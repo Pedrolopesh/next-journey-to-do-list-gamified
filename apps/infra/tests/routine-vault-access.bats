@@ -37,6 +37,6 @@ FILES="${BATS_TEST_DIRNAME}/../ansible/roles/openbao/files"
 }
 
 @test "the runbook documents the agent credentials and the alert webhook" {
-  grep -q 'kv/nextjourney/agents/dev/github_token' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
+  grep -q 'kv/nextjourney/agents/dev/github_app_private_key' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
   grep -q 'kv/nextjourney/routine/discord_webhook' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
 }
