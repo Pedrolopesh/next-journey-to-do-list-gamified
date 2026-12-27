@@ -3,6 +3,7 @@ import type { HomeResponse, Item } from '@nextjourney/contracts';
 
 import { Clock } from '../../common/clock.js';
 import { CurrentUserId } from '../../common/current-user.decorator.js';
+import { Scopes } from '../../common/scopes.decorator.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ItemsService } from '../items/items.service.js';
 import { expForLevel, localDay } from '../progression/domain/index.js';
@@ -21,6 +22,7 @@ export class HomeController {
 
   /** One aggregated endpoint so the Home does not make 5 calls (RF-35). */
   @Get()
+  @Scopes('progress:read')
   async home(@CurrentUserId() userId: string): Promise<HomeResponse> {
     const user = await this.prisma.user.findFirstOrThrow({
       where: { id: userId, deletedAt: null },

@@ -7,6 +7,7 @@ import {
 
 import { Clock } from '../../common/clock.js';
 import { CurrentUserId } from '../../common/current-user.decorator.js';
+import { Scopes } from '../../common/scopes.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { localDay } from '../progression/domain/index.js';
@@ -21,6 +22,7 @@ export class AchievementsController {
   ) {}
 
   @Get()
+  @Scopes('progress:read')
   async list(@CurrentUserId() userId: string): Promise<Achievement[]> {
     const user = await this.prisma.user.findFirstOrThrow({
       where: { id: userId, deletedAt: null },
