@@ -40,3 +40,8 @@ FILES="${BATS_TEST_DIRNAME}/../ansible/roles/openbao/files"
   grep -q 'kv/nextjourney/agents/dev/github_app_private_key' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
   grep -q 'kv/nextjourney/routine/discord_webhook' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
 }
+
+@test "the runbook checks the agent isolation through the AppRole login" {
+  grep -q 'auth/approle/login' "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
+  grep -q "jq -e '.data.data" "${BATS_TEST_DIRNAME}/../runbooks/secrets.md"
+}
