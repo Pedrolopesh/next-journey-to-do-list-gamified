@@ -10,7 +10,7 @@ Code in `apps/api/src/modules/personal-tokens`. A personal access token lets the
 
 ## Management routes
 
-All of them need the app session; none declares a token scope, so a personal token can never create, list or revoke tokens.
+The app creates, lists and revokes tokens on the Settings screen `apps/mobile/src/app/settings/tokens.tsx`: the value of a new token lives only in the screen state until the person confirms it was saved, and is never stored or logged. All of them need the app session; none declares a token scope, so a personal token can never create, list or revoke tokens.
 
 | Route                  | What it does                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |

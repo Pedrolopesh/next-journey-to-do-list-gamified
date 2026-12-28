@@ -3,6 +3,7 @@ import {
   IconCategory,
   IconDeviceLaptop,
   IconFileText,
+  IconKey,
   IconLock,
   IconLogout,
   IconSettings,
@@ -128,6 +129,12 @@ function AccountMenu({ row: sideways }: { row: boolean }) {
       href: '/settings/sessions',
       at: '/settings/sessions',
       Icon: IconDeviceLaptop,
+    },
+    {
+      label: t('tokens.title'),
+      href: '/settings/tokens',
+      at: '/settings/tokens',
+      Icon: IconKey,
     },
     { label: t('profile.settings'), href: '/settings', at: '/settings', Icon: IconSettings },
     {

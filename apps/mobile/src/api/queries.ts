@@ -34,6 +34,7 @@ import {
   fetchItems,
   fetchLegalDocument,
   fetchMe,
+  fetchPersonalTokens,
   fetchSessions,
   fetchStories,
   fetchStoryTimeline,
@@ -58,6 +59,7 @@ export const queryKeys = {
   categories: ['categories'] as const,
   cosmetics: ['cosmetics'] as const,
   sessions: ['sessions'] as const,
+  personalTokens: ['personal-tokens'] as const,
   legal: (slug: LegalSlug) => ['legal', slug] as const,
 };
 
@@ -73,6 +75,15 @@ export const useMe = () => {
 export const useSessions = () => {
   const enabled = useSignedIn();
   return useQuery({ queryKey: queryKeys.sessions, queryFn: fetchSessions, enabled });
+};
+
+export const usePersonalTokens = () => {
+  const enabled = useSignedIn();
+  return useQuery({
+    queryKey: queryKeys.personalTokens,
+    queryFn: fetchPersonalTokens,
+    enabled,
+  });
 };
 
 export const useHome = () => {
