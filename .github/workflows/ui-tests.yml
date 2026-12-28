@@ -5,9 +5,15 @@ name: UI tests
 # runner, the app is built against them and the emulator reaches them through its host address. No secret, no
 # cloud device and no real mailbox is involved: the sign-in code is stored straight in the throwaway database by
 # the same script that developers run locally (apps/mobile/scripts/ui-tests.mjs, which refuses any non-local API).
-# Runs only by hand from the Actions tab. It uses the development build of the app (the one developers use, which loads
+# Runs by hand from the Actions tab and on every push to main that touches the app or the API. It uses the development build of the app (the one developers use, which loads
 # its JavaScript from a Metro server started on the runner), because the app refuses plain http in a release bundle.
 on:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - apps/api/**
+      - packages/**
   workflow_dispatch:
     inputs:
       flows:

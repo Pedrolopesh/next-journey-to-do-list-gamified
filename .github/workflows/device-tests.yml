@@ -3,7 +3,8 @@ name: Device tests
 # Builds an installable Android APK of the app and runs a Robo test on a Firebase Test Lab device: the
 # test opens the app and explores its screens by itself, and the run fails if the app crashes or does
 # not respond. It is a smoke check of the real app on a device, not a check of each flow.
-# Runs only by hand from the Actions tab and only on main: the Google Cloud trust (workload identity
+# Runs on main only, by hand from the Actions tab or on a push that touches the app (at most one push run a
+# day, to stay inside the free quota): the Google Cloud trust (workload identity
 # federation, no stored key) accepts tokens from this repository on main only.
 # Needs the repository variables GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT,
 # FIREBASE_TEST_PROJECT and DEVICE_TEST_API_URL (identifiers and a public URL, not secrets). The app
@@ -11,6 +12,11 @@ name: Device tests
 # screens that need no account: it checks that the app starts and does not crash there.
 # Free quota of Test Lab: a handful of runs a day.
 on:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - packages/**
   workflow_dispatch:
     inputs:
       device:
@@ -35,10 +41,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A push runs the device test once a day at most: the first push run of the day goes, the others stop here.
+  quota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.today.outputs.run }}
+    steps:
+      - id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != "push" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          today=$(date -u +%Y-%m-%d)
+          earlier=$(gh api "repos/$REPO/actions/workflows/device-tests.yml/runs?event=push&created=>=$today&per_page=20" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and .id < $RUN_ID)] | length")
+          if [ "$earlier" = "0" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
   device:
+    needs: quota
     # Quick check before the long build: the Google Cloud trust works and the device exists. No project code
     # runs here. When the model is not available it prints the models that are.
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.quota.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -59,7 +88,7 @@ jobs:
 
       - name: Check the device
         env:
-          DEVICE: ${{ inputs.device }}
+          DEVICE: ${{ inputs.device || 'model=MediumPhone.arm,locale=pt_BR,orientation=portrait' }}
         run: |
           model=$(printf '%s' "$DEVICE" | tr ',' '\n' | sed -n 's/^model=//p')
           if ! gcloud firebase test android models describe "$model" --project "$TEST_PROJECT" > /dev/null; then
@@ -125,7 +154,7 @@ jobs:
       - name: Build the APK
         working-directory: apps/mobile/android
         env:
-          ABI: ${{ inputs.abi }}
+          ABI: ${{ inputs.abi || 'arm64-v8a' }}
         run: ./gradlew assembleRelease --no-daemon "-PreactNativeArchitectures=$ABI"
 
       # Kept for one day so the same build can be run by hand in the Test Lab console when the CLI run fails
@@ -148,8 +177,8 @@ jobs:
       # Authenticates only after the build: the build scripts and the dependencies never see the token
       - name: Robo test on Test Lab
         env:
-          DEVICE: ${{ inputs.device }}
-          TIMEOUT: ${{ inputs.timeout }}
+          DEVICE: ${{ inputs.device || 'model=MediumPhone.arm,locale=pt_BR,orientation=portrait' }}
+          TIMEOUT: ${{ inputs.timeout || '3m' }}
         run: |
           apks=(apps/mobile/android/app/build/outputs/apk/release/*.apk)
           if [ "${#apks[@]}" -ne 1 ]; then
