@@ -43,6 +43,10 @@ The alert goes to the log at `error` level with `alert: true` (once per window) 
 - The reverse proxy writes its access logs with the same masked IP (IPv4 without the last number, IPv6 with only the first two groups); its limits use the full address in memory. The proxy error logs have a fixed format and keep the full address; they are rotated daily and removed within 7 days, with or without traffic.
 - `/v1` versioning; the health endpoint is at the root and is public, with no sensitive data.
 
+## Telemetry (OpenTelemetry)
+
+Off by default: nothing is exported unless `OTEL_ENABLED=true` and a destination is set. When on, the API sends traces (HTTP, Express, Nest, PostgreSQL), metrics and logs (with `trace_id` and `span_id`) over OTLP/HTTP. The ingestion headers, if the destination needs them, go in the standard `OTEL_EXPORTER_OTLP_HEADERS` variable, from the environment only. The health route is not traced, and neither request bodies nor headers nor SQL parameters are recorded. The mobile app has no telemetry.
+
 ## Environment variables
 
 The API **does not start** if a required one is missing or invalid, and the error message lists only the **names**, never the values. Commented template: `apps/api/.env.example`. An optional one left empty (`KEY=`) counts as absent.
@@ -61,6 +65,10 @@ The API **does not start** if a required one is missing or invalid, and the erro
 | `AUTH_MIN_RESPONSE_MS`                                    | time floor of the anti-enumeration routes (0 only outside production, ceiling of 5000) | 250                          |
 | `ACCOUNT_PURGE_DAYS`                                      | days until a deleted account is removed for good                      | 30                                             |
 | `SECURITY_ALERT_WEBHOOK_URL`                              | optional notice of an abnormal count (https)                          | empty                                          |
+| `OTEL_ENABLED`                                            | turns OpenTelemetry on (needs the destination below)                  | `false`                                        |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`                             | OTLP/HTTP destination for traces, metrics and logs                    | empty                                          |
+| `OTEL_SERVICE_NAME`                                       | `service.name` of the telemetry                                       | `nextjourney-api`                              |
+| `OTEL_DEPLOYMENT_ENVIRONMENT`                             | `deployment.environment` of the telemetry                             | `NODE_ENV`                                     |
 | `SEED_STARTER_ITEMS`                                      | creates the starter items when the account becomes valid              | `true`                                         |
 | `LEGAL_CONTACT_EMAIL`                                     | contact for data requests, shown in the legal texts; without it the contact section is omitted | empty                          |
 | `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_CODE`             | store review account: fixed 6-digit sign-in code for that one email, no email sent; both or neither | empty                  |

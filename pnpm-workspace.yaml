@@ -10,6 +10,8 @@ allowBuilds:
   '@parcel/watcher': false
   # OpenSpec CLI (proposal validation): works without the install script
   '@fission-ai/openspec': false
+  # Protobuf runtime of the OpenTelemetry exporters: the optional install script is not needed
+  protobufjs: false
   # Third-party telemetry: never
   '@scarf/scarf': false
   # They must run: they download the Prisma migration engine
