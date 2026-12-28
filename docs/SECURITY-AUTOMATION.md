@@ -11,6 +11,8 @@ The dependencies are kept current and the known vulnerabilities closed by a sche
 
 ## Dependency PRs
 
+- `@react-native-community/netinfo` gets its own Dependabot group, listed before `minor-and-patch`, so a native module that needs a store build opens its own pull request instead of holding the grouped update back. A dependency goes to the first group that matches it.
+
 - `node scripts/automation/classify-pr.mjs <base> <head>` lists the changed packages, marks the indirect ones and applies `scripts/automation/policy.mjs`; it reports the exact commit it judged as `headSha`.
 - `scripts/automation/run-gate.sh` runs the gate from the copy on `main`, so a PR cannot replace the checks that judge it. It first requires that only dependency data changed, then runs: install with the lockfile, tests, lint, types, build, the app bundled for iOS and Android, hygiene and audit.
 - A PR is ready for a person or another agent to merge only when the policy allows it, the gate passed and the PR's own CI is green for that same `headSha` (merge with `--match-head-commit`).
@@ -18,6 +20,10 @@ The dependencies are kept current and the known vulnerabilities closed by a sche
 ## What it flags for a person
 
 New direct dependencies, major versions of direct dependencies, `expo`, `expo-*`, `@expo/*`, `jest-expo`, `react-native`, `react-native-*`, `@react-native/*` and `@react-native-*`. The list is `scripts/automation/block-list.json`. Packages that appear only in the lockfile (indirect dependencies) may be new or take a major step: the gate decides for them, while the name list, downgrades and unreadable versions still stop them. These changes may need a store build, so a person decides.
+
+## Security code review
+
+The review covers the essential flows: authentication, authorization (ownership of every `/v1` resource), input handling, headers and error handling, and account flows. The final report marks each area as reviewed with no findings, finding recorded, or not reviewed, so a round cannot skip the flows where a flaw costs the most without saying so.
 
 ## Limits
 
