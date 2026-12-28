@@ -48,28 +48,9 @@ A vault restored from a snapshot already holds the secrets. For a brand-new vaul
 
 Copy the four files from the retired folder back to `creds/<env>/`, put the four `LoadCredentialEncrypted=` lines back in `nj-secrets@.service` and restore the `from_creds` branch of `nj-materialize` from Git history. Prefer opening the vault.
 
-## Credentials of the scheduled routine
-
-The weekly security and dependency routine (`docs/SECURITY-AUTOMATION.md`) acts on the code host through a GitHub App restricted to this repository. Its credentials live in the vault and nowhere else, under `kv/nextjourney/routine/`, and the routine reads them at run time through the `nj-routine` role, whose policy allows reading `kv/nextjourney/routine/*` and nothing more.
-
-| Path                                            | Field                       | Content                                                          |
-| ----------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
-| `kv/nextjourney/routine/github_app_private_key` | `value`                     | Private key of the App (PEM)                                     |
-| `kv/nextjourney/routine/github_app_ids`         | `app_id`, `installation_id` | Identifiers of the App and of its installation (not secret)      |
-| `kv/nextjourney/routine/github_token`           | `value`                     | Legacy personal token; remove it once the App works (see below)  |
-| `kv/nextjourney/routine/discord_webhook`        | `value`                     | Alert channel webhook URL (a secret: anyone holding it can post) |
-
-1. Apply the configuration: `BAO_TOKEN=... nj-openbao-configure` (policy and role) and `BAO_TOKEN=... nj-openbao-approle routine` (login of the host).
-2. Store the key with the full API path, because the shortcut `kv put` asks for a path the administrator policy does not allow. Read the PEM from standard input, never from a file on the server: `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/routine/github_app_private_key -`, paste the key and end with Ctrl-D.
-3. Store the identifiers: `printf '{"data":{"app_id":"<id>","installation_id":"<id>"}}' | nj-bao write kv/data/nextjourney/routine/github_app_ids -`.
-4. Check without printing the key: `nj-bao read -format=json kv/data/nextjourney/routine/github_app_private_key | jq -r .data.data.value | head -n 1` must show only the first line of the PEM header.
-5. The routine signs a short-lived JWT with the key (in memory), exchanges it for an installation token that expires in one hour, and uses that token for its reads and writes. Nothing is written to disk.
-6. Rotating the key: generate a new one in the App settings, write a new version of the vault entry, run the routine once in dry run, then delete the old key in the App settings.
-7. Removing the legacy token: after one successful dry-run round with the App, delete `kv/nextjourney/routine/github_token` (the `nj-routine` policy has no write access, so this is an administrator step) and revoke the personal token on the code host.
-
 ## Credentials of the Dev and QA agents
 
-The agent that fixes and merges (Dev) and the agent that validates (QA) act on the code host as two separate GitHub Apps restricted to this repository, so a validation is never made by the identity that wrote the change. Each App has its own private key. The key signs a short-lived JWT in memory, which is exchanged for an installation token that expires in one hour. Nothing is written to disk. Each entry is readable only by its own role (`nj-agent-dev` or `nj-agent-qa`); the routine role cannot read them.
+The agent that fixes and merges (Dev) and the agent that validates (QA) act on the code host as two separate GitHub Apps restricted to this repository, so a validation is never made by the identity that wrote the change. Each App has its own private key. The key signs a short-lived JWT in memory, which is exchanged for an installation token that expires in one hour. Nothing is written to disk. Each entry is readable only by its own role (`nj-agent-dev` or `nj-agent-qa`).
 
 | Path                                               | Field                       | Content                                 |
 | -------------------------------------------------- | --------------------------- | --------------------------------------- |
@@ -79,7 +60,7 @@ The agent that fixes and merges (Dev) and the agent that validates (QA) act on t
 | `kv/nextjourney/agents/qa/github_app_ids`          | `app_id`, `installation_id` | Identifiers of the QA App (not secret)  |
 
 1. Apply the configuration (`BAO_TOKEN=... nj-openbao-configure`), then prepare the host login of each role (`BAO_TOKEN=... nj-openbao-approle agent-dev`, same for `agent-qa`).
-2. Store each key as the routine key is stored: read the PEM from standard input, never from a file on the server, and write it with the full API path, for example `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_private_key -`. Copy the text on the admin machine and paste it into the root shell; end with Ctrl-D.
+2. Store each key with the full API path, because the shortcut `kv put` asks for a path the administrator policy does not allow: read the PEM from standard input, never from a file on the server, for example `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_private_key -`. Copy the text on the admin machine and paste it into the root shell; end with Ctrl-D.
 3. Store the identifiers: `printf '{"data":{"app_id":"<id>","installation_id":"<id>"}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_ids -`.
 4. Check without printing the key: compare the public fingerprint of the stored key with the one the code host shows for the App. `nj-bao read -format=json kv/data/nextjourney/agents/dev/github_app_private_key | jq -r .data.data.value | openssl rsa -pubout -outform DER 2>/dev/null | openssl dgst -sha256 -binary | openssl base64` must equal the fingerprint after `SHA256:`. The digest of an empty input (`47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`) means the stored value is not a valid key.
 5. Check the isolation with the login each agent really uses (AppRole), as root on the host and without the administrator token. Each agent must read its own identifiers and nothing else, and write nothing:
@@ -90,7 +71,7 @@ The agent that fixes and merges (Dev) and the agent that validates (QA) act on t
      d=/etc/nextjourney/creds/agent-$r
      sid=$(systemd-creds decrypt --name=openbao_secret_id $d/openbao_secret_id.cred - </dev/null 2>/dev/null)
      T=$(printf '{"role_id":"%s","secret_id":"%s"}' "$(cat $d/openbao_role_id)" "$sid" | $B write -field=token auth/approle/login - 2>/dev/null); unset sid
-     for p in agents/dev agents/qa routine; do
+     for p in agents/dev agents/qa; do
        printf '%s reads %s: ' $r $p
        BAO_TOKEN=$T $B read -format=json kv/data/nextjourney/$p/github_app_ids </dev/null 2>/dev/null | jq -e '.data.data|length>0' >/dev/null && echo yes || echo no
      done
@@ -98,7 +79,7 @@ The agent that fixes and merges (Dev) and the agent that validates (QA) act on t
    done
    ```
 
-   Expected: `dev` reads only `agents/dev`, `qa` reads only `agents/qa`, and neither reads `routine`. Two traps make a correct setup look denied: `nj-bao` runs `docker exec -i`, so without `</dev/null` it consumes the rest of a script read from standard input; and on a `kv/data/...` path the values sit under `.data.data`, so `-field=app_id` reports the field as missing. The administrator policy cannot create tokens with other policies, so test through the AppRole login, not with `token create`.
+   Expected: `dev` reads only `agents/dev`, `qa` reads only `agents/qa`. Two traps make a correct setup look denied: `nj-bao` runs `docker exec -i`, so without `</dev/null` it consumes the rest of a script read from standard input; and on a `kv/data/...` path the values sit under `.data.data`, so `-field=app_id` reports the field as missing. The administrator policy cannot create tokens with other policies, so test through the AppRole login, not with `token create`.
 
 6. Rotating a key: generate a new key in the App settings, write a new version of the vault entry, confirm the fingerprint, then delete the old key in the App settings.
 7. The QA App only publishes a status check on the validated commit; the protection of the main branch can require that check so a merge happens only after validation of the exact commit.
