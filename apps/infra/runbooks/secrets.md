@@ -63,8 +63,26 @@ The agent that fixes and merges (Dev) and the agent that validates (QA) act on t
 2. Store each key with the full API path, because the shortcut `kv put` asks for a path the administrator policy does not allow: read the PEM from standard input, never from a file on the server, for example `jq -Rs '{data:{value:.}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_private_key -`. Copy the text on the admin machine and paste it into the root shell; end with Ctrl-D.
 3. Store the identifiers: `printf '{"data":{"app_id":"<id>","installation_id":"<id>"}}' | nj-bao write kv/data/nextjourney/agents/dev/github_app_ids -`.
 4. Check without printing the key: compare the public fingerprint of the stored key with the one the code host shows for the App. `nj-bao read -format=json kv/data/nextjourney/agents/dev/github_app_private_key | jq -r .data.data.value | openssl rsa -pubout -outform DER 2>/dev/null | openssl dgst -sha256 -binary | openssl base64` must equal the fingerprint after `SHA256:`. The digest of an empty input (`47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`) means the stored value is not a valid key.
-5. Rotating a key: generate a new key in the App settings, write a new version of the vault entry, confirm the fingerprint, then delete the old key in the App settings.
-6. The QA App only publishes a status check on the validated commit; the protection of the main branch can require that check so a merge happens only after validation of the exact commit.
+5. Check the isolation with the login each agent really uses (AppRole), as root on the host and without the administrator token. Each agent must read its own identifiers and nothing else, and write nothing:
+
+   ```bash
+   unset BAO_TOKEN; B=/usr/local/sbin/nj-bao
+   for r in dev qa; do
+     d=/etc/nextjourney/creds/agent-$r
+     sid=$(systemd-creds decrypt --name=openbao_secret_id $d/openbao_secret_id.cred - </dev/null 2>/dev/null)
+     T=$(printf '{"role_id":"%s","secret_id":"%s"}' "$(cat $d/openbao_role_id)" "$sid" | $B write -field=token auth/approle/login - 2>/dev/null); unset sid
+     for p in agents/dev agents/qa; do
+       printf '%s reads %s: ' $r $p
+       BAO_TOKEN=$T $B read -format=json kv/data/nextjourney/$p/github_app_ids </dev/null 2>/dev/null | jq -e '.data.data|length>0' >/dev/null && echo yes || echo no
+     done
+     BAO_TOKEN=$T $B token revoke -self </dev/null >/dev/null 2>&1; unset T
+   done
+   ```
+
+   Expected: `dev` reads only `agents/dev`, `qa` reads only `agents/qa`. Two traps make a correct setup look denied: `nj-bao` runs `docker exec -i`, so without `</dev/null` it consumes the rest of a script read from standard input; and on a `kv/data/...` path the values sit under `.data.data`, so `-field=app_id` reports the field as missing. The administrator policy cannot create tokens with other policies, so test through the AppRole login, not with `token create`.
+
+6. Rotating a key: generate a new key in the App settings, write a new version of the vault entry, confirm the fingerprint, then delete the old key in the App settings.
+7. The QA App only publishes a status check on the validated commit; the protection of the main branch can require that check so a merge happens only after validation of the exact commit.
 
 ## Store review account (optional secrets)
 

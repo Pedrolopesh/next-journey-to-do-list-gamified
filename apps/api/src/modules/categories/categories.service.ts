@@ -105,7 +105,15 @@ export class CategoriesService {
         throw new AppError(409, 'LAST_CATEGORY', 'É preciso manter pelo menos uma categoria');
       }
 
-      const itemCount = await tx.item.count({ where: { categoryId: id, userId, deletedAt: null } });
+      const itemCount = await tx.item.count({
+        where: {
+          categoryId: id,
+          userId,
+          deletedAt: null,
+          // only active items block deletion: a completed to-do already left the list
+          OR: [{ type: { not: 'todo' } }, { completedAt: null }],
+        },
+      });
       if (itemCount > 0) {
         if (!moveTo || moveTo === id) {
           throw new AppError(

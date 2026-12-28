@@ -87,3 +87,9 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **What happened:** dragging a list row with the finger to the left, which should only show "edit" and "delete", completed the item. The swipe library reports the side the row moved to, and the code read it as the side of the panel. The buttons also looked cut and as rounded as the card, because the panel was uncovered by the row instead of coming out with it.
 - **Rule:** a gesture callback is tested with the direction the library really sends, and a swipe panel moves together with the row and keeps its own shape, apart from the row by a gap.
 - **Check:** `apps/mobile/src/components/__tests__/swipe-row.test.tsx` calls `onSwipeableOpen` with both directions. For the look, drag a row in a browser with real mouse events (left, right, back, tap on each button) and read the screenshots.
+
+## 16. Lint must not read the temporary files of a build
+
+- **What happened:** the `check` job on `main` failed at random with `ENOENT ... tsup.config.bundled_<id>.mjs`. Turbo runs `lint` and `build` of the same package at the same time; `tsup` writes a bundled copy of its config next to it and deletes it, and `eslint .` listed the file before it was gone. A failed `check` also skips the dev deploy, so a merged fix was never validated on dev.
+- **Rule:** the shared ESLint config ignores the temporary files that build tools write next to their config (`*.config.bundled_*` for tsup, `*.config.*.timestamp-*` for Vite).
+- **Check:** `packages/eslint-config/common.js`; run `pnpm exec turbo run lint build --force` and look for `ENOENT` in the lint output.
