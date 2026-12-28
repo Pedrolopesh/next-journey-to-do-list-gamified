@@ -122,7 +122,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run the flows on an emulator
-        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           UI_FLOW: ${{ inputs.flows }}
           E2E_API_URL: http://127.0.0.1:3010
