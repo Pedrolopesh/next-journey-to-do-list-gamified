@@ -64,6 +64,17 @@ const envSchema = z
         .refine((value) => value.startsWith('https://'), 'precisa ser https')
         .optional(),
     ),
+    /**
+     * OpenTelemetry. Off by default; when on, it needs a destination. The ingestion headers, if
+     * any, go in OTEL_EXPORTER_OTLP_HEADERS (environment only, never the repository).
+     */
+    OTEL_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess(emptyToUndefined, z.url().optional()),
+    OTEL_SERVICE_NAME: z.string().min(1).default('nextjourney-api'),
+    OTEL_DEPLOYMENT_ENVIRONMENT: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     /** Requests per minute per IP, overall and on the authentication routes. */
     THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
     THROTTLE_AUTH_LIMIT: z.coerce.number().int().positive().default(10),
@@ -102,6 +113,10 @@ const envSchema = z
   .refine((env) => env.JWT_PREVIOUS_KEY_ID !== env.JWT_KEY_ID, {
     path: ['JWT_PREVIOUS_KEY_ID'],
     message: 'o identificador da chave anterior precisa ser diferente do atual',
+  })
+  .refine((env) => !env.OTEL_ENABLED || Boolean(env.OTEL_EXPORTER_OTLP_ENDPOINT), {
+    path: ['OTEL_EXPORTER_OTLP_ENDPOINT'],
+    message: 'com a telemetria ligada o destino é obrigatório',
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.AUTH_MIN_RESPONSE_MS > 0, {
     path: ['AUTH_MIN_RESPONSE_MS'],
