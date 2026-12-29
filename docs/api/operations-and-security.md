@@ -45,7 +45,7 @@ The alert goes to the log at `error` level with `alert: true` (once per window) 
 
 ## Telemetry (OpenTelemetry)
 
-Off by default: nothing is exported unless `OTEL_ENABLED=true` and a destination is set. When on, the API sends traces (HTTP, Express, Nest, PostgreSQL), metrics and logs (with `trace_id` and `span_id`) over OTLP/HTTP. The ingestion headers, if the destination needs them, go in the standard `OTEL_EXPORTER_OTLP_HEADERS` variable, from the environment only. The health route is not traced, and neither request bodies nor headers nor SQL parameters are recorded. The mobile app has no telemetry.
+Off by default: nothing is exported unless `OTEL_ENABLED=true` and a destination is set. When on, the API sends traces (HTTP, Express, Nest, PostgreSQL), metrics and logs (with `trace_id` and `span_id`) over OTLP/HTTP. The ingestion headers, if the destination needs them, go in the standard `OTEL_EXPORTER_OTLP_HEADERS` variable, from the environment only. The health route is not traced, and neither request bodies nor headers nor SQL parameters are recorded. The mobile app has no telemetry. No destination is chosen yet, so the flag stays off until one is. `telemetry.ts` must stay the first import of the entry point, so the libraries are patched before they load.
 
 ## Environment variables
 
