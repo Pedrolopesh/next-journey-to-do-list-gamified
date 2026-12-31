@@ -152,3 +152,19 @@ describe('browser version of the app', () => {
     }
   });
 });
+
+describe('public api documentation', () => {
+  it('opens every docs page and its script to anyone', () => {
+    for (const path of [
+      '/developers',
+      '/developers/authentication/',
+      '/developers/routes/post-items-id-checks/',
+      '/developers/docs.js',
+    ]) {
+      expect(isPublic(path)).toBe(true);
+    }
+    for (const path of ['/developersx', '/developers/../lab.html', '/developers//lab.html']) {
+      expect(isPublic(path)).toBe(false);
+    }
+  });
+});

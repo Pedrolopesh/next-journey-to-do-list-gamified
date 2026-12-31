@@ -36,7 +36,8 @@ const PUBLIC_PATHS = new Set([
     (page) => [page, `${page}/`, `${page}/index.html`],
   ),
 ]);
-const PUBLIC_FOLDERS = ['/site/', '/lab/assets/', '/app/'];
+// `/developers/`: the pages of the public API documentation and their script
+const PUBLIC_FOLDERS = ['/site/', '/lab/assets/', '/app/', '/developers/'];
 
 export function isPublic(pathname: string): boolean {
   // anything encoded or climbing folders is treated as private: the files may read it differently

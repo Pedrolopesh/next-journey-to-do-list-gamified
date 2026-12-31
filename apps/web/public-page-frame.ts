@@ -23,7 +23,7 @@ const FOOTER_LINKS = [
 export const SITE_STYLE = `
 @font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(/${FRAME_ASSETS.pixelMedium}) format('truetype')}
 @font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(/${FRAME_ASSETS.pixelBold}) format('truetype')}
-:root{--base:#1a1a2e;--surface:#16213e;--sunken:#12122a;--primary:#7c3aed;--primary-light:#a78bfa;--gold:#f59e0b;--danger:#ef4444;--text:#f1f5f9;--muted:#94a3b8;--line:#334155;--pixel:'Pixelify Sans',system-ui,sans-serif}
+:root{--base:#1a1a2e;--surface:#16213e;--sunken:#12122a;--primary:#7c3aed;--primary-light:#a78bfa;--primary-dark:#5b21b6;--gold:#f59e0b;--danger:#ef4444;--text:#f1f5f9;--muted:#94a3b8;--line:#334155;--pixel:'Pixelify Sans',system-ui,sans-serif}
 *{box-sizing:border-box;font-variant-ligatures:none}
 body{margin:0;background:radial-gradient(900px 500px at 15% -10%,rgb(124 58 237/.22),transparent 60%),var(--base);color:var(--text);font:16px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif}
 a{color:var(--primary-light)}
