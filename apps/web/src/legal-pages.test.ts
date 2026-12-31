@@ -1,21 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
+import { isPublic } from '../admin/gate';
 import { publicPages } from '../legal-pages';
 
 describe('public pages of the site', () => {
-  const pages = publicPages();
+  const all = publicPages();
+  const isDocs = (path: string): boolean => path === 'developers' || path.startsWith('developers/');
+  const pages = Object.fromEntries(Object.entries(all).filter(([path]) => !isDocs(path)));
 
   it('has the pages the stores ask for, with the contact and no script', () => {
     expect(Object.keys(pages).sort()).toEqual([
       'delete-account',
-      'developers',
       'legal/privacy',
       'legal/terms',
       'support',
     ]);
-    for (const [path, html] of Object.entries(pages)) {
+    expect(Object.keys(all)).toContain('developers');
+    for (const [path, html] of Object.entries(all)) {
       expect(html, path).toContain('contact@wetechhub.com.br');
-      expect(html, path).not.toMatch(/<script/i);
+      // The documentation pages may load their own script, and nothing else.
+      const scripts = [...html.matchAll(/<script[^>]*>/gi)].map((match) => match[0]);
+      const allowed = isDocs(path) ? ['<script src="/developers/docs.js" defer>'] : [];
+      for (const tag of scripts) expect(allowed, `${path}: ${tag}`).toContain(tag);
     }
     expect(pages['delete-account']).toContain('<h1>Excluir a conta do Next Journey</h1>');
   });
@@ -31,17 +37,24 @@ describe('public pages of the site', () => {
   });
 
   it('only loads files from the site itself', () => {
-    for (const [path, html] of Object.entries(pages)) {
-      // The developers page links to the specification on the API host; every other page may
+    for (const [path, html] of Object.entries(all)) {
+      // The documentation links to the specification on the API host; every other page may
       // only point at the site itself, links included.
-      const pattern =
-        path === 'developers'
-          ? /(?:src=|<link[^>]*href=|url\()["']?([^"' )>]+)/g
-          : /(?:src|href)=["']?(?:url\()?([^"' )>]+)/g;
+      const pattern = isDocs(path)
+        ? /(?:src=|<link[^>]*href=|url\()["']?([^"' )>]+)/g
+        : /(?:src|href)=["']?(?:url\()?([^"' )>]+)/g;
       const sources = [...html.matchAll(pattern)]
         .map((match) => match[1] ?? '')
         .filter((url) => !url.startsWith('#') && !url.startsWith('mailto:'));
       for (const url of sources) expect(url.startsWith('/'), `${path}: ${url}`).toBe(true);
+    }
+  });
+});
+
+describe('hosted site', () => {
+  it('lets anyone open every public page the build emits', () => {
+    for (const file of Object.keys(publicPages())) {
+      expect(isPublic(`/${file}`), file).toBe(true);
     }
   });
 });

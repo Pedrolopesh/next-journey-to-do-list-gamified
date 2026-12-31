@@ -23,6 +23,10 @@
       "destination": "/developers/index.html"
     },
     {
+      "source": "/developers/:path((?!docs\\.js$).+)",
+      "destination": "/developers/:path/index.html"
+    },
+    {
       "source": "/support",
       "destination": "/support/index.html"
     },

@@ -93,3 +93,9 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **What happened:** the `check` job on `main` failed at random with `ENOENT ... tsup.config.bundled_<id>.mjs`. Turbo runs `lint` and `build` of the same package at the same time; `tsup` writes a bundled copy of its config next to it and deletes it, and `eslint .` listed the file before it was gone. A failed `check` also skips the dev deploy, so a merged fix was never validated on dev.
 - **Rule:** the shared ESLint config ignores the temporary files that build tools write next to their config (`*.config.bundled_*` for tsup, `*.config.*.timestamp-*` for Vite).
 - **Check:** `packages/eslint-config/common.js`; run `pnpm exec turbo run lint build --force` and look for `ENOENT` in the lint output.
+
+## 17. A new public page must pass the site's sign-in
+
+- **What happened:** the API documentation grew from one page into several under `/developers/`, but the hosted site only lets visitors through the paths listed in `apps/web/admin/gate.ts`. Every new docs page would have sent visitors to the admin sign-in, while the local build and the tests of the pages passed.
+- **Rule:** a page emitted for the public site is listed as public in the gate in the same change.
+- **Check:** `apps/web/src/legal-pages.test.ts` ("hosted site") runs every page from `publicPages()` through `isPublic`.

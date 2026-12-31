@@ -11,7 +11,7 @@ import {
   type PublicPage,
   supportPage,
 } from '../api/src/modules/legal/legal-page.js';
-import { developersPage, type OpenApiSpec } from './developers-page';
+import { apiDocsPages, DOCS_SCRIPT } from './api-docs/pages';
 import { FRAME_ASSETS, renderSitePage } from './public-page-frame';
 
 /** Public contact of the product; the environment of the build may replace it. */
@@ -30,14 +30,16 @@ export function publicPages(
   const documents = buildLegalDocuments({ contactEmail });
   const pages: Record<string, PublicPage> = {
     'delete-account': accountDeletionPage({ contactEmail, purgeDays: PURGE_DAYS }),
-    developers: developersPage(spec as OpenApiSpec, apiUrl),
     support: supportPage(contactEmail),
     'legal/privacy': legalPage(documents.privacy),
     'legal/terms': legalPage(documents.terms),
   };
-  return Object.fromEntries(
-    Object.entries(pages).map(([path, page]) => [path, renderSitePage(page, path, contactEmail)]),
-  );
+  return {
+    ...Object.fromEntries(
+      Object.entries(pages).map(([path, page]) => [path, renderSitePage(page, path, contactEmail)]),
+    ),
+    ...apiDocsPages(spec, contactEmail, apiUrl),
+  };
 }
 
 const require = createRequire(import.meta.url);
@@ -54,6 +56,7 @@ function frameAssets(): Record<string, Buffer> {
     [FRAME_ASSETS.logo]: readFileSync(
       new URL('../mobile/assets/images/logo-livro.png', import.meta.url),
     ),
+    [DOCS_SCRIPT]: readFileSync(new URL('./api-docs/docs-client.js', import.meta.url)),
   };
 }
 
