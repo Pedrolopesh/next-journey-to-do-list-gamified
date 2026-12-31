@@ -2,9 +2,12 @@ import type { ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { RateLimitService } from '../modules/auth/rate-limit.service.js';
 import type { TokensService } from '../modules/auth/tokens.service.js';
+import type { SecurityEvents } from '../modules/security/security-events.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AppError } from './app-error.js';
+import type { Clock } from './clock.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 
 const USER_ID = '5f0f4d4e-6b43-4f5e-9f55-0d1c1b8a8b11';
@@ -22,6 +25,9 @@ function build(findFirst: () => Promise<{ id: string } | null>, sub: string = US
     { getAllAndOverride: () => false } as unknown as Reflector,
     { verifyAccessToken: () => Promise.resolve({ userId: sub }) } as unknown as TokensService,
     { user: { findFirst: vi.fn(findFirst) } } as unknown as PrismaService,
+    {} as unknown as RateLimitService,
+    {} as unknown as SecurityEvents,
+    {} as unknown as Clock,
   );
   return { guard, context, request };
 }

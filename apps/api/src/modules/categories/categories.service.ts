@@ -8,6 +8,7 @@ import {
 } from '@nextjourney/contracts';
 
 import { AppError } from '../../common/app-error.js';
+import { mergeOrder } from '../../common/reorder.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AchievementsService } from '../achievements/achievements.service.js';
 
@@ -38,8 +39,14 @@ export class CategoriesService {
     if (count >= MAX_CATEGORIES) {
       throw new AppError(409, 'CATEGORY_LIMIT', `Limite de ${MAX_CATEGORIES} categorias`);
     }
+    // After the last one, even when earlier categories were deleted (their positions are not reused)
+    const end = await this.prisma.category.aggregate({
+      where: { userId },
+      _max: { position: true },
+    });
+    const last = (end._max.position ?? -1) + 1;
     const created = await this.prisma.category.create({
-      data: { userId, name: input.name, color: input.color, position: count },
+      data: { userId, name: input.name, color: input.color, position: last },
     });
     await this.prisma.userStats.update({
       where: { userId },
@@ -63,6 +70,30 @@ export class CategoriesService {
     return toDto(row);
   }
 
+  /** Saves the order of the categories: the lists and the filters follow it. Unlisted ones keep their place after. */
+  async reorder(userId: string, ids: string[]): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const current = await tx.category.findMany({
+        where: { userId, deletedAt: null },
+        select: { id: true, position: true },
+        orderBy: { position: 'asc' },
+      });
+      const known = new Set(current.map((category) => category.id));
+      if (!ids.every((id) => known.has(id))) {
+        throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Categoria não encontrada');
+      }
+      const order = mergeOrder(
+        current.map((category) => category.id),
+        ids,
+      );
+      const before = new Map(current.map((category) => [category.id, category.position]));
+      for (const [position, id] of order.entries()) {
+        if (before.get(id) !== position)
+          await tx.category.update({ where: { id }, data: { position } });
+      }
+    });
+  }
+
   /** Deleting a category with active items requires a destination category (`moveTo`). */
   async remove(userId: string, id: string, moveTo: string | undefined): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -74,7 +105,15 @@ export class CategoriesService {
         throw new AppError(409, 'LAST_CATEGORY', 'É preciso manter pelo menos uma categoria');
       }
 
-      const itemCount = await tx.item.count({ where: { categoryId: id, userId, deletedAt: null } });
+      const itemCount = await tx.item.count({
+        where: {
+          categoryId: id,
+          userId,
+          deletedAt: null,
+          // only active items block deletion: a completed to-do already left the list
+          OR: [{ type: { not: 'todo' } }, { completedAt: null }],
+        },
+      });
       if (itemCount > 0) {
         if (!moveTo || moveTo === id) {
           throw new AppError(

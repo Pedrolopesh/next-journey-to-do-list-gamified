@@ -37,3 +37,53 @@ jest.mock('expo-observe', () => ({
   ObserveRoot: ({ children }: { children: unknown }) => children,
   useObserve: () => ({ markInteractive: jest.fn() }),
 }));
+// Reanimated needs its native runtime: tests only need the view and the style hook to return a plain style
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: { View, createAnimatedComponent: (component: unknown) => component },
+    useAnimatedStyle: (factory: () => object) => factory(),
+  };
+});
+// The swipe runs on the native animation thread, which tests do not have: the mock shows both action panels around the row
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const react = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  // Tests read the last props to call what the gesture would call, like onSwipeableOpen
+  const mock = { props: {} as Record<string, unknown>, close: jest.fn() };
+  const Swipeable = react.forwardRef(function Swipeable(
+    props: {
+      children?: unknown;
+      renderLeftActions?: () => unknown;
+      renderRightActions?: () => unknown;
+    },
+    ref: unknown,
+  ) {
+    mock.props = props as Record<string, unknown>;
+    react.useImperativeHandle(ref as never, () => ({ close: mock.close }));
+    return react.createElement(
+      View,
+      null,
+      props.renderLeftActions?.() as never,
+      props.children as never,
+      props.renderRightActions?.() as never,
+    );
+  });
+  return { __esModule: true, default: Swipeable, swipeMock: mock };
+});
+
+// The hold-and-drag runs on the native gesture thread: the mock only renders the content and keeps the
+// props of each draggable entry, so a test can drop it on another place as a finger would
+jest.mock('@/components/hold-drag', () => {
+  const mock = { byId: {} as Record<string, unknown> };
+  return {
+    __esModule: true,
+    HoldDrag: (props: { dragId?: string; children?: unknown }) => {
+      if (props.dragId) mock.byId[props.dragId] = props;
+      return props.children as never;
+    },
+    SortProvider: (props: { children?: unknown }) => props.children as never,
+    holdDragMock: mock,
+  };
+});

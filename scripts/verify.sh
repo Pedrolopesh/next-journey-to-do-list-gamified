@@ -23,6 +23,7 @@ bash scripts/check-commits.sh
 
 step "2/8 Lint, types, tests and build (Turborepo)"
 pnpm exec turbo run lint typecheck test build
+pnpm run test:automation
 
 if [ "${SKIP_E2E:-0}" = "1" ]; then
   step "3/8 API e2e (skipped by SKIP_E2E=1)"

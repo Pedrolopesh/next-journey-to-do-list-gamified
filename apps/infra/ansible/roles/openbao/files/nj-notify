@@ -3,10 +3,13 @@
 # is handed to curl on standard input, never as an argument.
 # Exit status: 0 when delivered, 1 when it was not (callers decide whether to retry).
 # Usage: nj-notify <critical|warning|ok> <message>
+#        The message starts with the server name (NJ_ALERT_SERVER, default next-journey) because several
+#        servers can post to the same channel.
 #        printf '%s' "<webhook url>" | nj-notify --set-webhook
 set -uo pipefail
 cred="${NJ_ALERTS_CRED:-/etc/nextjourney/alerts/discord_webhook.cred}"
 tmp_dir="${NJ_TMP_DIR:-/run}"
+server="${NJ_ALERT_SERVER:-next-journey}"
 
 if [ "${1:-}" = "--set-webhook" ]; then
   install -d -m 0700 "$(dirname "$cred")"
@@ -31,7 +34,7 @@ fi
 url=$(systemd-creds decrypt --name=discord_webhook "$cred" -) || { echo "cannot read the webhook" >&2; exit 1; }
 body=$(mktemp "${tmp_dir}/nj-notify.XXXXXX")
 trap 'rm -f "$body"' EXIT
-python3 -c 'import json,sys; print(json.dumps({"username": "Vault", "content": sys.argv[1]}))' "[${tag}] ${msg}" >"$body"
+python3 -c 'import json,sys; print(json.dumps({"username": "Vault", "content": sys.argv[1]}))' "[${server}] [${tag}] ${msg}" >"$body"
 code=$(printf 'url = "%s"\ndata = "@%s"\nheader = "Content-Type: application/json"\n' "$url" "$body" \
   | curl -sS --max-time 10 -K - -o /dev/null -w '%{http_code}') || code=000
 case "$code" in

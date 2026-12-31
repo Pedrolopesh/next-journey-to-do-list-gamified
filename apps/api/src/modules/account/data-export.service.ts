@@ -138,6 +138,21 @@ export class DataExportService {
       }),
     ]);
 
+    const personalTokens = await this.prisma.personalToken.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        name: true,
+        prefix: true,
+        scopes: true,
+        createdAt: true,
+        expiresAt: true,
+        lastUsedAt: true,
+        revokedAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
     this.events.record('data_exported', { userId });
 
     const stats = user.stats;
@@ -200,6 +215,16 @@ export class DataExportService {
         ...row,
         checkedAt: iso(row.checkedAt),
         revertedAt: isoOrNull(row.revertedAt),
+      })),
+      personalTokens: personalTokens.map((row) => ({
+        id: row.id,
+        name: row.name,
+        prefix: row.prefix,
+        scopes: row.scopes,
+        createdAt: iso(row.createdAt),
+        expiresAt: iso(row.expiresAt),
+        lastUsedAt: isoOrNull(row.lastUsedAt),
+        revokedAt: isoOrNull(row.revokedAt),
       })),
       achievements: achievements.map((row) => ({
         slug: row.achievementSlug,

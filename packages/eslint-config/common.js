@@ -6,7 +6,17 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort';
 // (eslint-config-expo ships its own typescript-eslint instance, and two instances conflict).
 export default defineConfig(
   {
-    ignores: ['**/dist/**', '**/build/**', '**/coverage/**', '**/.turbo/**', '**/node_modules/**'],
+    // Temporary files a build writes and deletes next to its config (tsup, Vite): the lint of the same package can
+    // run at the same time and must not try to read them.
+    ignores: [
+      '**/dist/**',
+      '**/build/**',
+      '**/coverage/**',
+      '**/.turbo/**',
+      '**/node_modules/**',
+      '**/*.config.bundled_*',
+      '**/*.config.*.timestamp-*',
+    ],
   },
   {
     plugins: { 'simple-import-sort': simpleImportSort },

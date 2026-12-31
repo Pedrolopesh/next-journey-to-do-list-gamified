@@ -91,6 +91,19 @@ export const dataExportSchema = z.object({
       revertedAt: iso.nullable(),
     }),
   ),
+  /** Personal API tokens of the account: never the secret nor its hash. */
+  personalTokens: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      prefix: z.string(),
+      scopes: z.array(z.string()),
+      createdAt: iso,
+      expiresAt: iso,
+      lastUsedAt: iso.nullable(),
+      revokedAt: iso.nullable(),
+    }),
+  ),
   achievements: z.array(z.object({ slug: z.string(), unlockedAt: iso })),
   cosmetics: z.array(z.object({ key: z.string(), source: z.string(), unlockedAt: iso })),
   stories: z.array(

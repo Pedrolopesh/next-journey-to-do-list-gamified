@@ -11,8 +11,10 @@ import { colors } from '@/theme';
 
 import { TallScene } from './tall-scene';
 
-/** Share of the window taken by the art. */
+/** Share of the window taken by the art; narrower windows give the step more room. */
 const ART_SHARE = 0.575;
+const ART_SHARE_NARROW = 0.5;
+const NARROW_WINDOW = 1000;
 const COLUMN_WIDTH = 440;
 
 /** A scene of the banner filling the art side. `initMessage` must be stable. */
@@ -52,7 +54,13 @@ export const renderSplit = (props: SplitProps) => <SplitFrame {...props} />;
 export function SplitFrame({ art, caption = !art, back, children }: SplitProps) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
-  const panel = useMemo(() => ({ width: Math.round(width * ART_SHARE), height }), [width, height]);
+  const panel = useMemo(
+    () => ({
+      width: Math.round(width * (width < NARROW_WINDOW ? ART_SHARE_NARROW : ART_SHARE)),
+      height,
+    }),
+    [width, height],
+  );
 
   return (
     <View style={styles.row}>

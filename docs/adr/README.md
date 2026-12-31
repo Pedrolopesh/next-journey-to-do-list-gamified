@@ -42,3 +42,4 @@ Infrastructure data (addresses, ports, server names) **never** goes into an ADR:
 | [0013](./0013-deploy-user-with-passwordless-sudo.md) | `deploy` user with passwordless sudo | Accepted |
 | [0014](./0014-signed-images-verified-on-the-host.md) | Signed images, verified on the host before release | Accepted |
 | [0015](./0015-openbao-as-the-secrets-store.md) | OpenBao as the secrets store, opened manually | Accepted |
+| [0017](./0017-personal-access-tokens.md) | Personal access tokens: opaque format, deny by default, session-only management | Accepted |

@@ -9,7 +9,7 @@ import { queryKeys } from '@/api/queries';
 import { Button } from '@/components/button';
 import { ChoiceList } from '@/components/choice-list';
 import { OnboardingScreen } from '@/components/onboarding-screen';
-import { useDesktop } from '@/features/desktop/use-desktop';
+import { useEntrySplit } from '@/features/desktop/use-desktop';
 import { describeError } from '@/features/feedback/error-message';
 import { useAction } from '@/features/feedback/use-action';
 
@@ -17,7 +17,7 @@ import { useAction } from '@/features/feedback/use-action';
 export default function AgeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const desktop = useDesktop();
+  const desktop = useEntrySplit();
   const queryClient = useQueryClient();
   const [value, setValue] = useState<AgeRange | null>(null);
   const { run, loading } = useAction({

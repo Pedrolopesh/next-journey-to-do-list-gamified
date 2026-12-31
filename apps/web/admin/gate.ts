@@ -32,13 +32,12 @@ const PUBLIC_PATHS = new Set([
   '/audio/manifest.json',
   // the browser version of the app: it has its own sign-in, with the product API
   '/app',
-  ...['/delete-account', '/support', '/legal/privacy', '/legal/terms'].flatMap((page) => [
-    page,
-    `${page}/`,
-    `${page}/index.html`,
-  ]),
+  ...['/delete-account', '/support', '/developers', '/legal/privacy', '/legal/terms'].flatMap(
+    (page) => [page, `${page}/`, `${page}/index.html`],
+  ),
 ]);
-const PUBLIC_FOLDERS = ['/site/', '/lab/assets/', '/app/'];
+// `/developers/`: the pages of the public API documentation and their script
+const PUBLIC_FOLDERS = ['/site/', '/lab/assets/', '/app/', '/developers/'];
 
 export function isPublic(pathname: string): boolean {
   // anything encoded or climbing folders is treated as private: the files may read it differently

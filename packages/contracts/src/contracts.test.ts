@@ -16,8 +16,10 @@ import {
   patchMeRequestSchema,
   playerStateSchema,
   putStoryRequestSchema,
+  reorderRequestSchema,
   scheduleDaysSchema,
   timezoneSchema,
+  updateItemRequestSchema,
 } from './index';
 
 const categoryId = '3f1f4c2e-5a7b-4f3e-9c1d-2b8a6d4e7f10';
@@ -186,5 +188,28 @@ describe('create item', () => {
       example: true,
     });
     expect('example' in parsed).toBe(false);
+  });
+});
+
+describe('item notes', () => {
+  const todo = { title: 'Task', categoryId, difficulty: 'easy', type: 'todo' } as const;
+
+  it('accepts notes up to 2000 characters and rejects longer ones, on create and update', () => {
+    expect(createItemRequestSchema.safeParse({ ...todo, notes: 'a'.repeat(2000) }).success).toBe(
+      true,
+    );
+    expect(createItemRequestSchema.safeParse({ ...todo, notes: 'a'.repeat(2001) }).success).toBe(
+      false,
+    );
+    expect(updateItemRequestSchema.safeParse({ notes: 'a'.repeat(2000) }).success).toBe(true);
+    expect(updateItemRequestSchema.safeParse({ notes: 'a'.repeat(2001) }).success).toBe(false);
+  });
+  it('reorder request: ids with no repeats, at least one', () => {
+    const a = '3f2b8a52-6d0b-4c47-9a3e-1f0c2b7a9d10';
+    const b = '8c1d4e6f-2a3b-4c5d-8e9f-0a1b2c3d4e5f';
+    expect(reorderRequestSchema.safeParse({ ids: [a, b] }).success).toBe(true);
+    expect(reorderRequestSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(reorderRequestSchema.safeParse({ ids: [a, a] }).success).toBe(false);
+    expect(reorderRequestSchema.safeParse({ ids: ['not-an-id'] }).success).toBe(false);
   });
 });

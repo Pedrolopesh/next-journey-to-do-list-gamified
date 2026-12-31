@@ -254,4 +254,115 @@ describe('categories and item CRUD', () => {
     const stats = await ctx.prisma.userStats.findUniqueOrThrow({ where: { userId: auth.user.id } });
     expect(stats.itemsCreated).toBe(3);
   });
+  it('saves the order of the items, puts a new one last and refuses other people ids', async () => {
+    reset();
+    const auth = await registerUser(ctx);
+    const other = await registerUser(ctx);
+    const a = await createItem(ctx, auth, { type: 'habit', title: 'A' });
+    const b = await createItem(ctx, auth, { type: 'habit', title: 'B' });
+    const c = await createItem(ctx, auth, { type: 'habit', title: 'C' });
+    const titles = async (): Promise<string[]> => {
+      const list = await ctx
+        .http()
+        .get('/v1/items?type=habit')
+        .set('authorization', bearer(auth))
+        .expect(200);
+      return list.body
+        .map((item: { title: string }) => item.title)
+        .filter((title: string) => ['A', 'B', 'C', 'D'].includes(title));
+    };
+    expect(await titles()).toEqual(['A', 'B', 'C']);
+
+    await ctx
+      .http()
+      .put('/v1/items/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: [c.id, a.id, b.id] })
+      .expect(204);
+    expect(await titles()).toEqual(['C', 'A', 'B']);
+
+    await createItem(ctx, auth, { type: 'habit', title: 'D' });
+    expect(await titles()).toEqual(['C', 'A', 'B', 'D']);
+
+    // listing only part of the items keeps the rest after them
+    await ctx
+      .http()
+      .put('/v1/items/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: [b.id] })
+      .expect(204);
+    expect((await titles())[0]).toBe('B');
+
+    // an id of another person is a 404 and changes nothing
+    const foreign = await createItem(ctx, other, { type: 'habit', title: 'X' });
+    await ctx
+      .http()
+      .put('/v1/items/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: [a.id, foreign.id] })
+      .expect(404);
+    // mixed kinds and repeated ids are refused
+    const todo = await createItem(ctx, auth, { type: 'todo', title: 'T' });
+    await ctx
+      .http()
+      .put('/v1/items/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: [a.id, todo.id] })
+      .expect(400);
+    await ctx
+      .http()
+      .put('/v1/items/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: [a.id, a.id] })
+      .expect(400);
+    await ctx
+      .http()
+      .put('/v1/items/order')
+      .send({ ids: [a.id] })
+      .expect(401);
+  });
+
+  it('saves the order of the categories and keeps it for the new ones', async () => {
+    const auth = await registerUser(ctx);
+    const other = await registerUser(ctx);
+    const read = async (): Promise<{ id: string; name: string }[]> => {
+      const list = await ctx
+        .http()
+        .get('/v1/categories')
+        .set('authorization', bearer(auth))
+        .expect(200);
+      return list.body as { id: string; name: string }[];
+    };
+    const before = await read();
+    const reversed = [...before].reverse();
+    await ctx
+      .http()
+      .put('/v1/categories/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: reversed.map((category) => category.id) })
+      .expect(204);
+    expect((await read()).map((category) => category.name)).toEqual(
+      reversed.map((category) => category.name),
+    );
+
+    const created = await ctx
+      .http()
+      .post('/v1/categories')
+      .set('authorization', bearer(auth))
+      .send({ name: 'Casa', color: '#10b981' })
+      .expect(201);
+    expect((await read()).at(-1)?.id).toBe(created.body.id);
+
+    const foreign = await ctx
+      .http()
+      .get('/v1/categories')
+      .set('authorization', bearer(other))
+      .expect(200);
+    await ctx
+      .http()
+      .put('/v1/categories/order')
+      .set('authorization', bearer(auth))
+      .send({ ids: [before[0]?.id, foreign.body[0].id] })
+      .expect(404);
+  });
 });

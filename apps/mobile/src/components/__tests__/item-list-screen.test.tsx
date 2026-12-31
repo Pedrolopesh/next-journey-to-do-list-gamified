@@ -7,6 +7,17 @@ import { LEAVE_MS } from '@/components/leaving-row';
 let mockItems: Item[] = [];
 let mockRefused: (() => void) | undefined;
 const mockRefetch = jest.fn(() => Promise.resolve());
+const mockDelete = jest.fn();
+const mockReorderItems = jest.fn();
+const mockReorderCategories = jest.fn();
+/** The draggable entries on screen by id: what gives their size and what a drop calls. */
+const entry = (id: string) =>
+  (jest.requireMock('@/components/hold-drag').holdDragMock.byId as Record<string, unknown>)[id] as {
+    onMove: (to: number) => void;
+    index: number;
+    count: number;
+    group: string;
+  };
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -25,6 +36,9 @@ jest.mock('@/api/queries', () => ({
     isRefetching: true,
     refetch: mockRefetch,
   }),
+  useDeleteItem: () => ({ mutate: mockDelete }),
+  useReorderItems: () => ({ mutate: mockReorderItems }),
+  useReorderCategories: () => ({ mutate: mockReorderCategories }),
   useCategories: () => ({
     data: [
       { id: 'home', name: 'Casa', color: '#fff' },
@@ -104,6 +118,24 @@ describe('ItemListScreen', () => {
     expect(shown()).toEqual(['Item b', 'Item c', 'Item a']);
   });
 
+  it('swiping a row to the right completes it, as the check does', async () => {
+    mockItems = ['a', 'b'].map((id) => item(id, 'home', { type: 'daily' }));
+    await render(<ItemListScreen type="daily" title="Diários" emptyTitle="" emptyHint="" />);
+    await fireEvent.press(screen.getAllByLabelText('Concluir')[0] as never);
+    expect(mockItems.find((other) => other.id === 'a')?.doneToday).toBe(true);
+    expect(mockItems.find((other) => other.id === 'b')?.doneToday).toBe(false);
+  });
+
+  it('deleting from the swipe takes a second tap and removes that item only', async () => {
+    mockDelete.mockClear();
+    mockItems = ['a', 'b'].map((id) => item(id, 'home'));
+    await render(<ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" />);
+    await fireEvent.press(screen.getAllByLabelText('Excluir')[1] as never);
+    expect(mockDelete).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Confirmar?'));
+    expect(mockDelete).toHaveBeenCalledWith('b', expect.anything());
+  });
+
   it('moves a checked habit to the end the same way, already showing the new count', async () => {
     mockItems = ['a', 'b', 'c'].map((id) => item(id, 'home', { type: 'habit' }));
     await render(
@@ -148,5 +180,39 @@ describe('ItemListScreen', () => {
     await render(<ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" />);
     // `root` is the outermost host element: the list, which carries the refresh control
     expect(screen.root?.props.refreshControl.props.refreshing).toBe(false);
+  });
+  describe('changing the order', () => {
+    const grouped = async () => {
+      mockItems = [item('a', 'home'), item('b', 'work'), item('c', 'home')];
+      mockReorderItems.mockClear();
+      mockReorderCategories.mockClear();
+      await render(
+        <ItemListScreen type="todo" title="Tarefas" emptyTitle="" emptyHint="" groupByCategory />,
+      );
+    };
+
+    it('tells each row its place among the rows of its own category', async () => {
+      await grouped();
+      expect(entry('item-a')).toMatchObject({ index: 0, count: 2, group: 'home' });
+      expect(entry('item-c')).toMatchObject({ index: 1, count: 2, group: 'home' });
+      expect(entry('item-b')).toMatchObject({ index: 0, count: 1, group: 'work' });
+    });
+
+    it('saves the order of the whole list when a row is dropped lower inside its category', async () => {
+      await grouped();
+      await act(async () => {
+        entry('item-a').onMove(1);
+      });
+      // a goes after c; b (another category) keeps its place
+      expect(mockReorderItems).toHaveBeenCalledWith(['c', 'b', 'a'], expect.anything());
+    });
+
+    it('saves the order of the categories when a pill is dropped', async () => {
+      await grouped();
+      await act(async () => {
+        entry('pill-home').onMove(1);
+      });
+      expect(mockReorderCategories).toHaveBeenCalledWith(['work', 'home'], expect.anything());
+    });
   });
 });

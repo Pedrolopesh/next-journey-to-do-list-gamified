@@ -1,195 +1,129 @@
-import { type Category, CATEGORY_COLORS, MAX_CATEGORIES } from '@nextjourney/contracts';
+import { type Category, MAX_CATEGORIES } from '@nextjourney/contracts';
+import { IconGripVertical, IconPencil, IconPlus } from '@tabler/icons-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { toApiError } from '@/api/errors';
-import { useCategories, useCategoryMutations } from '@/api/queries';
+import { useCategories, useReorderCategories } from '@/api/queries';
 import { Button } from '@/components/button';
 import { CategoryChip } from '@/components/category-chip';
-import { Pills } from '@/components/pills';
+import { CategorySheet, type CategoryTarget } from '@/components/category-sheet';
+import { HoldDrag, SortProvider } from '@/components/hold-drag';
 import { ScreenFrame } from '@/components/screen-frame';
-import { TextField } from '@/components/text-field';
 import { toast } from '@/features/feedback/toast-store';
-import { colors, fontSize, radius, space } from '@/theme';
+import { moveEntry } from '@/features/items/reorder';
+import { colors, fontSize, radius, size, space } from '@/theme';
 
-/** Categories (RF-23): rename, create and delete up to 10, with a palette color. */
+/**
+ * Categories (RF-23): one compact row per category (hold to reorder, tap to edit) and a single
+ * main action to add one. Rename, recolor and delete live in a sheet, so the list stays readable.
+ */
 export default function CategoriesScreen() {
   const { t } = useTranslation();
   const categories = useCategories();
-  const { create, update, remove } = useCategoryMutations();
-  const [name, setName] = useState('');
-  const [color, setColor] = useState<string>(CATEGORY_COLORS[0]);
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const reorder = useReorderCategories();
+  const [target, setTarget] = useState<CategoryTarget | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const list = categories.data ?? [];
-  const fail = (cause: unknown): void => {
-    const code = toApiError(cause)?.code;
-    const message =
-      code === 'CATEGORY_LIMIT'
-        ? t('categories.limit', { max: MAX_CATEGORIES })
-        : code === 'LAST_CATEGORY'
-          ? t('categories.last')
-          : t('categories.failed');
-    setError(message);
-    toast.error(message);
-  };
+  const full = list.length >= MAX_CATEGORIES;
 
   return (
-    <ScreenFrame title={t('categories.title')}>
-      {list.map((category: Category) => (
-        <View key={category.id} style={styles.row}>
-          {editing?.id === category.id ? (
-            <View style={styles.editor}>
-              <TextField
-                label={t('categories.name')}
-                value={editing.name}
-                onChangeText={(value) => {
-                  setEditing({ id: category.id, name: value });
-                }}
-                maxLength={30}
-              />
-              <Button
-                label={t('common.save')}
-                loading={update.isPending}
-                onPress={() => {
-                  setError(null);
-                  update.mutate(
-                    { id: category.id, body: { name: editing.name.trim() } },
-                    {
-                      onSuccess: () => {
-                        setEditing(null);
-                        toast.success(t('categories.renamed'));
-                      },
-                      onError: fail,
-                    },
-                  );
-                }}
-              />
-            </View>
-          ) : (
-            <CategoryChip name={category.name} color={category.color} />
-          )}
-          {editing?.id !== category.id ? (
-            <View style={styles.actions}>
-              <Button
-                label={t('categories.rename')}
-                variant="secondary"
-                backdrop={colors.bg.surface}
-                onPress={() => {
-                  setEditing({ id: category.id, name: category.name });
-                }}
-              />
-              <Button
-                label={t('categories.delete')}
-                variant="secondary"
-                backdrop={colors.bg.surface}
-                onPress={() => {
-                  setError(null);
-                  setDeleting(category.id);
-                }}
-              />
-            </View>
-          ) : null}
-          {deleting === category.id ? (
-            <View style={styles.editor}>
-              <Text style={styles.hint}>{t('categories.moveTo')}</Text>
-              <Pills
-                scroll
-                label={t('categories.moveTo')}
-                value={null}
-                onChange={(destination) => {
-                  remove.mutate(
-                    { id: category.id, moveTo: destination },
-                    {
-                      onSuccess: () => {
-                        setDeleting(null);
-                        toast.success(t('categories.removed'));
-                      },
-                      onError: fail,
-                    },
-                  );
-                }}
-                options={list
-                  .filter((other) => other.id !== category.id)
-                  .map((other) => ({ value: other.id, label: other.name, color: other.color }))}
-              />
-            </View>
-          ) : null}
-        </View>
-      ))}
-
-      {list.length < MAX_CATEGORIES ? (
-        <View style={styles.new}>
-          <TextField
-            label={t('categories.newName')}
-            value={name}
-            onChangeText={setName}
-            maxLength={30}
-          />
-          <Text style={styles.hint}>{t('categories.previewHint')}</Text>
-          {/* Each option is the category as it will look in the filters, in its own color */}
-          <Pills
-            scroll
-            tinted
-            label={t('categories.color')}
-            value={color}
-            onChange={setColor}
-            options={CATEGORY_COLORS.map((value) => ({
-              value,
-              label: name.trim() === '' ? t('categories.previewName') : name.trim(),
-              color: value,
-            }))}
-          />
-          <Button
-            label={t('categories.add')}
-            loading={create.isPending}
-            onPress={() => {
-              setError(null);
-              if (name.trim() === '') {
-                setError(t('categories.nameRequired'));
-                toast.error(t('categories.nameRequired'));
-                return;
-              }
-              create.mutate(
-                { name: name.trim(), color: color as (typeof CATEGORY_COLORS)[number] },
+    <ScreenFrame title={t('categories.title')} scrollEnabled={!dragging}>
+      <Text style={styles.counter}>
+        {t('categories.counter', { count: list.length, max: MAX_CATEGORIES })}
+      </Text>
+      <SortProvider>
+        {list.map((category: Category, index) => (
+          <HoldDrag
+            key={category.id}
+            axis="y"
+            group="categories"
+            index={index}
+            count={list.length}
+            gap={space[12]}
+            enabled={target === null && list.length > 1}
+            dragId={`category-${category.id}`}
+            onActiveChange={setDragging}
+            onMove={(to) => {
+              reorder.mutate(
+                moveEntry(list, index, to).map((entry) => entry.id),
                 {
-                  onSuccess: () => {
-                    setName('');
-                    toast.success(t('categories.added'));
+                  onError: () => {
+                    toast.error(t('categories.reorderFailed'));
                   },
-                  onError: fail,
                 },
               );
             }}
-          />
-        </View>
-      ) : (
+          >
+            <Pressable
+              style={(state) => [
+                styles.row,
+                (state.pressed || (state as { hovered?: boolean }).hovered) && styles.pressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('categories.editNamed', { name: category.name })}
+              onPress={() => {
+                setTarget({ kind: 'edit', category });
+              }}
+            >
+              {list.length > 1 ? (
+                <IconGripVertical
+                  size={22}
+                  color={colors.text.muted}
+                  strokeWidth={2}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                />
+              ) : null}
+              <View style={styles.chip}>
+                <CategoryChip name={category.name} color={category.color} />
+              </View>
+              <IconPencil size={20} color={colors.text.muted} strokeWidth={2} />
+            </Pressable>
+          </HoldDrag>
+        ))}
+      </SortProvider>
+      {list.length > 1 ? <Text style={styles.hint}>{t('categories.reorderHint')}</Text> : null}
+
+      {full ? (
         <Text style={styles.hint}>{t('categories.limit', { max: MAX_CATEGORIES })}</Text>
+      ) : (
+        <Button
+          label={t('categories.newTitle')}
+          icon={<IconPlus size={18} color={colors.text.onPrimary} strokeWidth={3} />}
+          onPress={() => {
+            setTarget({ kind: 'create' });
+          }}
+        />
       )}
-      {error ? (
-        <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+
+      <CategorySheet
+        target={target}
+        categories={list}
+        onClose={() => {
+          setTarget(null);
+        }}
+      />
     </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
+  counter: { color: colors.text.muted, fontSize: fontSize[13] },
   row: {
-    gap: space[8],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[12],
+    minHeight: size.touchTarget + space[16],
     backgroundColor: colors.bg.surface,
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border.subtle,
-    padding: space[12],
+    paddingHorizontal: space[12],
+    paddingVertical: space[8],
   },
-  actions: { flexDirection: 'row', gap: space[8] },
-  editor: { gap: space[8] },
-  new: { gap: space[12], marginTop: space[8] },
+  pressed: { backgroundColor: colors.bg.selected },
+  chip: { flex: 1, alignItems: 'flex-start' },
   hint: { color: colors.text.muted, fontSize: fontSize[12] },
-  error: { color: colors.status.danger, fontSize: fontSize[13] },
 });

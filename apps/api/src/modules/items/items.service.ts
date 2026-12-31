@@ -10,6 +10,7 @@ import {
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
+import { mergeOrder } from '../../common/reorder.js';
 import type { Item } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AchievementsService } from '../achievements/achievements.service.js';
@@ -152,11 +153,17 @@ export class ItemsService {
     const now = this.clock.now();
     const hoje = localDay(now, user.timezone);
     const item = await this.prisma.$transaction(async (tx) => {
+      // A new item goes to the end of its list, after any order the person already chose
+      const last = await tx.item.aggregate({
+        where: { userId, type: input.type, deletedAt: null },
+        _max: { position: true },
+      });
       const created = await tx.item.create({
         data: {
           userId,
           categoryId: input.categoryId,
           type: input.type,
+          position: (last._max.position ?? -1) + 1,
           title: input.title,
           notes: input.notes ?? null,
           difficulty: input.difficulty,
@@ -224,6 +231,41 @@ export class ItemsService {
       now,
       lastToday,
     );
+  }
+
+  /**
+   * Saves the order the person chose for one kind of item. The ids must be the user's and of a single
+   * type; items missing from the request keep their order after the listed ones.
+   */
+  async reorder(userId: string, ids: string[]): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const chosen = await tx.item.findMany({
+        where: { id: { in: ids }, userId, deletedAt: null },
+        select: { id: true, type: true },
+      });
+      if (chosen.length !== ids.length) {
+        throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Item não encontrado');
+      }
+      const type = chosen[0]?.type;
+      if (!type || chosen.some((item) => item.type !== type)) {
+        throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Os itens devem ser do mesmo tipo');
+      }
+      const current = await tx.item.findMany({
+        where: { userId, type, deletedAt: null },
+        select: { id: true, position: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      });
+      const order = mergeOrder(
+        current.map((item) => item.id),
+        ids,
+      );
+      const before = new Map(current.map((item) => [item.id, item.position]));
+      // Only the rows whose place changed are written: a drag moves a few rows, not the whole list
+      for (const [position, id] of order.entries()) {
+        if (before.get(id) !== position)
+          await tx.item.update({ where: { id }, data: { position } });
+      }
+    });
   }
 
   /** Soft delete: the EXP history is kept (RF-16). */

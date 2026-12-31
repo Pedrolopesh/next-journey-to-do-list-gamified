@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQgScene, stopFor } from './scene';
 
 const placeHero = vi.fn();
 const redraw = vi.fn();
+const resize = vi.fn();
 const state = { stop: 0, sceneId: '', journey: false, anim: 'idle', rush: false, time: '' };
 /** The callbacks the scene gives the portal, to play the crossing by hand. */
 const portal = vi.hoisted(() => ({
@@ -34,7 +35,7 @@ vi.mock('./engine', () => ({
     pause: vi.fn(),
     resume: vi.fn(),
     redraw,
-    resize: vi.fn(),
+    resize,
   }),
 }));
 
@@ -71,6 +72,49 @@ describe('scenery change', () => {
     scene.setScene('castle');
     expect(state.sceneId).toBe('castle');
     expect(redraw).toHaveBeenCalled();
+  });
+});
+
+describe('area size', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('measures and draws again when the canvas changes size', async () => {
+    let changed = (): void => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          changed = callback;
+        }
+        observe = vi.fn();
+      },
+    );
+    await journey();
+    resize.mockClear();
+    redraw.mockClear();
+    changed();
+    expect(resize).toHaveBeenCalled();
+    expect(redraw).toHaveBeenCalled();
+  });
+
+  it('ignores the change while the banner is hidden', async () => {
+    let changed = (): void => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          changed = callback;
+        }
+        observe = vi.fn();
+      },
+    );
+    const scene = await journey();
+    scene.hide();
+    resize.mockClear();
+    changed();
+    expect(resize).not.toHaveBeenCalled();
   });
 });
 

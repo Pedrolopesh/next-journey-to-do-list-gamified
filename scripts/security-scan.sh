@@ -18,11 +18,12 @@ if echo "$files" | grep -E '(^|/)\.env($|\.)|\.pem$|\.p12$|\.keystore$|\.jks$|id
 echo "==> IP addresses and infrastructure hosts"
 if echo "$files" | xargs grep -n -I -E '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' 2>/dev/null | grep -v -E '127\.0\.0\.1|0\.0\.0\.0|localhost|10\.0\.2\.2'; then fail=1; fi
 
+# A value that is only a reference to an environment variable with an empty default (${NAME:-}) holds no secret
 echo "==> Secrets in the history (new commits relative to origin/main)"
 base=$(git merge-base HEAD origin/main 2>/dev/null || echo "")
 range=${base:+$base..HEAD}
 if [ "${FULL:-0}" = "1" ]; then range=""; echo "(full mode: whole history, all branches)"; fi
-if git log ${range:---all} -p -- . ':(exclude)scripts/security-scan.sh' ':(exclude)pnpm-lock.yaml' 2>/dev/null | grep -E '^\+' | grep -E -i "$secret_re" | grep -v "scan-allow"; then fail=1; fi
+if git log ${range:---all} -p -- . ':(exclude)scripts/security-scan.sh' ':(exclude)pnpm-lock.yaml' 2>/dev/null | grep -E '^\+' | grep -E -i "$secret_re" | grep -v "scan-allow" | grep -v -E '[:=][[:space:]]*["'"'"']?\$\{[A-Z0-9_]+:-\}["'"'"']?[[:space:]]*$'; then fail=1; fi
 
 echo "==> AI attribution in commits (co-author trailer, \"Generated with\", session id)"
 ia_re='co-authored-by:|generated with|claude-session:|claude\.ai/code/session'

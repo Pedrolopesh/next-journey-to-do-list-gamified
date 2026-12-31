@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 
 import type { Plugin } from 'vite';
 
+import spec from '../api/openapi/public.json';
 import { buildLegalDocuments } from '../api/src/modules/legal/legal-documents.js';
 import {
   accountDeletionPage,
@@ -10,6 +11,7 @@ import {
   type PublicPage,
   supportPage,
 } from '../api/src/modules/legal/legal-page.js';
+import { apiDocsPages, DOCS_SCRIPT } from './api-docs/pages';
 import { FRAME_ASSETS, renderSitePage } from './public-page-frame';
 
 /** Public contact of the product; the environment of the build may replace it. */
@@ -21,7 +23,10 @@ const PURGE_DAYS = 30;
  * The public pages of the site, by path: the same content the API serves (same code), in the
  * themed frame of the site.
  */
-export function publicPages(contactEmail: string = CONTACT_EMAIL): Record<string, string> {
+export function publicPages(
+  contactEmail: string = CONTACT_EMAIL,
+  apiUrl?: string,
+): Record<string, string> {
   const documents = buildLegalDocuments({ contactEmail });
   const pages: Record<string, PublicPage> = {
     'delete-account': accountDeletionPage({ contactEmail, purgeDays: PURGE_DAYS }),
@@ -29,9 +34,12 @@ export function publicPages(contactEmail: string = CONTACT_EMAIL): Record<string
     'legal/privacy': legalPage(documents.privacy),
     'legal/terms': legalPage(documents.terms),
   };
-  return Object.fromEntries(
-    Object.entries(pages).map(([path, page]) => [path, renderSitePage(page, path, contactEmail)]),
-  );
+  return {
+    ...Object.fromEntries(
+      Object.entries(pages).map(([path, page]) => [path, renderSitePage(page, path, contactEmail)]),
+    ),
+    ...apiDocsPages(spec, contactEmail, apiUrl),
+  };
 }
 
 const require = createRequire(import.meta.url);
@@ -48,15 +56,18 @@ function frameAssets(): Record<string, Buffer> {
     [FRAME_ASSETS.logo]: readFileSync(
       new URL('../mobile/assets/images/logo-livro.png', import.meta.url),
     ),
+    [DOCS_SCRIPT]: readFileSync(new URL('./api-docs/docs-client.js', import.meta.url)),
   };
 }
 
 /** Writes each public page as a static file of the site: the URLs the app stores ask for. */
-export function legalPagesPlugin(contactEmail?: string): Plugin {
+export function legalPagesPlugin(contactEmail?: string, apiUrl?: string): Plugin {
   return {
     name: 'nextjourney:legal-pages',
     generateBundle() {
-      for (const [path, source] of Object.entries(publicPages(contactEmail || undefined))) {
+      for (const [path, source] of Object.entries(
+        publicPages(contactEmail || undefined, apiUrl || undefined),
+      )) {
         this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source });
       }
       for (const [fileName, source] of Object.entries(frameAssets())) {

@@ -102,3 +102,22 @@ describe('store review account', () => {
     ).toBe('123456');
   });
 });
+
+describe('telemetry (OpenTelemetry)', () => {
+  it('is off by default', () => {
+    const env = loadEnv(base);
+    expect(env.OTEL_ENABLED).toBe(false);
+    expect(env.OTEL_EXPORTER_OTLP_ENDPOINT).toBeUndefined();
+  });
+
+  it('needs a destination when turned on', () => {
+    expect(() => loadEnv({ ...base, OTEL_ENABLED: 'true' })).toThrow(/OTEL_EXPORTER_OTLP_ENDPOINT/);
+    expect(
+      loadEnv({
+        ...base,
+        OTEL_ENABLED: 'true',
+        OTEL_EXPORTER_OTLP_ENDPOINT: 'https://collector.example.com',
+      }).OTEL_ENABLED,
+    ).toBe(true);
+  });
+});

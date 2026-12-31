@@ -63,3 +63,39 @@ Problems that already happened and were fixed. Before delivering a change, walk 
 - **What happened:** the welcome banner and the start button sat over the intro video with opacity 0 and showed on the phone during the whole video, while the web hid them.
 - **Rule:** content that must not appear until a step ends is not rendered until then (`{ended ? ... : null}`); opacity alone is not a reliable hide over native views.
 - **Check:** `apps/mobile/src/features/entry/__tests__/welcome-intro.test.tsx` asserts the banner, start button and actions are absent while the video plays.
+
+## 12. A tablet is not a stretched phone
+
+- **What happened:** on an iPad the entry showed a phone-sized column with dark bands on both sides, the reminders step lost its form in that column, and the board left an empty band under its lists. The store pictures taken from it looked unfinished.
+- **Rule:** follow `docs/WIDE-LAYOUT.md`, "Rules for any screen that runs on a tablet": every entry route is in `FIRST_PATHS`, lists use the window height, and the store pictures come from the build under review.
+- **Check:** `apps/mobile/src/components/__tests__/app-frame-paths.test.tsx` (every sign-in and onboarding route is listed), `apps/mobile/src/features/desktop/__tests__/use-desktop.test.tsx` (the width rule), and a walk on the iPad simulators at 744, 834 and 1032 points.
+
+## 13. A canvas is measured again when its area changes
+
+- **What happened:** the scenery strip of the desktop board showed the character, the moon and the clouds stretched sideways. The canvas was measured only when the scene was created or shown, so widening the window or a late layout scaled the old picture to the new width.
+- **Rule:** anything drawn on a canvas observes the size of its own element (`ResizeObserver`), then resizes and redraws, also while the animation is paused.
+- **Check:** `apps/web/src/qg/scene.test.ts`, "area size". When the banner changes, open it at 390x220 and widen it to a low strip (for example 2528x200): circles stay round.
+
+## 14. Gesture components need the gesture root view
+
+- **What happened:** the swipe actions on list rows passed every unit test, because the tests replace the swipeable row with a mock, but the app in development threw "GestureDetector must be used as a descendant of GestureHandlerRootView" on every list screen. In a release build the same gap makes the gestures silently not work.
+- **Rule:** the root layout wraps the whole app in `GestureHandlerRootView`; any screen that uses `react-native-gesture-handler` components relies on it.
+- **Check:** `apps/mobile/src/app/__tests__/root-layout.test.tsx` asserts the root view is there. When a new gesture component appears, open its screen in the app (Expo Go or a build), not only in tests.
+
+## 15. The side a swipe reports is where the row went
+
+- **What happened:** dragging a list row with the finger to the left, which should only show "edit" and "delete", completed the item. The swipe library reports the side the row moved to, and the code read it as the side of the panel. The buttons also looked cut and as rounded as the card, because the panel was uncovered by the row instead of coming out with it.
+- **Rule:** a gesture callback is tested with the direction the library really sends, and a swipe panel moves together with the row and keeps its own shape, apart from the row by a gap.
+- **Check:** `apps/mobile/src/components/__tests__/swipe-row.test.tsx` calls `onSwipeableOpen` with both directions. For the look, drag a row in a browser with real mouse events (left, right, back, tap on each button) and read the screenshots.
+
+## 16. Lint must not read the temporary files of a build
+
+- **What happened:** the `check` job on `main` failed at random with `ENOENT ... tsup.config.bundled_<id>.mjs`. Turbo runs `lint` and `build` of the same package at the same time; `tsup` writes a bundled copy of its config next to it and deletes it, and `eslint .` listed the file before it was gone. A failed `check` also skips the dev deploy, so a merged fix was never validated on dev.
+- **Rule:** the shared ESLint config ignores the temporary files that build tools write next to their config (`*.config.bundled_*` for tsup, `*.config.*.timestamp-*` for Vite).
+- **Check:** `packages/eslint-config/common.js`; run `pnpm exec turbo run lint build --force` and look for `ENOENT` in the lint output.
+
+## 17. A new public page must pass the site's sign-in
+
+- **What happened:** the API documentation grew from one page into several under `/developers/`, but the hosted site only lets visitors through the paths listed in `apps/web/admin/gate.ts`. Every new docs page would have sent visitors to the admin sign-in, while the local build and the tests of the pages passed.
+- **Rule:** a page emitted for the public site is listed as public in the gate in the same change.
+- **Check:** `apps/web/src/legal-pages.test.ts` ("hosted site") runs every page from `publicPages()` through `isPublic`.

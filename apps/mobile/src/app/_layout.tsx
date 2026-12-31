@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { configError, restoreSession } from '@/api/client';
 import { useMe } from '@/api/queries';
@@ -25,6 +26,7 @@ import { ToastHost } from '@/components/toast-host';
 import { BackgroundMusic } from '@/features/audio/background-music';
 import { ShellContext } from '@/features/desktop/shell-context';
 import { useWide } from '@/features/desktop/use-desktop';
+import { LaunchSplash } from '@/features/entry/launch-splash';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useItemDraftStore } from '@/features/items/item-draft-store';
 import { configureObserve, ObservedRoot } from '@/features/observability/observe';
@@ -219,13 +221,17 @@ function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StatusBar style="light" />
-      <AppFrame>
-        <Gate />
-        <ConfettiHost />
-        <ToastHost />
-      </AppFrame>
-      <BackgroundMusic />
+      {/* The swipe gestures of the list rows only work under this root view */}
+      <GestureHandlerRootView style={styles.root}>
+        <StatusBar style="light" />
+        <AppFrame>
+          <Gate />
+          <LaunchSplash />
+          <ConfettiHost />
+          <ToastHost />
+        </AppFrame>
+        <BackgroundMusic />
+      </GestureHandlerRootView>
     </QueryClientProvider>
   );
 }
@@ -251,6 +257,7 @@ export default function ObservedRootLayout() {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   splash: {
     flex: 1,
     alignItems: 'center',

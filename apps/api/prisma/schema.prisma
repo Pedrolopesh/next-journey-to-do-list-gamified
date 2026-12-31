@@ -55,6 +55,7 @@ model User {
   achievements       UserAchievement[]
   cosmetics          UserCosmetic[]
   refreshTokens      RefreshToken[]
+  personalTokens     PersonalToken[]
   categories         Category[]
   items              Item[]
   checks             ItemCheck[]
@@ -81,6 +82,30 @@ model RefreshToken {
   @@index([familyId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+/// A personal API token created by the account owner for scripts and integrations
+model PersonalToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  name       String    @db.VarChar(60)
+  /// First characters of the token after the prefix; a hint to tell tokens apart, not a secret
+  prefix     String    @db.VarChar(16)
+  /// sha256 of the token secret; the token itself is never stored
+  tokenHash  String    @unique @map("token_hash")
+  /// Values of `PERSONAL_TOKEN_SCOPES` in `packages/contracts/src/personal-token.ts`
+  scopes     String[]  @db.VarChar(32)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  /// Updated at most once a minute
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("personal_tokens")
 }
 
 /// Global game state: EXP, level and coins. Chapter progress is per story (StoryProgress).

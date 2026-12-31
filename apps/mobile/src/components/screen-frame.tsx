@@ -16,10 +16,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShell } from '@/features/desktop/shell-context';
 import { colors, fontSize, ledge, radius, size, space } from '@/theme';
 
-type Props = { title: string; children: ReactNode; scroll?: boolean; canGoBack?: boolean };
+type Props = {
+  title: string;
+  children: ReactNode;
+  scroll?: boolean;
+  canGoBack?: boolean;
+  /** False while something on the screen is dragged, so the page does not scroll under the finger. */
+  scrollEnabled?: boolean;
+};
 
 /** Frame for stacked screens (story, achievements, settings): title and a 44 pt back button. */
-export function ScreenFrame({ title, children, scroll = true, canGoBack = true }: Props) {
+export function ScreenFrame({
+  title,
+  children,
+  scroll = true,
+  canGoBack = true,
+  scrollEnabled = true,
+}: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -54,7 +67,11 @@ export function ScreenFrame({ title, children, scroll = true, canGoBack = true }
       <Body
         style={styles.body}
         {...(scroll
-          ? { contentContainerStyle: styles.content, keyboardShouldPersistTaps: 'handled' as const }
+          ? {
+              contentContainerStyle: styles.content,
+              keyboardShouldPersistTaps: 'handled' as const,
+              scrollEnabled,
+            }
           : {})}
       >
         {scroll ? children : <View style={[styles.content, styles.fill]}>{children}</View>}

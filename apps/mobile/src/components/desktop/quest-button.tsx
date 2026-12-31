@@ -18,7 +18,44 @@ type Props = {
   primary?: boolean;
   small?: boolean;
   link?: boolean;
+  /** Color of a category: the chosen option takes it as its face, like the pills of the app. */
+  tint?: string;
 };
+
+type Tones = { face: string; edge: string; border: string };
+
+/** Face, ledge and border of the button for each state; a category tint replaces the brand colors. */
+function tones({
+  selected,
+  primary,
+  tint,
+}: {
+  selected: boolean;
+  primary: boolean;
+  tint: string | undefined;
+}): Tones {
+  if (tint) {
+    return selected
+      ? { face: tint, edge: mix(tint, '#000000', 0.45), border: tint }
+      : { face: colors.bg.raised, edge: tint, border: colors.border.strong };
+  }
+  if (selected) {
+    return {
+      face: colors.bg.selected,
+      edge: colors.brand.primaryLight,
+      border: colors.brand.primaryLight,
+    };
+  }
+  if (primary) {
+    const face = colors.brand.primary;
+    return { face, edge: mix(face, '#000000', 0.45), border: face };
+  }
+  return {
+    face: colors.bg.raised,
+    edge: colors.brand.primaryDark,
+    border: colors.border.strong,
+  };
+}
 
 /** Compact quest-style button of the desktop layout: same ledge and pixel font as the app's button. */
 export function QuestButton({
@@ -30,14 +67,9 @@ export function QuestButton({
   primary = false,
   small = false,
   link = false,
+  tint,
 }: Props) {
-  const face = selected ? colors.bg.selected : primary ? colors.brand.primary : colors.bg.raised;
-  const edge = selected
-    ? colors.brand.primaryLight
-    : primary
-      ? mix(face, '#000000', 0.45)
-      : colors.brand.primaryDark;
-  const border = selected ? colors.brand.primaryLight : primary ? face : colors.border.strong;
+  const { face, edge, border } = tones({ selected, primary, tint });
   return (
     <Pressable
       accessibilityRole={link ? 'link' : 'button'}

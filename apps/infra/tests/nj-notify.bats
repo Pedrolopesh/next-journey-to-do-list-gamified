@@ -35,6 +35,14 @@ S
   grep -q 'url = "https://discord.test/api/webhooks/id/token"' "${BATS_TEST_TMPDIR}/curl-config"
 }
 
+@test "the message names the server it comes from, so one channel can serve several servers" {
+  : >"$NJ_ALERTS_CRED"
+  run "$NOTIFY" warning "disk almost full"
+  grep -q '\[next-journey\] \[WARNING\] disk almost full' "${BATS_TEST_TMPDIR}/body"
+  NJ_ALERT_SERVER=other-server run "$NOTIFY" ok "back to normal"
+  grep -q '\[other-server\] \[OK\] back to normal' "${BATS_TEST_TMPDIR}/body"
+}
+
 @test "the temporary body does not stay behind" {
   : >"$NJ_ALERTS_CRED"
   "$NOTIFY" ok "all good"

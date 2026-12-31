@@ -8,6 +8,7 @@ export default function DailiesScreen() {
   return (
     <ItemListScreen
       type="daily"
+      groupByCategory
       title={t('dailies.title')}
       emptyTitle={t('dailies.empty')}
       emptyIcon={IconCalendarCheck}
