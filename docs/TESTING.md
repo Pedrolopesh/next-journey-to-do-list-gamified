@@ -67,7 +67,8 @@ Conventions:
 - Notices that vanish in a few seconds (toast) are not checked on screen; the flow checks the state in the API (`.maestro/scripts/check-player.js`).
 - Android and iOS read the screen differently: on iOS the tab shows as `Perfil, tab, 5 of 5`, the item or achievement card is a single label (`Abrir <title>`, `<name>. <description> bloqueada`) and a field's label does not receive focus. That is why the flows use expressions (`Perfil(, tab.*)?`, `.*Pagar a conta de luz.*`) and, where behavior differs, `when: platform:` (`subflows/tap-field.yaml`, `subflows/back.yaml`). A new flow must pass on both.
 - On a small screen (Android 1280 px) the "Criar item" button and the list are below the fold: `subflows/create-item.yaml` and `subflows/view-item.yaml` scroll to them and center them (stuck to the edge, the tap lands on the navigation bar).
-- Every flow starts with `subflows/start.yaml`, which closes any modal, form or screen left open by a run that failed.
+- Every flow starts with `subflows/start.yaml`, which closes any modal, form or screen left open by a run that failed. It first runs `subflows/skip-tutorial.yaml`, which taps the skip button of the guided tutorial over the Home when it is on screen.
+- The sign-in flow (`00`) taps the welcome screen's start button, repeating until the sign-in options appear: the button only becomes active once the entry video ends, and the options are not shown before it.
 - The flows depend on the previous one (same account, same order). The order is in `.maestro/config.yaml`.
 - Report of the last run: `apps/mobile/.maestro/relatorio.xml` (ignored by Git).
 
