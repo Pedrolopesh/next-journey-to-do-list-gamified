@@ -10,7 +10,9 @@ Code in `apps/api/src/modules/personal-tokens`. A personal access token lets the
 
 ## Management routes
 
-The app creates, lists and revokes tokens on the Settings screen `apps/mobile/src/app/settings/tokens.tsx`: the value of a new token lives only in the screen state until the person confirms it was saved, and is never stored or logged. All of them need the app session; none declares a token scope, so a personal token can never create, list or revoke tokens.
+The app creates, lists and revokes tokens on the Settings screen `apps/mobile/src/app/settings/tokens.tsx` (`/settings/tokens`, reached from Settings on a phone and from the side menu on desktop): the value of a new token lives only in the screen state until the person confirms it was saved, and is never stored or logged. All of them need the app session; none declares a token scope, so a personal token can never create, list or revoke tokens.
+
+The creation form asks for a name, one or more permissions (scopes) and a validity of 30, 90 (default) or 365 days; the create button stays disabled until there is a name and at least one permission. The new value is shown once in a card with a warning and a copy button (`expo-clipboard`); confirming that it was saved removes it from the screen, and while it is shown the form is hidden so a second token cannot replace it unseen. The list shows name, short prefix, permissions, expiry and last use, never a secret; revoking asks twice (a second tap confirms) and refreshes the list, and the list is also refreshed after a creation even when the response could not be read. The new native module reaches users only with the next store build: until then the developers page keeps its notice that the screen is not available yet, and that notice must be edited when the build is out.
 
 | Route                  | What it does                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
