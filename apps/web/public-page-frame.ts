@@ -20,7 +20,7 @@ const FOOTER_LINKS = [
  * Same tokens and button as the presentation page (src/site/site.css), trimmed to what these pages
  * use. Long texts stay in the system font for reading; the pixel font is only for titles and buttons.
  */
-const STYLE = `
+export const SITE_STYLE = `
 @font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(/${FRAME_ASSETS.pixelMedium}) format('truetype')}
 @font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(/${FRAME_ASSETS.pixelBold}) format('truetype')}
 :root{--base:#1a1a2e;--surface:#16213e;--sunken:#12122a;--primary:#7c3aed;--primary-light:#a78bfa;--gold:#f59e0b;--danger:#ef4444;--text:#f1f5f9;--muted:#94a3b8;--line:#334155;--pixel:'Pixelify Sans',system-ui,sans-serif}
@@ -65,23 +65,9 @@ footer nav .button.danger{--face:var(--danger);--ledge:#7f1d1d}
  * plain HTML.
  */
 export function renderSitePage(page: PublicPage, path: string, contactEmail: string): string {
-  const email = escapeHtml(contactEmail);
-  const footer = FOOTER_LINKS.map((link) => {
-    const current = link.path === path ? ' aria-current="page"' : '';
-    const danger = 'danger' in link ? ' danger' : '';
-    return `<a class="button outline${danger}" href="/${link.path}"${current}>${link.label}</a>`;
-  }).join('');
   return [
-    '<!doctype html>',
-    '<html lang="pt-BR">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<meta name="theme-color" content="#1a1a2e">',
-    `<title>${escapeHtml(page.title)} · Next Journey</title>`,
-    `<link rel="icon" type="image/png" href="/${FRAME_ASSETS.logo}">`,
-    `<style>${STYLE.trim()}</style>`,
-    '</head>',
+    siteHead(page.title),
+    '<body>',
     '<body>',
     '<header class="top"><div class="wrap">',
     `<a class="brand" href="/"><img src="/${FRAME_ASSETS.logo}" alt="" width="36" height="36"><span>Next Journey</span></a>`,
@@ -93,12 +79,42 @@ export function renderSitePage(page: PublicPage, path: string, contactEmail: str
     '</nav>',
     '</div></header>',
     `<main class="wrap"><article class="doc">${page.body}</article></main>`,
+    siteFooter(path, contactEmail),
+    '</body>',
+    '</html>',
+  ].join('');
+}
+
+/** `<!doctype>` and `<head>` of a themed page; `extraStyle` goes after the shared tokens. */
+export function siteHead(title: string, extraStyle = ''): string {
+  return [
+    '<!doctype html>',
+    '<html lang="pt-BR">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="theme-color" content="#1a1a2e">',
+    `<title>${escapeHtml(title)} · Next Journey</title>`,
+    `<link rel="icon" type="image/png" href="/${FRAME_ASSETS.logo}">`,
+    `<style>${SITE_STYLE.trim()}${extraStyle.trim()}</style>`,
+    '</head>',
+  ].join('');
+}
+
+/** The footer of the public pages; `path` marks the current link. */
+export function siteFooter(path: string, contactEmail: string): string {
+  const email = escapeHtml(contactEmail);
+  const links = FOOTER_LINKS.map((link) => {
+    const current =
+      path === link.path || path.startsWith(`${link.path}/`) ? ' aria-current="page"' : '';
+    const danger = 'danger' in link ? ' danger' : '';
+    return `<a class="button outline${danger}" href="/${link.path}"${current}>${link.label}</a>`;
+  }).join('');
+  return [
     '<footer><div class="wrap">',
-    `<nav aria-label="Informações">${footer}</nav>`,
+    `<nav aria-label="Informações">${links}</nav>`,
     '<p>Arte do Liberated Pixel Cup sob licenças abertas: <a href="/lab/CREDITS-LPC.md">créditos dos personagens</a> e <a href="/lab/CREDITS-SCENERY.md">créditos dos cenários</a>.</p>',
     `<p><a href="mailto:${email}">${email}</a><br>© 2026 WE TECH HUB TECHNOLOGIES LTDA</p>`,
     '</div></footer>',
-    '</body>',
-    '</html>',
   ].join('');
 }
