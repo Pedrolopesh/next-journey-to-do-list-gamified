@@ -48,6 +48,8 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-apple-authentication',
     'expo-notifications',
+    // Startup, navigation and error metrics from the store builds (Expo Observe)
+    'expo-observe',
     // Playback only. The library carries recording code, so iOS still asks for the purpose text
     [
       'expo-audio',

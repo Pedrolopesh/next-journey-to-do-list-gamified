@@ -29,6 +29,7 @@ import { useWide } from '@/features/desktop/use-desktop';
 import { LaunchSplash } from '@/features/entry/launch-splash';
 import { useFeedbackStore } from '@/features/feedback/feedback-store';
 import { useItemDraftStore } from '@/features/items/item-draft-store';
+import { configureObserve, ObservedRoot } from '@/features/observability/observe';
 import { useCheckSync } from '@/features/offline/use-check-sync';
 import { useCharacterDraft } from '@/features/onboarding/character-draft';
 import { useOnboardingFlow } from '@/features/onboarding/flow-store';
@@ -36,6 +37,9 @@ import { isOnboardingComplete } from '@/features/onboarding/next-step';
 import { syncDailyReminder } from '@/features/settings/reminder';
 import { log } from '@/logging';
 import { colors, fontSize, space } from '@/theme';
+
+// Per-route timings; must run before any screen mounts, and only once (a later call replaces it)
+configureObserve();
 
 const logo = require('../../assets/images/logo-livro.png') as number;
 
@@ -124,7 +128,7 @@ function Gate() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const { t } = useTranslation();
   // Pixel font of the buttons and titles; it loads in the background and the text falls back to the
   // system font for an instant, so the app never waits for it
@@ -229,6 +233,26 @@ export default function RootLayout() {
         <BackgroundMusic />
       </GestureHandlerRootView>
     </QueryClientProvider>
+  );
+}
+
+/** Shown in place of the app when a screen crashes while rendering; Observe records the error. */
+function CrashFallback({ resetError }: { resetError: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Splash>
+      <Text style={styles.configTitle}>{t('crash.title')}</Text>
+      <Text style={styles.configMessage}>{t('crash.message')}</Text>
+      <Button label={t('crash.retry')} onPress={resetError} />
+    </Splash>
+  );
+}
+
+export default function ObservedRootLayout() {
+  return (
+    <ObservedRoot fallback={({ resetError }) => <CrashFallback resetError={resetError} />}>
+      <RootLayout />
+    </ObservedRoot>
   );
 }
 
