@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { isPublic } from '../admin/gate';
 import { publicPages } from '../legal-pages';
 
 describe('public pages of the site', () => {
@@ -46,6 +47,14 @@ describe('public pages of the site', () => {
         .map((match) => match[1] ?? '')
         .filter((url) => !url.startsWith('#') && !url.startsWith('mailto:'));
       for (const url of sources) expect(url.startsWith('/'), `${path}: ${url}`).toBe(true);
+    }
+  });
+});
+
+describe('hosted site', () => {
+  it('lets anyone open every public page the build emits', () => {
+    for (const file of Object.keys(publicPages())) {
+      expect(isPublic(`/${file}`), file).toBe(true);
     }
   });
 });
