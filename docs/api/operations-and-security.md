@@ -4,7 +4,7 @@ Code in `apps/api/src/common`, `config`, `modules/security`, `app.module.ts` and
 
 ## Global guard (`JwtAuthGuard`)
 
-Every route is born **protected**; `@Public()` marks the exception. The guard validates the access JWT (fixed algorithm HS256) and checks that the account still exists (primary key lookup, no cache), so a deleted account loses access at once, without waiting for the 15 minutes of the token.
+Every route is born **protected**; `@Public()` marks the exception. The guard validates the access JWT (fixed algorithm HS256) and checks that the account still exists (primary key lookup, no cache), so a deleted account loses access at once, without waiting for the 15 minutes of the token. A `nj_pat_...` bearer is handled as a personal token instead of a JWT: see [personal-access-tokens.md](personal-access-tokens.md).
 
 - The user id and the session id are UUIDs: anything else never reaches the database.
 - With `sid`, the session must still be active: ending a device (or signing out) drops the access token at once, in the same query. An old token without `sid` only checks the account.

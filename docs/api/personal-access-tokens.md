@@ -15,7 +15,7 @@ The app creates, lists and revokes tokens on the Settings screen `apps/mobile/sr
 | Route                  | What it does                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `POST /v1/me/tokens`   | Creates a token from `{ name, scopes, expiresInDays }` (30, 90 or 365 days; default 90). Answers `201`.       |
-| `GET /v1/me/tokens`    | Lists the account's tokens that were not revoked, newest first, without secret or hash.                       |
+| `GET /v1/me/tokens`    | Lists the account's tokens that were not revoked, newest first, without secret or hash. An expired token stays listed until it is revoked.                       |
 | `DELETE /v1/me/tokens/:id` | Revokes a token of the account. Repeating the request is a success; another account's id is `404`.          |
 
 ## Rules
@@ -31,6 +31,7 @@ The app creates, lists and revokes tokens on the Settings screen `apps/mobile/sr
 - Deny by default: a route is open to tokens only if it declares `@Scopes(...)` (`apps/api/src/common/scopes.decorator.ts`), and the token must hold all the listed scopes. Without the decorator or with a missing scope the answer is `403 INSUFFICIENT_SCOPE` and a `personal_token_scope_refused` event is recorded. A new route is therefore closed to tokens until someone releases it on purpose.
 - Account, sessions, token management, authentication and the other `/me` routes declare no scope, so they never accept a token. `test/personal-token-auth.e2e-spec.ts` walks every route of the application and fails if the released list changes or any other route answers a token with something other than `403`.
 - Limit of 60 requests per minute per token (`429 RATE_LIMITED`), counted in the same table as the other attempt limits. The app session and other tokens are not affected.
+- Rejected tokens (`401`) are not recorded as security events and have no per-IP limit; only scope refusals are recorded.
 - `lastUsedAt` is written at most once per minute per token, by a conditional update, so reads do not turn into writes.
 
 ## Released routes
@@ -49,3 +50,10 @@ The app creates, lists and revokes tokens on the Settings screen `apps/mobile/sr
 - Routes are documented with `@ApiDoc(...)` next to `@Scopes(...)`. Nothing else is written by hand.
 - `apps/api/openapi/public.json` is a committed snapshot of that document, which the website reads at build time. `test/public-openapi.e2e-spec.ts` fails when the snapshot differs from the code. Regenerate it with `UPDATE_OPENAPI=1 pnpm --filter @nextjourney/api test:e2e -- public-openapi` and commit the result.
 - The same test compares the documented routes and scopes with `test/released-routes.ts`, which the authentication test also uses, so a route that gains a scope without being documented fails the build.
+- The specification lists the 401, 403 and 429 errors per operation, but not 400 or 404; the shared error format covers those. The route is registered on the HTTP adapter, so it skips the global throttler; the document is built once and cached.
+
+## Public developers page
+
+- The public page `/developers` (in `apps/web/developers-page.ts`) gives a getting started guide, first read and write `curl` examples, the scopes, limits and validity, and the error format, and renders the endpoint reference from the committed `apps/api/openapi/public.json` snapshot at build time.
+- The page has no script and sends no request to the API. The API address in the examples comes from the site build setting; without it the examples show a placeholder, never a real host. Only placeholder values are used, and text taken from the specification is HTML-escaped.
+- It is linked from the footer of the public pages, listed as a public path of the site gate and routed in the hosting rewrites.

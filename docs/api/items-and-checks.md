@@ -10,7 +10,7 @@ Code in `apps/api/src/modules/items` and `modules/categories`. The EXP and coin 
 - **Soft delete**: the EXP history is kept (RF-16).
 - **History** (`GET /v1/items/history`): completed tasks, from newest to oldest, only the user's own, paginated by `before` (completion instant). The route is declared before `:id` so it is not read as an id.
 - **Starter items:** created by the server when the account becomes valid (`items/starter-items.ts` and `StarterItemsService`), once, only for an account with no items. An example does not increment `items_created`.
-- Deleting a category with active items requires the destination category (`moveTo`).
+- Deleting a category with active items requires the destination category (`moveTo`). Active means a non-todo item, or a to-do with `completedAt` null: a completed to-do already left the list, so it does not block deletion and needs no `moveTo`. A completed to-do keeps its original `categoryId` in history after the category is deleted.
 
 ## Check (`POST /v1/items/:id/checks`)
 
